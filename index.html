@@ -1745,8 +1745,15 @@
         }
       });
 
-      // Show Setup modal initially
-      showSetupModal();
+      // Check localStorage for saved credentials on startup
+      const storedUrl = localStorage.getItem('plexUrl');
+      const storedToken = localStorage.getItem('plexToken');
+      
+      if (storedUrl && storedToken) {
+        autoConnect(storedUrl, storedToken);
+      } else {
+        showSetupModal();
+      }
     });
 
     // Helper functions
@@ -1760,6 +1767,53 @@
       document.getElementById('setupModal').style.display = 'none';
       document.getElementById('app').style.display = 'flex';
       startTimers();
+    }
+
+    async function autoConnect(url, token) {
+      // Pre-fill fields in the modal
+      document.getElementById('setupPlexUrl').value = url;
+      document.getElementById('setupPlexToken').value = token;
+      
+      const feedback = document.getElementById('setupFeedback');
+      feedback.style.display = 'block';
+      feedback.className = 'feedback-message success';
+      feedback.textContent = 'Auto-connecting to server...';
+
+      try {
+        const testRes = await fetch(`${url}/?X-Plex-Token=${token}`, {
+          method: 'GET',
+          headers: { 'Accept': 'application/json' }
+        });
+
+        if (!testRes.ok) throw new Error('API_ERROR');
+
+        const data = await testRes.json();
+        
+        plexUrl = url;
+        plexToken = token;
+        serverName = data.MediaContainer.friendlyName || data.MediaContainer.title || 'Plex Server';
+        serverVersion = data.MediaContainer.version || '0.0.0';
+        connectionStatus = 'connected';
+
+        // Update top bar details
+        document.getElementById('topBarServerName').textContent = serverName;
+        document.getElementById('topBarServerVersion').textContent = `v${serverVersion}`;
+        document.getElementById('statusDot').className = 'status-dot green';
+        document.getElementById('globalCorsWarning').style.display = 'none';
+
+        hideSetupModal();
+        feedback.style.display = 'none';
+        
+        // Trigger first fetches
+        fetchLatestStats();
+        fetchLibraries();
+        
+      } catch (err) {
+        console.error('Auto connection failed:', err);
+        feedback.className = 'feedback-message error';
+        feedback.textContent = 'Auto-connect failed. Verify credentials below.';
+        showSetupModal();
+      }
     }
 
     function togglePasswordVisibility(id, btn) {
@@ -1961,6 +2015,10 @@
 
         const data = await testRes.json();
         
+        // Save to localStorage
+        localStorage.setItem('plexUrl', formattedUrl);
+        localStorage.setItem('plexToken', tokenInput);
+
         // Setup successful: load configs
         plexUrl = formattedUrl;
         plexToken = tokenInput;
@@ -2057,6 +2115,10 @@
       plexUrl = formattedUrl;
       plexToken = tokenInput;
 
+      // Save to localStorage
+      localStorage.setItem('plexUrl', formattedUrl);
+      localStorage.setItem('plexToken', tokenInput);
+
       feedback.className = 'feedback-message success';
       feedback.style.display = 'block';
       feedback.textContent = 'Settings updated successfully.';
@@ -2068,6 +2130,10 @@
 
     // Disconnect Action
     function disconnectServer() {
+      // Clear localStorage
+      localStorage.removeItem('plexUrl');
+      localStorage.removeItem('plexToken');
+
       // Clean states
       plexUrl = '';
       plexToken = '';
