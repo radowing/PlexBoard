@@ -1,0 +1,2951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PlexBoard</title>
+  
+  <!-- Favicon using inline SVG of the stylized "P" -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23e5a00d' d='M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M11,7V17H13.5C15.16,17 16.5,15.66 16.5,14C16.5,12.34 15.16,11 13.5,11H12.5V7H11M12.5,12H13.5C14.6,12 15.5,12.9 15.5,14C15.5,15.1 14.6,16 13.5,16H12.5V12Z' /%3E%3C/svg%3E">
+
+  <!-- Geist Font (with Inter Google Fonts fallback) -->
+  <style>
+    @font-face {
+      font-family: 'Geist';
+      src: url('https://vercel.com/font/geist/geist.woff2') format('woff2');
+      font-weight: 100 900;
+      font-style: normal;
+      font-display: swap;
+    }
+  </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Embed CSS -->
+  <style>
+    /* Reset & Core Design System */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      /* Shared Tokens */
+      --transition-speed: 180ms;
+      --transition-easing: cubic-bezier(0.16, 1, 0.3, 1);
+      
+      --font-xs: clamp(11px, 0.7rem, 12px);
+      --font-sm: clamp(12px, 0.8rem, 14px);
+      --font-base: clamp(14px, 0.9rem, 16px);
+      --font-lg: clamp(16px, 1.1rem, 18px);
+      --font-xl: clamp(20px, 1.5rem, 24px);
+
+      /* Dark Mode Palette (Default) */
+      --bg-base: #0e0e0e;
+      --bg-surface: #141414;
+      --bg-surface-elevated: #1a1a1a;
+      --bg-surface-hover: #202020;
+      --text-primary: #e8e8e8;
+      --text-muted: #888888;
+      --text-faint: #444444;
+      --accent: #e5a00d; /* Plex Gold */
+      --accent-hover: #ffb71a;
+      --accent-light: rgba(229, 160, 13, 0.08);
+      --success: #4caf7d; /* Direct Play */
+      --success-light: rgba(76, 175, 125, 0.1);
+      --warning: #f0a500; /* Transcoding */
+      --warning-light: rgba(240, 165, 0, 0.1);
+      --error: #e05252; /* Stopped / Error */
+      --error-light: rgba(224, 82, 82, 0.1);
+      --border: rgba(255, 255, 255, 0.09);
+      --divider: rgba(255, 255, 255, 0.07);
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    body.light-theme {
+      /* Light Mode Palette (Nexus beige stack) */
+      --bg-base: #f7f6f2;
+      --bg-surface: #ffffff;
+      --bg-surface-elevated: #faf9f6;
+      --bg-surface-hover: #f0eee9;
+      --text-primary: #1a1a1a;
+      --text-muted: #666666;
+      --text-faint: #999999;
+      --accent: #e5a00d;
+      --accent-hover: #c68a0a;
+      --accent-light: rgba(229, 160, 13, 0.06);
+      --success: #388e3c;
+      --success-light: rgba(56, 142, 60, 0.1);
+      --warning: #e65100;
+      --warning-light: rgba(230, 81, 0, 0.1);
+      --error: #d32f2f;
+      --error-light: rgba(211, 47, 47, 0.1);
+      --border: rgba(0, 0, 0, 0.09);
+      --divider: rgba(0, 0, 0, 0.05);
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+    }
+
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: 'Geist', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: var(--font-base);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      line-height: 1.5;
+      overflow-x: hidden;
+      transition: background-color var(--transition-speed) var(--transition-easing),
+                  color var(--transition-speed) var(--transition-easing);
+    }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-base);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--divider);
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--text-muted);
+    }
+
+    /* App Container Layout */
+    .app-container {
+      display: flex;
+      min-height: 100vh;
+      width: 100vw;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 220px;
+      background-color: var(--bg-surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      z-index: 10;
+      padding: 24px 0;
+    }
+
+    .sidebar-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 24px 24px 24px;
+      border-bottom: 1px solid var(--divider);
+    }
+
+    .sidebar-logo {
+      flex-shrink: 0;
+    }
+
+    .sidebar-title {
+      font-size: var(--font-lg);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .sidebar-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 16px;
+      padding: 0 12px;
+    }
+
+    .sidebar-nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      background: transparent;
+      border: none;
+      border-left: 2px solid transparent;
+      border-radius: 6px;
+      color: var(--text-muted);
+      font-size: var(--font-sm);
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      width: 100%;
+      outline: none;
+      transition: all var(--transition-speed) var(--transition-easing);
+    }
+
+    .sidebar-nav-item:hover {
+      color: var(--text-primary);
+      background-color: var(--bg-surface-hover);
+    }
+
+    .sidebar-nav-item.active {
+      color: var(--accent);
+      background-color: var(--accent-light);
+      border-left-color: var(--accent);
+    }
+
+    .sidebar-nav-item svg {
+      flex-shrink: 0;
+      transition: stroke var(--transition-speed) var(--transition-easing);
+    }
+
+    /* Main Content Area */
+    .main-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      padding: 24px;
+      height: 100vh;
+      overflow-y: auto;
+    }
+
+    /* Top Bar */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 20px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--divider);
+      flex-shrink: 0;
+    }
+
+    .top-bar-server {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    
+    .status-dot.green {
+      background-color: var(--success);
+      box-shadow: 0 0 8px var(--success);
+    }
+
+    .status-dot.red {
+      background-color: var(--error);
+      box-shadow: 0 0 8px var(--error);
+    }
+
+    .server-name {
+      font-weight: 600;
+      font-size: var(--font-base);
+    }
+
+    .server-version {
+      font-size: var(--font-xs);
+      color: var(--text-muted);
+      background-color: var(--bg-surface-hover);
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+
+    .top-bar-actions {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .last-updated {
+      font-size: var(--font-xs);
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .theme-toggle {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--text-muted);
+      transition: all var(--transition-speed) var(--transition-easing);
+    }
+
+    .theme-toggle:hover {
+      color: var(--text-primary);
+      background-color: var(--bg-surface-hover);
+      border-color: var(--text-muted);
+    }
+
+    /* Content Views Switcher */
+    .content-views {
+      flex: 1;
+      min-height: 0;
+    }
+
+    .tab-view {
+      display: none;
+      opacity: 0;
+      animation: fadeIn var(--transition-speed) var(--transition-easing) forwards;
+    }
+
+    .tab-view.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Components Styling */
+    
+    /* Global Card styling */
+    .card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    /* Typography Stats Rules */
+    .stats-num {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* KPI Grid & Cards */
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .kpi-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi-label {
+      font-size: var(--font-xs);
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .kpi-value {
+      font-size: var(--font-xl);
+      font-weight: 600;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-value.accented {
+      color: var(--accent);
+    }
+
+    .kpi-value.warning {
+      color: var(--warning);
+    }
+
+    /* Layout breakdown for Overview chart and side mini list */
+    .overview-layout {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    @media (max-width: 1024px) {
+      .overview-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .chart-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .chart-card h3 {
+      font-size: var(--font-base);
+      font-weight: 600;
+    }
+
+    .chart-wrapper {
+      position: relative;
+      width: 100%;
+      height: 250px;
+    }
+
+    .mini-sessions-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .mini-sessions-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .mini-sessions-header h3 {
+      font-size: var(--font-base);
+      font-weight: 600;
+    }
+
+    .text-link {
+      background: none;
+      border: none;
+      color: var(--accent);
+      font-size: var(--font-sm);
+      font-weight: 500;
+      cursor: pointer;
+      outline: none;
+      transition: color var(--transition-speed) var(--transition-easing);
+    }
+
+    .text-link:hover {
+      color: var(--accent-hover);
+      text-decoration: underline;
+    }
+
+    .mini-sessions-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .mini-session-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px;
+      border-radius: 6px;
+      background-color: var(--bg-base);
+      border: 1px solid var(--border);
+    }
+
+    .mini-session-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .mini-session-title {
+      font-size: var(--font-sm);
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mini-session-subtitle {
+      font-size: var(--font-xs);
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Badges Style */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .badge-success {
+      background-color: var(--success-light);
+      color: var(--success);
+    }
+
+    .badge-warning {
+      background-color: var(--warning-light);
+      color: var(--warning);
+    }
+
+    .badge-error {
+      background-color: var(--error-light);
+      color: var(--error);
+    }
+
+    .badge-info {
+      background-color: var(--accent-light);
+      color: var(--accent);
+    }
+
+    /* Sessions Page Styles */
+    .sessions-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toggle-switch {
+      position: relative;
+      display: inline-block;
+      width: 36px;
+      height: 20px;
+    }
+
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: var(--divider);
+      transition: var(--transition-speed);
+      border-radius: 20px;
+      border: 1px solid var(--border);
+    }
+
+    .toggle-slider:before {
+      position: absolute;
+      content: "";
+      height: 12px;
+      width: 12px;
+      left: 3px;
+      bottom: 3px;
+      background-color: var(--text-muted);
+      transition: var(--transition-speed);
+      border-radius: 50%;
+    }
+
+    .toggle-switch input:checked + .toggle-slider {
+      background-color: var(--accent-light);
+      border-color: var(--accent);
+    }
+
+    .toggle-switch input:checked + .toggle-slider:before {
+      transform: translateX(16px);
+      background-color: var(--accent);
+    }
+
+    .toggle-label {
+      font-size: var(--font-sm);
+      color: var(--text-muted);
+    }
+
+    .sessions-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 20px;
+    }
+
+    /* Session Card Details */
+    .session-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      transition: border-color var(--transition-speed) var(--transition-easing);
+    }
+
+    .session-card:hover {
+      border-color: var(--text-faint);
+    }
+
+    .session-user-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 16px;
+      border-bottom: 1px solid var(--divider);
+    }
+
+    .user-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      font-size: var(--font-sm);
+      color: #fff;
+      text-transform: uppercase;
+    }
+
+    .session-user-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .session-username {
+      font-weight: 600;
+      font-size: var(--font-sm);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .session-device {
+      font-size: var(--font-xs);
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .session-media-thumb-container {
+      position: relative;
+      width: 100%;
+      height: 180px;
+      background-color: var(--bg-base);
+      overflow: hidden;
+    }
+
+    .session-media-thumb {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.3s ease;
+    }
+
+    .session-card:hover .session-media-thumb {
+      transform: scale(1.02);
+    }
+
+    .session-media-placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, var(--bg-surface-elevated), var(--bg-surface-hover));
+      color: var(--text-faint);
+    }
+
+    .session-progress-overlay {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(4px);
+      padding: 8px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #fff;
+      font-size: var(--font-xs);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .session-progress-bar-container {
+      width: 100%;
+      height: 4px;
+      background-color: rgba(255,255,255,0.2);
+    }
+
+    .session-progress-bar {
+      height: 100%;
+      background-color: var(--accent);
+      width: 0%;
+      transition: width 0.5s ease;
+    }
+
+    .session-details {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+    }
+
+    .session-titles {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .session-main-title {
+      font-size: var(--font-base);
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    .session-sub-title {
+      font-size: var(--font-sm);
+      color: var(--text-muted);
+      line-height: 1.3;
+    }
+
+    .session-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .session-transcode-box {
+      background-color: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: var(--font-xs);
+      color: var(--text-muted);
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .session-stats {
+      display: flex;
+      justify-content: space-between;
+      font-size: var(--font-xs);
+      color: var(--text-muted);
+      margin-top: auto;
+      border-top: 1px solid var(--divider);
+      padding-top: 12px;
+    }
+
+    /* Empty states */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 60px 20px;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      background-color: var(--bg-surface);
+      color: var(--text-muted);
+      gap: 12px;
+      width: 100%;
+    }
+
+    .empty-state svg {
+      color: var(--text-faint);
+      animation: pulse-icon 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse-icon {
+      0% { transform: scale(1); opacity: 0.8; }
+      50% { transform: scale(1.05); opacity: 1; }
+      100% { transform: scale(1); opacity: 0.8; }
+    }
+
+    /* Libraries View */
+    .libraries-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .library-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .library-card-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .library-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      background-color: var(--bg-base);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      border: 1px solid var(--border);
+      font-size: 20px;
+    }
+
+    .library-card-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .library-name {
+      font-size: var(--font-base);
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .library-type {
+      font-size: var(--font-xs);
+      color: var(--text-muted);
+      text-transform: capitalize;
+    }
+
+    .library-card-stats {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: var(--font-xs);
+      color: var(--text-muted);
+      border-top: 1px solid var(--divider);
+      padding-top: 10px;
+    }
+
+    .library-card-actions {
+      margin-top: 4px;
+    }
+
+    /* Buttons system */
+    .btn-primary {
+      background-color: var(--accent);
+      color: #000;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 16px;
+      font-size: var(--font-sm);
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color var(--transition-speed) var(--transition-easing);
+      outline: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--accent-hover);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background-color: transparent;
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 16px;
+      font-size: var(--font-sm);
+      font-weight: 500;
+      cursor: pointer;
+      transition: all var(--transition-speed) var(--transition-easing);
+      outline: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-secondary:hover {
+      background-color: var(--bg-surface-hover);
+      border-color: var(--text-muted);
+    }
+
+    .btn-secondary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-danger {
+      background-color: var(--error-light);
+      color: var(--error);
+      border: 1px solid var(--error);
+      border-radius: 6px;
+      padding: 8px 16px;
+      font-size: var(--font-sm);
+      font-weight: 500;
+      cursor: pointer;
+      transition: all var(--transition-speed) var(--transition-easing);
+      outline: none;
+    }
+
+    .btn-danger:hover {
+      background-color: var(--error);
+      color: #fff;
+    }
+
+    .btn-full-width {
+      width: 100%;
+    }
+
+    /* History Page Styles */
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .history-filters select {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: var(--font-sm);
+      outline: none;
+      cursor: pointer;
+      transition: border-color var(--transition-speed) var(--transition-easing);
+    }
+
+    .history-filters select:focus {
+      border-color: var(--accent);
+    }
+
+    .table-container {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow-x: auto;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+
+    .history-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: var(--font-sm);
+      white-space: nowrap;
+    }
+
+    .history-table th {
+      padding: 14px 20px;
+      font-weight: 600;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+      font-size: var(--font-xs);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .history-table td {
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--divider);
+      color: var(--text-primary);
+      vertical-align: middle;
+    }
+
+    .history-table tbody tr {
+      transition: background-color var(--transition-speed) var(--transition-easing);
+    }
+
+    .history-table tbody tr:hover {
+      background-color: var(--bg-surface-hover);
+    }
+
+    .history-thumb-cell {
+      position: relative;
+      width: 60px;
+      height: 40px;
+      background-color: var(--bg-base);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .history-thumb {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .history-title-cell {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .history-title-main {
+      font-weight: 600;
+    }
+
+    .history-title-sub {
+      font-size: var(--font-xs);
+      color: var(--text-muted);
+    }
+
+    .pagination-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 16px;
+    }
+
+    .pagination-label {
+      font-size: var(--font-sm);
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Settings Page form */
+    .settings-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+      max-width: 600px;
+    }
+
+    .settings-card h3 {
+      font-size: var(--font-lg);
+      font-weight: 600;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--divider);
+      padding-bottom: 12px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 20px;
+    }
+
+    .form-group label {
+      font-size: var(--font-sm);
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .form-group input, .form-group select {
+      background-color: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 14px;
+      color: var(--text-primary);
+      font-size: var(--font-sm);
+      outline: none;
+      transition: border-color var(--transition-speed) var(--transition-easing);
+      width: 100%;
+    }
+
+    .form-group input:focus, .form-group select:focus {
+      border-color: var(--accent);
+    }
+
+    .password-input-wrapper {
+      display: flex;
+      position: relative;
+      align-items: center;
+    }
+
+    .btn-toggle-password {
+      position: absolute;
+      right: 12px;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: var(--font-xs);
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .btn-toggle-password:hover {
+      color: var(--text-primary);
+    }
+
+    .help-text {
+      font-size: var(--font-xs);
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .help-text a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .help-text a:hover {
+      text-decoration: underline;
+    }
+
+    .settings-actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 24px;
+      flex-wrap: wrap;
+    }
+
+    .feedback-message {
+      margin-top: 16px;
+      font-size: var(--font-sm);
+      padding: 10px 14px;
+      border-radius: 6px;
+      display: none;
+    }
+
+    .feedback-message.success {
+      background-color: var(--success-light);
+      color: var(--success);
+      border: 1px solid var(--success);
+      display: block;
+    }
+
+    .feedback-message.error {
+      background-color: var(--error-light);
+      color: var(--error);
+      border: 1px solid var(--error);
+      display: block;
+    }
+
+    /* Warning Banner styles for CORS warnings */
+    .warning-banner {
+      background-color: var(--error-light);
+      border: 1px solid var(--error);
+      color: var(--text-primary);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 24px;
+    }
+
+    .warning-banner h4 {
+      font-size: var(--font-sm);
+      font-weight: 600;
+      color: var(--error);
+      margin-bottom: 8px;
+    }
+
+    .warning-banner p {
+      font-size: var(--font-sm);
+      line-height: 1.4;
+    }
+
+    .warning-banner ul {
+      margin-top: 8px;
+      padding-left: 20px;
+      font-size: var(--font-sm);
+    }
+
+    .warning-banner li {
+      margin-bottom: 4px;
+    }
+
+    /* Setup Modal overlay styles */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(8px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      padding: 20px;
+    }
+
+    .modal-card {
+      background-color: var(--bg-surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 480px;
+      padding: 32px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .setup-header {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .setup-logo {
+      margin-bottom: 8px;
+    }
+
+    .setup-header h2 {
+      font-size: var(--font-lg);
+      font-weight: 600;
+    }
+
+    .setup-header .subtitle {
+      font-size: var(--font-sm);
+      color: var(--text-muted);
+    }
+
+    /* Skeleton pulsing elements */
+    .skeleton-kpi {
+      height: 100px;
+      border-radius: 10px;
+    }
+
+    .skeleton-chart {
+      height: 250px;
+      border-radius: 10px;
+    }
+
+    .skeleton-card {
+      height: 380px;
+      border-radius: 10px;
+    }
+
+    .skeleton-row {
+      height: 52px;
+      border-radius: 4px;
+    }
+
+    .skeleton-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .skeleton-pulse {
+      background: linear-gradient(90deg, var(--bg-surface) 25%, var(--bg-surface-hover) 37%, var(--bg-surface) 63%);
+      background-size: 400% 100%;
+      animation: skeleton-loading 1.4s ease infinite;
+    }
+
+    body.light-theme .skeleton-pulse {
+      background: linear-gradient(90deg, #ffffff 25%, #f4f3ef 37%, #ffffff 63%);
+      background-size: 400% 100%;
+      animation: skeleton-loading 1.4s ease infinite;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+      .app-container {
+        flex-direction: column;
+      }
+
+      .sidebar {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 60px;
+        width: 100%;
+        flex-direction: row;
+        border-right: none;
+        border-top: 1px solid var(--border);
+        z-index: 100;
+        padding: 0;
+        box-shadow: 0 -4px 20px rgba(0,0,0,0.15);
+      }
+
+      .sidebar-brand {
+        display: none;
+      }
+
+      .sidebar-nav {
+        flex-direction: row;
+        justify-content: space-around;
+        align-items: center;
+        width: 100%;
+        margin-top: 0;
+        padding: 0;
+      }
+
+      .sidebar-nav-item {
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        font-size: 9px;
+        padding: 6px 0;
+        gap: 3px;
+        border-left: none;
+        border-bottom: 2px solid transparent;
+        border-radius: 0;
+        flex: 1;
+        text-align: center;
+      }
+
+      .sidebar-nav-item.active {
+        border-left-color: transparent;
+        border-bottom-color: var(--accent);
+        background-color: var(--accent-light);
+      }
+
+      .sidebar-nav-item span {
+        display: block;
+      }
+
+      .main-content {
+        height: calc(100vh - 60px);
+        margin-bottom: 60px;
+        padding: 16px;
+      }
+
+      .overview-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Setup Connection Modal (Visible initially) -->
+  <div id="setupModal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="setup-header">
+        <svg class="setup-logo" viewBox="0 0 24 24" width="36" height="36">
+          <path fill="var(--accent)" d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M11,7V17H13.5C15.16,17 16.5,15.66 16.5,14C16.5,12.34 15.16,11 13.5,11H12.5V7H11M12.5,12H13.5C14.6,12 15.5,12.9 15.5,14C15.5,15.1 14.6,16 13.5,16H12.5V12Z" />
+        </svg>
+        <h2>Connect Plex Server</h2>
+        <p class="subtitle">Enter credentials to load PlexBoard</p>
+      </div>
+      
+      <form id="setupForm" onsubmit="handleSetupSubmit(event)">
+        <div class="form-group">
+          <label for="setupPlexUrl">Plex Server URL</label>
+          <input type="url" id="setupPlexUrl" required placeholder="e.g. http://192.168.1.100:32400">
+          <span class="help-text">Local IP address/port or custom domain (no trailing slash).</span>
+        </div>
+        
+        <div class="form-group">
+          <label for="setupPlexToken">X-Plex-Token</label>
+          <div class="password-input-wrapper">
+            <input type="password" id="setupPlexToken" required placeholder="Paste token here">
+            <button type="button" class="btn-toggle-password" onclick="togglePasswordVisibility('setupPlexToken', this)">Show</button>
+          </div>
+          <span class="help-text">
+            For instructions, see the <a href="https://support.plex.tv/articles/204059436-finding-an-authentication-token-x-plex-token/" target="_blank" rel="noopener">Plex Guide</a>.
+          </span>
+        </div>
+        
+        <button type="submit" class="btn-primary btn-full-width" id="btnSetupConnect">Connect Server</button>
+        
+        <div id="setupFeedback" class="feedback-message"></div>
+      </form>
+
+      <!-- Connection Help & CORS Notice -->
+      <div id="setupCorsNotice" class="warning-banner" style="display: none;">
+        <h4>⚠️ Connection Blocked (CORS)</h4>
+        <p>Your browser blocked requests to the Plex Server. To resolve this:</p>
+        <ul>
+          <li>Go to your **Plex Settings > Server > Network > Allowed Origins** and enter <code>*</code> (or your server domain), save, and retry.</li>
+          <li>Or install a browser extension such as <i>Allow CORS: Access-Control-Allow-Origin</i> and enable it.</li>
+          <li>Or ensure you are connecting via HTTP if your server does not have SSL enabled.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- App Shell -->
+  <div id="app" class="app-container" style="display: none;">
+    <!-- Left Navigation Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <svg class="sidebar-logo" viewBox="0 0 24 24" width="22" height="22">
+          <path fill="var(--accent)" d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M11,7V17H13.5C15.16,17 16.5,15.66 16.5,14C16.5,12.34 15.16,11 13.5,11H12.5V7H11M12.5,12H13.5C14.6,12 15.5,12.9 15.5,14C15.5,15.1 14.6,16 13.5,16H12.5V12Z" />
+        </svg>
+        <span class="sidebar-title">PlexBoard</span>
+      </div>
+      
+      <nav class="sidebar-nav">
+        <button class="sidebar-nav-item active" data-tab="overview" onclick="switchTab('overview')">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+          </svg>
+          <span>Overview</span>
+        </button>
+        
+        <button class="sidebar-nav-item" data-tab="sessions" onclick="switchTab('sessions')">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+          </svg>
+          <span>Sessions</span>
+        </button>
+        
+        <button class="sidebar-nav-item" data-tab="libraries" onclick="switchTab('libraries')">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span>Libraries</span>
+        </button>
+        
+        <button class="sidebar-nav-item" data-tab="history" onclick="switchTab('history')">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          <span>History</span>
+        </button>
+        
+        <button class="sidebar-nav-item" data-tab="settings" onclick="switchTab('settings')">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span>Settings</span>
+        </button>
+      </nav>
+    </aside>
+
+    <!-- Main Views Container -->
+    <main class="main-content">
+      <!-- Status Top Bar -->
+      <header class="top-bar">
+        <div class="top-bar-server">
+          <span class="status-dot green" id="statusDot"></span>
+          <span class="server-name" id="topBarServerName">Server Name</span>
+          <span class="server-version" id="topBarServerVersion">v0.0.0</span>
+        </div>
+        <div class="top-bar-actions">
+          <span class="last-updated" id="lastUpdatedText">Updated 0s ago</span>
+          <button class="theme-toggle" id="themeToggleBtn" onclick="toggleTheme()" title="Toggle Light/Dark Mode">
+            <!-- SVG Moon Icon -->
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Global CORS Warning Banner inside dashboard if calls fail -->
+      <div id="globalCorsWarning" class="warning-banner" style="display: none;">
+        <h4>⚠️ Plex Server Unreachable / CORS Block</h4>
+        <p>
+          Could not communicate with your Plex server. Please verify your server URL and token in **Settings**.
+          If the credentials are correct, this is likely a CORS block. Ensure you have added this page's origin to your Plex **Allowed Origins** config, or enabled a CORS extension.
+        </p>
+      </div>
+
+      <!-- Views Section -->
+      <div class="content-views">
+        
+        <!-- SECTION 1: OVERVIEW -->
+        <section id="view-overview" class="tab-view active">
+          <!-- KPI Stats -->
+          <div class="overview-grid" id="overviewKpiGrid">
+            <!-- KPIs loaded via template / JS -->
+            <div class="kpi-card">
+              <span class="kpi-label">Active Streams</span>
+              <span class="kpi-value stats-num" id="kpiActiveStreams">0</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Transcoding</span>
+              <span class="kpi-value stats-num" id="kpiTranscoding">0</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Libraries</span>
+              <span class="kpi-value stats-num" id="kpiLibraries">0</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Server Version</span>
+              <span class="kpi-value stats-num" id="kpiServerVersion">-</span>
+            </div>
+          </div>
+
+          <!-- Chart & Mini sessions layout -->
+          <div class="overview-layout">
+            <!-- Bandwidth Chart Card -->
+            <div class="chart-card">
+              <h3>Live Bandwidth Usage (LAN & WAN)</h3>
+              <div class="chart-wrapper">
+                <canvas id="bandwidthChart"></canvas>
+              </div>
+            </div>
+
+            <!-- Active Sessions Quick View -->
+            <div class="mini-sessions-card">
+              <div class="mini-sessions-header">
+                <h3>Active Streams</h3>
+                <button class="text-link" onclick="switchTab('sessions')">View All</button>
+              </div>
+              <div class="mini-sessions-list" id="overviewMiniSessionsList">
+                <div class="empty-state">
+                  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                  </svg>
+                  <span>No active streams</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 2: SESSIONS -->
+        <section id="view-sessions" class="tab-view">
+          <div class="sessions-header">
+            <div class="title-group">
+              <h2>Active Playbacks</h2>
+              <span class="badge badge-info stats-num" id="sessionsCountBadge">0 Active</span>
+            </div>
+            <div class="header-actions">
+              <label class="toggle-switch">
+                <input type="checkbox" id="sessionsAutoRefreshToggle" checked onchange="toggleAutoRefresh(this.checked)">
+                <span class="toggle-slider"></span>
+              </label>
+              <span class="toggle-label">Auto Refresh (5s)</span>
+            </div>
+          </div>
+
+          <div class="sessions-grid" id="sessionsGrid">
+            <!-- Cards loaded via JS -->
+            <div class="empty-state">
+              <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+              </svg>
+              <span>No active playback sessions found</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 3: LIBRARIES -->
+        <section id="view-libraries" class="tab-view">
+          <h2 style="margin-bottom: 20px;">Media Libraries</h2>
+          
+          <div class="libraries-grid" id="librariesGrid">
+            <!-- Loaded via JS -->
+          </div>
+
+          <div class="chart-card" style="margin-top: 24px;">
+            <h3>Library Items Breakdown</h3>
+            <div class="chart-wrapper">
+              <canvas id="libraryChart"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 4: HISTORY -->
+        <section id="view-history" class="tab-view">
+          <div class="history-header">
+            <h2>Watch History</h2>
+            <div class="history-filters">
+              <select id="historyUserFilter" onchange="handleHistoryUserFilter(this.value)">
+                <option value="">All Users</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-container">
+            <table class="history-table">
+              <thead>
+                <tr>
+                  <th style="width: 70px;">Thumbnail</th>
+                  <th>Title</th>
+                  <th>User</th>
+                  <th>Date Watched</th>
+                  <th>Duration Watched</th>
+                  <th>Device / Player</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody">
+                <!-- Table rows or empty state loaded via JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <div class="pagination-controls">
+            <button class="btn-secondary" id="btnPrevHistory" onclick="changeHistoryPage(-1)" disabled>Previous</button>
+            <span class="pagination-label" id="historyPaginationLabel">Page 1</span>
+            <button class="btn-secondary" id="btnNextHistory" onclick="changeHistoryPage(1)" disabled>Next</button>
+          </div>
+        </section>
+
+        <!-- SECTION 5: SETTINGS -->
+        <section id="view-settings" class="tab-view">
+          <h2 style="margin-bottom: 20px;">Dashboard Settings</h2>
+          
+          <div class="settings-card">
+            <h3>Connection Config</h3>
+            <form onsubmit="handleSettingsSave(event)">
+              <div class="form-group">
+                <label for="settingsPlexUrl">Plex Server URL</label>
+                <input type="url" id="settingsPlexUrl" required placeholder="e.g. http://192.168.1.100:32400">
+                <span class="help-text">URL to your server (must specify port, e.g. 32400). Do not include a trailing slash.</span>
+              </div>
+              
+              <div class="form-group">
+                <label for="settingsPlexToken">X-Plex-Token</label>
+                <div class="password-input-wrapper">
+                  <input type="password" id="settingsPlexToken" required placeholder="X-Plex-Token">
+                  <button type="button" class="btn-toggle-password" onclick="togglePasswordVisibility('settingsPlexToken', this)">Show</button>
+                </div>
+                <span class="help-text">Masked token for authorizing Plex API requests.</span>
+              </div>
+              
+              <div class="form-group">
+                <label for="settingsPollingInterval">Auto Polling Interval</label>
+                <select id="settingsPollingInterval" onchange="handlePollingIntervalChange(this.value)">
+                  <option value="5000">5 seconds (Default)</option>
+                  <option value="10000">10 seconds</option>
+                  <option value="30000">30 seconds</option>
+                  <option value="0">Manual / Paused</option>
+                </select>
+                <span class="help-text">Controls how frequently sessions and stats update while PlexBoard is open.</span>
+              </div>
+
+              <div class="settings-actions">
+                <button type="button" class="btn-secondary" onclick="testSettingsConnection()">Test Connection</button>
+                <button type="submit" class="btn-primary">Save Configuration</button>
+                <button type="button" class="btn-danger" onclick="disconnectServer()">Disconnect Server</button>
+              </div>
+
+              <div id="settingsFeedback" class="feedback-message"></div>
+            </form>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Javascript Logic Module -->
+  <script>
+    // State Management (stored in-memory, session only)
+    let plexUrl = '';
+    let plexToken = '';
+    let serverName = 'Offline';
+    let serverVersion = '0.0.0';
+    let connectionStatus = 'disconnected'; // 'connected' or 'disconnected'
+    
+    let activeTab = 'overview';
+    let theme = 'dark';
+    
+    // Polling Intervals
+    let pollingInterval = 5000; // ms
+    let statusPollTimer = null;
+    let secondsSinceUpdate = 0;
+    let counterTimer = null;
+    let autoRefreshActive = true;
+    
+    // Bandwidth History (up to 60 points)
+    const MAX_CHART_POINTS = 60;
+    const bandwidthData = {
+      labels: [],
+      lan: [],
+      wan: []
+    };
+    let bandwidthChartInstance = null;
+
+    // Library breakdown details
+    let libraryChartInstance = null;
+    let librariesCache = [];
+
+    // History state
+    let historyCached = [];
+    let filteredHistory = [];
+    let historyPage = 1;
+    const HISTORY_LIMIT = 20;
+    let historyTotalCount = 0;
+    let historyUsersSet = new Set();
+    let currentHistoryUserFilter = '';
+
+    // Initialize Page on load
+    window.addEventListener('DOMContentLoaded', () => {
+      // Setup Initial empty chart points
+      const now = new Date();
+      for (let i = MAX_CHART_POINTS - 1; i >= 0; i--) {
+        const timeStr = new Date(now.getTime() - i * 5000).toLocaleTimeString(undefined, {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false
+        });
+        bandwidthData.labels.push(timeStr);
+        bandwidthData.lan.push(0);
+        bandwidthData.wan.push(0);
+      }
+      
+      // Initialize Theme from system / user
+      // No localStorage, so we detect system preference once and let user toggle
+      if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
+        document.body.classList.add('light-theme');
+        theme = 'light';
+        // Toggle the icon
+        updateThemeToggleIcon();
+      }
+
+      // Handle visibility change: pause polling when tab is hidden
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          stopTimers();
+        } else {
+          startTimers();
+          if (connectionStatus === 'connected') {
+            fetchLatestStats();
+          }
+        }
+      });
+
+      // Show Setup modal initially
+      showSetupModal();
+    });
+
+    // Helper functions
+    function showSetupModal() {
+      document.getElementById('setupModal').style.display = 'flex';
+      document.getElementById('app').style.display = 'none';
+      stopTimers();
+    }
+
+    function hideSetupModal() {
+      document.getElementById('setupModal').style.display = 'none';
+      document.getElementById('app').style.display = 'flex';
+      startTimers();
+    }
+
+    function togglePasswordVisibility(id, btn) {
+      const input = document.getElementById(id);
+      if (input.type === 'password') {
+        input.type = 'text';
+        btn.textContent = 'Hide';
+      } else {
+        input.type = 'password';
+        btn.textContent = 'Show';
+      }
+    }
+
+    // Tab Switcher
+    function switchTab(tabId) {
+      activeTab = tabId;
+      
+      // Update Sidebar Items
+      document.querySelectorAll('.sidebar-nav-item').forEach(btn => {
+        if (btn.dataset.tab === tabId) {
+          btn.classList.add('active');
+        } else {
+          btn.classList.remove('active');
+        }
+      });
+
+      // Update Views
+      document.querySelectorAll('.tab-view').forEach(view => {
+        view.classList.remove('active');
+      });
+      
+      const targetView = document.getElementById(`view-${tabId}`);
+      if (targetView) {
+        targetView.classList.add('active');
+      }
+
+      // View Specific Actions
+      if (tabId === 'overview') {
+        // Redraw or update bandwidth chart
+        initBandwidthChart();
+      } else if (tabId === 'libraries') {
+        fetchLibraries();
+      } else if (tabId === 'history') {
+        fetchHistory();
+      } else if (tabId === 'settings') {
+        // Populating settings fields with current in-memory configs
+        document.getElementById('settingsPlexUrl').value = plexUrl;
+        document.getElementById('settingsPlexToken').value = plexToken;
+        document.getElementById('settingsPollingInterval').value = pollingInterval;
+      }
+    }
+
+    // Dark/Light Theme toggling
+    function toggleTheme() {
+      if (theme === 'dark') {
+        document.body.classList.add('light-theme');
+        theme = 'light';
+      } else {
+        document.body.classList.remove('light-theme');
+        theme = 'dark';
+      }
+      updateThemeToggleIcon();
+      
+      // Re-render charts to match new colors if visible
+      if (bandwidthChartInstance) {
+        bandwidthChartInstance.destroy();
+        bandwidthChartInstance = null;
+        initBandwidthChart();
+      }
+      if (libraryChartInstance) {
+        // Rebuild library chart
+        renderLibraryChart();
+      }
+    }
+
+    function updateThemeToggleIcon() {
+      const btn = document.getElementById('themeToggleBtn');
+      if (theme === 'light') {
+        btn.innerHTML = `
+          <!-- SVG Sun Icon -->
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+        `;
+      } else {
+        btn.innerHTML = `
+          <!-- SVG Moon Icon -->
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        `;
+      }
+    }
+
+    // Avatar color hashing based on username
+    function getAvatarColor(username) {
+      if (!username) username = "Unknown";
+      let hash = 0;
+      for (let i = 0; i < username.length; i++) {
+        hash = username.charCodeAt(i) + ((hash << 5) - hash);
+      }
+      const h = Math.abs(hash % 360);
+      // Premium HSL with specific lightness
+      return `hsl(${h}, 62%, 45%)`;
+    }
+
+    // Time Format helpers
+    function formatRelativeTime(epochSeconds) {
+      if (!epochSeconds) return '-';
+      const ms = epochSeconds * 1000;
+      const now = Date.now();
+      const diff = now - ms;
+      const sec = 1000;
+      const min = 60 * sec;
+      const hr = 60 * min;
+      const day = 24 * hr;
+      
+      if (diff < min) return 'Just now';
+      if (diff < hr) return `${Math.floor(diff / min)}m ago`;
+      if (diff < day) return `${Math.floor(diff / hr)}h ago`;
+      if (diff < 2 * day) return 'Yesterday';
+      
+      return new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    function formatDuration(msOrSec) {
+      if (!msOrSec) return '0s';
+      let seconds = msOrSec;
+      // Plex history gives duration in seconds, metadata yields duration in milliseconds
+      if (msOrSec > 100000) {
+        seconds = Math.floor(msOrSec / 1000);
+      }
+      
+      const h = Math.floor(seconds / 3600);
+      const m = Math.floor((seconds % 3600) / 60);
+      const s = seconds % 60;
+      
+      if (h > 0) {
+        return `${h}h ${m}m`;
+      }
+      if (m > 0) {
+        return `${m}m`;
+      }
+      return `${s}s`;
+    }
+
+    // Fetch Utilities
+    function getPlexHeaders() {
+      return {
+        'Accept': 'application/json',
+        'X-Plex-Token': plexToken,
+        'X-Plex-Client-Identifier': 'plexboard-webapp',
+        'X-Plex-Product': 'PlexBoard',
+        'X-Plex-Version': '1.0.0'
+      };
+    }
+
+    // Connect & Test Flow
+    async function handleSetupSubmit(e) {
+      e.preventDefault();
+      
+      const urlInput = document.getElementById('setupPlexUrl').value.trim();
+      const tokenInput = document.getElementById('setupPlexToken').value.trim();
+      const feedback = document.getElementById('setupFeedback');
+      const corsNotice = document.getElementById('setupCorsNotice');
+      const connectBtn = document.getElementById('btnSetupConnect');
+
+      feedback.className = 'feedback-message';
+      feedback.style.display = 'none';
+      corsNotice.style.display = 'none';
+      connectBtn.disabled = true;
+      connectBtn.textContent = 'Connecting...';
+
+      // Trim trailing slash on URL
+      let formattedUrl = urlInput;
+      if (formattedUrl.endsWith('/')) {
+        formattedUrl = formattedUrl.slice(0, -1);
+      }
+
+      try {
+        const testRes = await fetch(`${formattedUrl}/?X-Plex-Token=${tokenInput}`, {
+          method: 'GET',
+          headers: { 'Accept': 'application/json' }
+        });
+
+        if (testRes.status === 401) {
+          throw new Error('401');
+        } else if (!testRes.ok) {
+          throw new Error('HTTP_ERROR');
+        }
+
+        const data = await testRes.json();
+        
+        // Setup successful: load configs
+        plexUrl = formattedUrl;
+        plexToken = tokenInput;
+        serverName = data.MediaContainer.friendlyName || data.MediaContainer.title || 'Plex Server';
+        serverVersion = data.MediaContainer.version || '0.0.0';
+        connectionStatus = 'connected';
+
+        // Update top bar details
+        document.getElementById('topBarServerName').textContent = serverName;
+        document.getElementById('topBarServerVersion').textContent = `v${serverVersion}`;
+        document.getElementById('statusDot').className = 'status-dot green';
+        document.getElementById('globalCorsWarning').style.display = 'none';
+
+        hideSetupModal();
+        
+        // Trigger first fetch
+        fetchLatestStats();
+        // Load library details
+        fetchLibraries();
+        
+      } catch (err) {
+        console.error('Connection test failed:', err);
+        feedback.style.display = 'block';
+        feedback.classList.add('error');
+        
+        if (err.message === '401') {
+          feedback.textContent = 'Invalid token. Please check and try again.';
+        } else {
+          feedback.textContent = 'Could not reach server. Verify URL/port & server state.';
+          corsNotice.style.display = 'block';
+        }
+      } finally {
+        connectBtn.disabled = false;
+        connectBtn.textContent = 'Connect Server';
+      }
+    }
+
+    // Testing configuration in Settings Tab
+    async function testSettingsConnection() {
+      const urlInput = document.getElementById('settingsPlexUrl').value.trim();
+      const tokenInput = document.getElementById('settingsPlexToken').value.trim();
+      const feedback = document.getElementById('settingsFeedback');
+      
+      feedback.className = 'feedback-message';
+      feedback.style.display = 'none';
+
+      let formattedUrl = urlInput;
+      if (formattedUrl.endsWith('/')) {
+        formattedUrl = formattedUrl.slice(0, -1);
+      }
+
+      try {
+        const testRes = await fetch(`${formattedUrl}/?X-Plex-Token=${tokenInput}`, {
+          method: 'GET',
+          headers: { 'Accept': 'application/json' }
+        });
+
+        if (testRes.status === 401) {
+          throw new Error('401');
+        } else if (!testRes.ok) {
+          throw new Error('HTTP_ERROR');
+        }
+
+        const data = await testRes.json();
+        
+        feedback.style.display = 'block';
+        feedback.classList.add('success');
+        feedback.textContent = `✓ Connected to ${data.MediaContainer.friendlyName || 'Plex'} (v${data.MediaContainer.version})`;
+
+      } catch (err) {
+        feedback.style.display = 'block';
+        feedback.classList.add('error');
+        if (err.message === '401') {
+          feedback.textContent = 'Connection test failed: Invalid Plex Token.';
+        } else {
+          feedback.textContent = 'Connection test failed: Server unreachable or CORS blocked.';
+        }
+      }
+    }
+
+    // Saving configurations in Settings Tab
+    function handleSettingsSave(e) {
+      e.preventDefault();
+      
+      const urlInput = document.getElementById('settingsPlexUrl').value.trim();
+      const tokenInput = document.getElementById('settingsPlexToken').value.trim();
+      const feedback = document.getElementById('settingsFeedback');
+
+      let formattedUrl = urlInput;
+      if (formattedUrl.endsWith('/')) {
+        formattedUrl = formattedUrl.slice(0, -1);
+      }
+
+      plexUrl = formattedUrl;
+      plexToken = tokenInput;
+
+      feedback.className = 'feedback-message success';
+      feedback.style.display = 'block';
+      feedback.textContent = 'Settings updated successfully.';
+
+      // Perform a fresh poll
+      fetchLatestStats();
+      fetchLibraries();
+    }
+
+    // Disconnect Action
+    function disconnectServer() {
+      // Clean states
+      plexUrl = '';
+      plexToken = '';
+      serverName = 'Offline';
+      serverVersion = '0.0.0';
+      connectionStatus = 'disconnected';
+
+      // Clear HTML outputs
+      document.getElementById('topBarServerName').textContent = 'Server Name';
+      document.getElementById('topBarServerVersion').textContent = 'v0.0.0';
+      document.getElementById('statusDot').className = 'status-dot red';
+      
+      // Stop polling
+      stopTimers();
+      
+      // Reset views back to overview active
+      switchTab('overview');
+      
+      // Show setup modal
+      showSetupModal();
+    }
+
+    // Timers Handling
+    function startTimers() {
+      stopTimers();
+      
+      secondsSinceUpdate = 0;
+      document.getElementById('lastUpdatedText').textContent = 'Updated 0s ago';
+
+      // Seconds counter
+      counterTimer = setInterval(() => {
+        secondsSinceUpdate++;
+        document.getElementById('lastUpdatedText').textContent = `Updated ${secondsSinceUpdate}s ago`;
+      }, 1000);
+
+      // Auto poll handler
+      if (pollingInterval > 0 && autoRefreshActive) {
+        statusPollTimer = setInterval(() => {
+          fetchLatestStats();
+        }, pollingInterval);
+      }
+    }
+
+    function stopTimers() {
+      if (counterTimer) {
+        clearInterval(counterTimer);
+        counterTimer = null;
+      }
+      if (statusPollTimer) {
+        clearInterval(statusPollTimer);
+        statusPollTimer = null;
+      }
+    }
+
+    function toggleAutoRefresh(checked) {
+      autoRefreshActive = checked;
+      if (checked) {
+        startTimers();
+      } else {
+        stopTimers();
+      }
+    }
+
+    function handlePollingIntervalChange(value) {
+      pollingInterval = parseInt(value);
+      if (connectionStatus === 'connected' && autoRefreshActive) {
+        startTimers();
+      }
+    }
+
+    // RENDER: Bandwidth Line Chart
+    function initBandwidthChart() {
+      const ctx = document.getElementById('bandwidthChart');
+      if (!ctx) return;
+
+      // Detect light mode configurations
+      const isLight = document.body.classList.contains('light-theme');
+      const gridColor = isLight ? 'rgba(0, 0, 0, 0.05)' : 'rgba(255, 255, 255, 0.05)';
+      const labelColor = isLight ? '#666666' : '#888888';
+
+      if (bandwidthChartInstance) {
+        // Just update values if config matches
+        bandwidthChartInstance.options.scales.x.grid.color = gridColor;
+        bandwidthChartInstance.options.scales.y.grid.color = gridColor;
+        bandwidthChartInstance.options.scales.x.ticks.color = labelColor;
+        bandwidthChartInstance.options.scales.y.ticks.color = labelColor;
+        bandwidthChartInstance.update();
+        return;
+      }
+
+      bandwidthChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: bandwidthData.labels,
+          datasets: [
+            {
+              label: 'LAN Bandwidth',
+              data: bandwidthData.lan,
+              borderColor: '#4caf7d', // Success Green
+              backgroundColor: 'rgba(76, 175, 125, 0.05)',
+              borderWidth: 2,
+              tension: 0.3,
+              fill: true,
+              pointRadius: 0,
+              pointHoverRadius: 4
+            },
+            {
+              label: 'WAN Bandwidth',
+              data: bandwidthData.wan,
+              borderColor: '#e5a00d', // Plex Gold
+              backgroundColor: 'rgba(229, 160, 13, 0.05)',
+              borderWidth: 2,
+              tension: 0.3,
+              fill: true,
+              pointRadius: 0,
+              pointHoverRadius: 4
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false, // Performance optimize for high-frequency updates
+          plugins: {
+            legend: {
+              display: true,
+              labels: {
+                color: labelColor,
+                font: { family: "'Geist', 'Inter', sans-serif", size: 11 }
+              }
+            },
+            tooltip: {
+              mode: 'index',
+              intersect: false,
+              callbacks: {
+                label: function(context) {
+                  return `${context.dataset.label}: ${context.raw.toFixed(2)} Mbps`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: gridColor },
+              ticks: {
+                color: labelColor,
+                maxRotation: 0,
+                autoSkip: true,
+                autoSkipPadding: 40,
+                font: { family: "'Geist', 'Inter', sans-serif", size: 10 }
+              }
+            },
+            y: {
+              grid: { color: gridColor },
+              ticks: {
+                color: labelColor,
+                font: { family: "'Geist', 'Inter', sans-serif", size: 10 }
+              },
+              title: {
+                display: true,
+                text: 'Mbps',
+                color: labelColor,
+                font: { family: "'Geist', 'Inter', sans-serif", size: 10 }
+              },
+              beginAtZero: true
+            }
+          }
+        }
+      });
+    }
+
+    // MAIN DATA FETCH: Sessions, Bandwidth calculations, and general overview updates
+    async function fetchLatestStats() {
+      if (connectionStatus !== 'connected') return;
+
+      try {
+        const res = await fetch(`${plexUrl}/status/sessions?X-Plex-Token=${plexToken}`, {
+          headers: getPlexHeaders()
+        });
+
+        if (!res.ok) {
+          if (res.status === 401) {
+            connectionStatus = 'disconnected';
+            document.getElementById('statusDot').className = 'status-dot red';
+            showSetupModal();
+            return;
+          }
+          throw new Error('API_ERROR');
+        }
+
+        const data = await res.json();
+        document.getElementById('globalCorsWarning').style.display = 'none';
+        document.getElementById('statusDot').className = 'status-dot green';
+
+        // Parse Active Streams & Playback status
+        const sessions = data.MediaContainer.Metadata || [];
+        const activeCount = sessions.length;
+        
+        let transcodeCount = 0;
+        let totalLanBw = 0; // Kbps
+        let totalWanBw = 0; // Kbps
+
+        sessions.forEach(session => {
+          // Bandwidth accumulation
+          const bw = session.Session ? parseInt(session.Session.bandwidth || 0) : 0;
+          const isLocal = session.Session && session.Session.location === 'lan';
+          if (isLocal) {
+            totalLanBw += bw;
+          } else {
+            totalWanBw += bw;
+          }
+
+          // Transcoding check
+          if (session.TranscodeSession) {
+            const ts = session.TranscodeSession;
+            if (ts.videoDecision === 'transcode' || ts.audioDecision === 'transcode') {
+              transcodeCount++;
+            }
+          }
+        });
+
+        // 1. Update KPI Values on Overview page
+        const kpiActive = document.getElementById('kpiActiveStreams');
+        kpiActive.textContent = activeCount;
+        if (activeCount > 0) {
+          kpiActive.classList.add('accented');
+        } else {
+          kpiActive.classList.remove('accented');
+        }
+
+        const kpiTrans = document.getElementById('kpiTranscoding');
+        kpiTrans.textContent = transcodeCount;
+        if (transcodeCount > 0) {
+          kpiTrans.classList.add('warning');
+        } else {
+          kpiTrans.classList.remove('warning');
+        }
+
+        document.getElementById('kpiServerVersion').textContent = serverVersion;
+
+        // 2. Append Live Bandwidth point
+        const nowLabel = new Date().toLocaleTimeString(undefined, {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false
+        });
+        
+        // Convert Kbps -> Mbps
+        const lanMbps = parseFloat((totalLanBw / 1000).toFixed(2));
+        const wanMbps = parseFloat((totalWanBw / 1000).toFixed(2));
+
+        bandwidthData.labels.push(nowLabel);
+        bandwidthData.lan.push(lanMbps);
+        bandwidthData.wan.push(wanMbps);
+
+        // Keep maximum points
+        if (bandwidthData.labels.length > MAX_CHART_POINTS) {
+          bandwidthData.labels.shift();
+          bandwidthData.lan.shift();
+          bandwidthData.wan.shift();
+        }
+
+        // Refresh Chart rendering
+        if (activeTab === 'overview') {
+          initBandwidthChart();
+          if (bandwidthChartInstance) {
+            bandwidthChartInstance.update('none'); // silent update (no slide animations)
+          }
+        }
+
+        // 3. Render Session views
+        renderActiveSessions(sessions);
+        
+        // Reset count-up timer
+        secondsSinceUpdate = 0;
+        document.getElementById('lastUpdatedText').textContent = 'Updated 0s ago';
+
+      } catch (err) {
+        console.error('Fetch stats failed:', err);
+        document.getElementById('statusDot').className = 'status-dot red';
+        document.getElementById('globalCorsWarning').style.display = 'block';
+      }
+    }
+
+    // RENDER: Sessions views (Grid & Overview side mini-list)
+    function renderActiveSessions(sessions) {
+      const grid = document.getElementById('sessionsGrid');
+      const badge = document.getElementById('sessionsCountBadge');
+      const miniList = document.getElementById('overviewMiniSessionsList');
+
+      // Update badge
+      badge.textContent = `${sessions.length} Active`;
+
+      // 1. Overview Tab: Mini Panel
+      if (sessions.length === 0) {
+        miniList.innerHTML = `
+          <div class="empty-state">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+            <span>No active streams</span>
+          </div>
+        `;
+      } else {
+        // Take top 3
+        const top3 = sessions.slice(0, 3);
+        miniList.innerHTML = top3.map(session => {
+          const user = session.User ? session.User.title : 'Local';
+          const device = session.Player ? session.Player.title : 'Unknown Device';
+          let titleStr = '';
+          if (session.type === 'episode') {
+            titleStr = `${session.grandparentTitle} - S${session.parentIndex}E${session.index}`;
+          } else {
+            titleStr = session.title;
+          }
+          return `
+            <div class="mini-session-row">
+              <div class="user-avatar" style="background-color: ${getAvatarColor(user)}; font-size: 11px; width: 24px; height: 24px;">
+                ${user.charAt(0)}
+              </div>
+              <div class="mini-session-info">
+                <div class="mini-session-title" title="${titleStr}">${titleStr}</div>
+                <div class="mini-session-subtitle">${user} • ${device}</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // 2. Full Sessions Page: Card Grid
+      if (sessions.length === 0) {
+        grid.innerHTML = `
+          <div class="empty-state" style="grid-column: 1 / -1;">
+            <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+            <span>No active playback sessions found</span>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = sessions.map(stream => {
+        const username = stream.User ? stream.User.title : 'Local';
+        const playerDevice = stream.Player ? stream.Player.title : 'Unknown Player';
+        const mediaType = (stream.type || 'video').toUpperCase();
+        
+        // Progress formatting
+        const viewOffset = stream.viewOffset || 0;
+        const duration = stream.duration || 0;
+        const progressPct = duration > 0 ? Math.round((viewOffset / duration) * 100) : 0;
+        const currentStr = formatDuration(viewOffset);
+        const durationStr = formatDuration(duration);
+
+        // Titles Formatting
+        let mainTitle = '';
+        let subTitle = '';
+        if (stream.type === 'episode') {
+          mainTitle = stream.grandparentTitle || 'TV Show';
+          subTitle = `S${String(stream.parentIndex || '').padStart(2, '0')} · E${String(stream.index || '').padStart(2, '0')} — ${stream.title || ''}`;
+        } else if (stream.type === 'track') {
+          mainTitle = stream.title || 'Track';
+          subTitle = `${stream.grandparentTitle || 'Artist'} — ${stream.parentTitle || 'Album'}`;
+        } else {
+          mainTitle = stream.title || 'Movie';
+          subTitle = stream.year ? `Movie · ${stream.year}` : 'Movie';
+        }
+
+        // Playback badges details
+        const state = (stream.Player ? stream.Player.state : 'playing').toUpperCase();
+        let stateClass = 'badge-success';
+        if (state === 'PAUSED') stateClass = 'badge-warning';
+        if (state === 'BUFFERING') stateClass = 'badge-info';
+
+        let playbackMethod = 'DIRECT PLAY';
+        let playbackMethodClass = 'badge-success';
+        let codecDetails = '';
+
+        if (stream.TranscodeSession) {
+          const ts = stream.TranscodeSession;
+          const isVideoTranscode = ts.videoDecision === 'transcode';
+          const isAudioTranscode = ts.audioDecision === 'transcode';
+          
+          if (isVideoTranscode || isAudioTranscode) {
+            playbackMethod = 'TRANSCODING';
+            playbackMethodClass = 'badge-warning';
+            
+            let details = [];
+            if (isVideoTranscode) {
+              const fromCodec = stream.Media?.[0]?.videoCodec?.toUpperCase() || '';
+              const toCodec = ts.videoCodec?.toUpperCase() || '';
+              const toHeight = ts.height ? `${ts.height}p` : '';
+              details.push(`Video: ${fromCodec} ➔ ${toCodec} (${toHeight})`);
+            } else {
+              details.push(`Video: Direct Stream (${stream.Media?.[0]?.videoCodec?.toUpperCase() || ''})`);
+            }
+            if (isAudioTranscode) {
+              const fromAudio = stream.Media?.[0]?.audioCodec?.toUpperCase() || '';
+              const toAudio = ts.audioCodec?.toUpperCase() || '';
+              details.push(`Audio: ${fromAudio} ➔ ${toAudio}`);
+            } else {
+              details.push(`Audio: Direct Stream (${stream.Media?.[0]?.audioCodec?.toUpperCase() || ''})`);
+            }
+            if (ts.speed) {
+              details.push(`Speed: ${parseFloat(ts.speed).toFixed(1)}x`);
+            }
+            codecDetails = details.join(' | ');
+          } else {
+            playbackMethod = 'DIRECT STREAM';
+            playbackMethodClass = 'badge-info';
+            codecDetails = `Remuxing Container | Video: Direct Stream | Audio: Direct Stream`;
+          }
+        } else {
+          const vCodec = stream.Media?.[0]?.videoCodec?.toUpperCase() || '';
+          const vRes = stream.Media?.[0]?.videoResolution ? `${stream.Media[0].videoResolution}p` : '';
+          const aCodec = stream.Media?.[0]?.audioCodec?.toUpperCase() || '';
+          codecDetails = `Video: Direct Play (${vCodec} ${vRes}) | Audio: Direct Play (${aCodec})`;
+        }
+
+        // Bandwidth
+        const bwMbps = stream.Session ? (parseInt(stream.Session.bandwidth) / 1000).toFixed(1) : '0';
+
+        // Thumbnails Setup
+        const thumbPath = stream.thumb || stream.parentThumb || stream.grandparentThumb;
+        let transcodedThumb = '';
+        if (thumbPath) {
+          transcodedThumb = `${plexUrl}/photo/:/transcode?url=${encodeURIComponent(thumbPath)}&width=300&height=300&minSize=1&X-Plex-Token=${plexToken}`;
+        }
+
+        return `
+          <div class="session-card">
+            <!-- User Info Bar -->
+            <div class="session-user-bar">
+              <div class="user-avatar" style="background-color: ${getAvatarColor(username)};">
+                ${username.charAt(0)}
+              </div>
+              <div class="session-user-info">
+                <div class="session-username" title="${username}">${username}</div>
+                <div class="session-device" title="${playerDevice}">${playerDevice}</div>
+              </div>
+            </div>
+
+            <!-- Media Cover image -->
+            <div class="session-media-thumb-container">
+              ${transcodedThumb ? `
+                <img src="${transcodedThumb}" class="session-media-thumb" alt="${subTitle}">
+              ` : `
+                <div class="session-media-placeholder">
+                  <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect>
+                    <line x1="7" y1="2" x2="7" y2="22"></line>
+                    <line x1="17" y1="2" x2="17" y2="22"></line>
+                    <line x1="2" y1="12" x2="22" y2="12"></line>
+                    <line x1="2" y1="7" x2="7" y2="7"></line>
+                    <line x1="2" y1="17" x2="7" y2="17"></line>
+                    <line x1="17" y1="17" x2="22" y2="17"></line>
+                    <line x1="17" y1="7" x2="22" y2="7"></line>
+                  </svg>
+                </div>
+              `}
+              <div class="session-progress-overlay">
+                <span>${currentStr} / ${durationStr}</span>
+                <span class="stats-num">${progressPct}%</span>
+              </div>
+            </div>
+            
+            <div class="session-progress-bar-container">
+              <div class="session-progress-bar" style="width: ${progressPct}%;"></div>
+            </div>
+
+            <!-- Details Content -->
+            <div class="session-details">
+              <div class="session-titles">
+                <div class="session-main-title" title="${mainTitle}">${mainTitle}</div>
+                <div class="session-sub-title" title="${subTitle}">${subTitle}</div>
+              </div>
+
+              <div class="session-badges">
+                <span class="badge badge-info">${mediaType}</span>
+                <span class="badge ${stateClass}">${state}</span>
+                <span class="badge ${playbackMethodClass}">${playbackMethod}</span>
+              </div>
+
+              <div class="session-transcode-box">
+                ${codecDetails}
+              </div>
+
+              <div class="session-stats">
+                <span>Bandwidth: <strong class="stats-num" style="color: var(--text-primary);">${bwMbps} Mbps</strong></span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // SECTION 3 DATA: Libraries list & refreshes
+    async function fetchLibraries() {
+      if (connectionStatus !== 'connected') return;
+
+      const grid = document.getElementById('librariesGrid');
+      // Show Skeleton layout
+      grid.innerHTML = Array(3).fill(0).map(() => `
+        <div class="library-card skeleton-pulse" style="height: 160px; border: 1px solid var(--border);"></div>
+      `).join('');
+
+      try {
+        const res = await fetch(`${plexUrl}/library/sections?X-Plex-Token=${plexToken}`, {
+          headers: getPlexHeaders()
+        });
+
+        if (!res.ok) throw new Error('API_ERROR');
+        const data = await res.json();
+
+        const libraries = data.MediaContainer.Directory || [];
+        librariesCache = libraries;
+        
+        // Update general overview count
+        document.getElementById('kpiLibraries').textContent = libraries.length;
+
+        // Render library cards
+        grid.innerHTML = libraries.map(lib => {
+          let emoji = '📁';
+          if (lib.type === 'movie') emoji = '🎬';
+          if (lib.type === 'show') emoji = '📺';
+          if (lib.type === 'artist') emoji = '🎵';
+          if (lib.type === 'photo') emoji = '📷';
+
+          const scannedText = formatRelativeTime(lib.scannedAt);
+
+          return `
+            <div class="library-card" id="lib-card-${lib.key}">
+              <div class="library-card-header">
+                <div class="library-icon">${emoji}</div>
+                <div class="library-card-info">
+                  <div class="library-name" title="${lib.title}">${lib.title}</div>
+                  <div class="library-type">${lib.type} Library</div>
+                </div>
+              </div>
+              <div class="library-card-stats">
+                <span>Items: <strong id="lib-count-${lib.key}" class="stats-num">Loading...</strong></span>
+                <span>Last Scanned: <strong class="stats-num">${scannedText}</strong></span>
+              </div>
+              <div class="library-card-actions">
+                <button class="btn-secondary btn-full-width" id="btn-scan-${lib.key}" onclick="scanLibrary('${lib.key}')">
+                  Scan Library
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // Trigger item count query for each library asynchronously
+        libraries.forEach(lib => {
+          fetchLibraryCount(lib.key);
+        });
+
+      } catch (err) {
+        console.error('Fetch libraries failed:', err);
+        grid.innerHTML = `
+          <div class="empty-state" style="grid-column: 1 / -1;">
+            <span>Failed to load libraries. Server unreachable.</span>
+          </div>
+        `;
+      }
+    }
+
+    // Secondary fetch for item counts in each library section
+    async function fetchLibraryCount(id) {
+      try {
+        const res = await fetch(`${plexUrl}/library/sections/${id}/all?X-Plex-Container-Start=0&X-Plex-Container-Size=0&X-Plex-Token=${plexToken}`, {
+          headers: getPlexHeaders()
+        });
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        
+        const totalItems = data.MediaContainer.totalSize || data.MediaContainer.size || 0;
+        const countSpan = document.getElementById(`lib-count-${id}`);
+        if (countSpan) {
+          countSpan.textContent = totalItems.toLocaleString();
+        }
+
+        // Cache count in library object for chart rendering
+        const libObj = librariesCache.find(l => l.key === id);
+        if (libObj) {
+          libObj.itemCount = totalItems;
+        }
+
+        // Render bar chart when all items have finished counting
+        renderLibraryChart();
+
+      } catch (err) {
+        console.error(`Fetch library ${id} size failed:`, err);
+        const countSpan = document.getElementById(`lib-count-${id}`);
+        if (countSpan) countSpan.textContent = 'Error';
+      }
+    }
+
+    // Refresh Library scan trigger
+    async function scanLibrary(id) {
+      const btn = document.getElementById(`btn-scan-${id}`);
+      const oldText = btn.textContent;
+      
+      btn.disabled = true;
+      btn.textContent = 'Scanning...';
+
+      try {
+        // Plex supports GET to /library/sections/{id}/refresh
+        const res = await fetch(`${plexUrl}/library/sections/${id}/refresh?X-Plex-Token=${plexToken}`, {
+          method: 'GET',
+          headers: getPlexHeaders()
+        });
+
+        if (!res.ok) throw new Error();
+
+        // Keep disabled for 4s as visual feedback
+        setTimeout(() => {
+          btn.disabled = false;
+          btn.textContent = oldText;
+          fetchLibraries(); // Refresh state
+        }, 4000);
+
+      } catch (err) {
+        console.error('Scan library failed:', err);
+        btn.textContent = 'Failed';
+        setTimeout(() => {
+          btn.disabled = false;
+          btn.textContent = oldText;
+        }, 2000);
+      }
+    }
+
+    // RENDER: Library Chart (Bar Chart)
+    function renderLibraryChart() {
+      const ctx = document.getElementById('libraryChart');
+      if (!ctx) return;
+
+      const isLight = document.body.classList.contains('light-theme');
+      const gridColor = isLight ? 'rgba(0, 0, 0, 0.05)' : 'rgba(255, 255, 255, 0.05)';
+      const labelColor = isLight ? '#666666' : '#888888';
+
+      // Gather labels and data
+      const chartLabels = [];
+      const chartData = [];
+
+      librariesCache.forEach(lib => {
+        if (lib.itemCount !== undefined) {
+          chartLabels.push(lib.title);
+          chartData.push(lib.itemCount);
+        }
+      });
+
+      if (chartLabels.length === 0) return;
+
+      if (libraryChartInstance) {
+        libraryChartInstance.destroy();
+      }
+
+      libraryChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: chartLabels,
+          datasets: [{
+            label: 'Total Items',
+            data: chartData,
+            backgroundColor: '#e5a00d', // Plex Gold
+            borderWidth: 0,
+            borderRadius: 4
+          }]
+        },
+        options: {
+          indexAxis: 'y', // Horizontal bars
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  return `Items: ${context.raw.toLocaleString()}`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: gridColor },
+              ticks: {
+                color: labelColor,
+                font: { family: "'Geist', 'Inter', sans-serif", size: 10 }
+              }
+            },
+            y: {
+              grid: { display: false },
+              ticks: {
+                color: labelColor,
+                font: { family: "'Geist', 'Inter', sans-serif", size: 11 }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // SECTION 4 DATA: Watch History loading
+    async function fetchHistory() {
+      if (connectionStatus !== 'connected') return;
+
+      const tbody = document.getElementById('historyTableBody');
+      
+      // Render pulsing skeleton rows
+      tbody.innerHTML = Array(5).fill(0).map(() => `
+        <tr>
+          <td colspan="6"><div class="skeleton-pulse skeleton-row"></div></td>
+        </tr>
+      `).join('');
+
+      try {
+        // Query history
+        const start = (historyPage - 1) * HISTORY_LIMIT;
+        const res = await fetch(`${plexUrl}/status/sessions/history/all?sort=viewedAt:desc&X-Plex-Container-Start=${start}&X-Plex-Container-Size=${HISTORY_LIMIT}&X-Plex-Token=${plexToken}`, {
+          headers: getPlexHeaders()
+        });
+
+        if (!res.ok) throw new Error('API_ERROR');
+        const data = await res.json();
+
+        historyCached = data.MediaContainer.Metadata || [];
+        
+        // Retrieve total history elements
+        historyTotalCount = parseInt(data.MediaContainer.totalSize || historyCached.length);
+
+        // Scan for all unique users to populate dropdown (only once or update if users increase)
+        historyCached.forEach(h => {
+          if (h.user) historyUsersSet.add(h.user);
+        });
+        updateHistoryUserFilterOptions();
+
+        // Perform filter and render
+        applyHistoryFiltersAndRender();
+
+      } catch (err) {
+        console.error('Fetch watch history failed:', err);
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" style="text-align: center; color: var(--error); padding: 30px;">
+              Failed to load watch history. Check connection.
+            </td>
+          </tr>
+        `;
+      }
+    }
+
+    function updateHistoryUserFilterOptions() {
+      const dropdown = document.getElementById('historyUserFilter');
+      const currentValue = dropdown.value;
+      
+      dropdown.innerHTML = '<option value="">All Users</option>';
+      historyUsersSet.forEach(user => {
+        dropdown.innerHTML += `<option value="${user}">${user}</option>`;
+      });
+
+      // Restore selected value if present
+      if (historyUsersSet.has(currentValue)) {
+        dropdown.value = currentValue;
+      }
+    }
+
+    function handleHistoryUserFilter(value) {
+      currentHistoryUserFilter = value;
+      // Reset to page 1 on filter
+      historyPage = 1;
+      applyHistoryFiltersAndRender();
+    }
+
+    function applyHistoryFiltersAndRender() {
+      const tbody = document.getElementById('historyTableBody');
+      
+      // Perform local user filtering
+      if (currentHistoryUserFilter) {
+        filteredHistory = historyCached.filter(h => h.user === currentHistoryUserFilter);
+      } else {
+        filteredHistory = historyCached;
+      }
+
+      // If empty
+      if (filteredHistory.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 40px;">
+              No watch history records match the criteria.
+            </td>
+          </tr>
+        `;
+        document.getElementById('btnPrevHistory').disabled = true;
+        document.getElementById('btnNextHistory').disabled = true;
+        document.getElementById('historyPaginationLabel').textContent = 'Page 1';
+        return;
+      }
+
+      // Render items
+      tbody.innerHTML = filteredHistory.map(row => {
+        // Thumbnail
+        const thumbPath = row.thumb;
+        let transcodedThumb = '';
+        if (thumbPath) {
+          transcodedThumb = `${plexUrl}/photo/:/transcode?url=${encodeURIComponent(thumbPath)}&width=100&height=60&minSize=1&X-Plex-Token=${plexToken}`;
+        }
+
+        // Titles
+        let mainTitle = '';
+        let subTitle = '';
+        if (row.type === 'episode') {
+          mainTitle = row.grandparentTitle || 'TV Show';
+          subTitle = `S${String(row.parentIndex || '').padStart(2, '0')} · E${String(row.index || '').padStart(2, '0')} — ${row.title || ''}`;
+        } else if (row.type === 'track') {
+          mainTitle = row.title || 'Track';
+          subTitle = `${row.grandparentTitle || 'Artist'} — ${row.parentTitle || 'Album'}`;
+        } else {
+          mainTitle = row.title || 'Movie';
+          subTitle = row.year ? `Movie · ${row.year}` : 'Movie';
+        }
+
+        const dateStr = formatRelativeTime(row.viewedAt);
+        const durationStr = formatDuration(row.duration || 0);
+        const user = row.user || 'Admin';
+        const device = row.device || 'Unknown Player';
+
+        return `
+          <tr>
+            <td>
+              <div class="history-thumb-cell">
+                ${transcodedThumb ? `<img src="${transcodedThumb}" class="history-thumb" alt="Cover">` : `
+                  <div style="background-color: var(--bg-surface-elevated); width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;">🎬</div>
+                `}
+              </div>
+            </td>
+            <td>
+              <div class="history-title-cell">
+                <span class="history-title-main" title="${mainTitle}">${mainTitle}</span>
+                <span class="history-title-sub" title="${subTitle}">${subTitle}</span>
+              </div>
+            </td>
+            <td>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <div class="user-avatar" style="background-color: ${getAvatarColor(user)}; font-size: 10px; width: 20px; height: 20px;">
+                  ${user.charAt(0)}
+                </div>
+                <span>${user}</span>
+              </div>
+            </td>
+            <td class="stats-num">${dateStr}</td>
+            <td class="stats-num">${durationStr}</td>
+            <td title="${device}">${device}</td>
+          </tr>
+        `;
+      }).join('');
+
+      // Update Pagination Controls
+      document.getElementById('historyPaginationLabel').textContent = `Page ${historyPage}`;
+      document.getElementById('btnPrevHistory').disabled = historyPage === 1;
+      
+      // If we filtered locally, we might have fewer rows, disable Next
+      // If not filtered, check if there's more pages on server
+      if (currentHistoryUserFilter) {
+        // Local filter pagination limits
+        document.getElementById('btnNextHistory').disabled = true; // Limited to loaded batch
+      } else {
+        const hasMore = (historyPage * HISTORY_LIMIT) < historyTotalCount;
+        document.getElementById('btnNextHistory').disabled = !hasMore;
+      }
+    }
+
+    function changeHistoryPage(direction) {
+      historyPage += direction;
+      fetchHistory();
+    }
+  </script>
+</body>
+</html>
