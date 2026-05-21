@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>PlexBoard</title>
 
   <!-- PWA & Mobile Settings -->
@@ -107,6 +107,7 @@
       -moz-osx-font-smoothing: grayscale;
       line-height: 1.5;
       overflow-x: hidden;
+      overscroll-behavior-y: contain; /* Prevents rubber-band scrolling on mobile PWAs */
       transition: background-color var(--transition-speed) var(--transition-easing),
                   color var(--transition-speed) var(--transition-easing);
     }
@@ -131,6 +132,7 @@
     .app-container {
       display: flex;
       min-height: 100vh;
+      min-height: 100dvh;
       width: 100vw;
     }
 
@@ -144,6 +146,7 @@
       position: sticky;
       top: 0;
       height: 100vh;
+      height: 100dvh;
       z-index: 10;
       padding: 24px 0;
     }
@@ -218,6 +221,7 @@
       min-width: 0;
       padding: 24px;
       height: 100vh;
+      height: 100dvh;
       overflow-y: auto;
     }
 
@@ -311,6 +315,7 @@
       display: none;
       opacity: 0;
       animation: fadeIn var(--transition-speed) var(--transition-easing) forwards;
+      padding-bottom: 40px; /* Bottom padding on tab views to ensure scrolling breathing room on desktop */
     }
 
     .tab-view.active {
@@ -639,6 +644,7 @@
       font-size: var(--font-sm);
       color: #fff;
       text-transform: uppercase;
+      overflow: hidden; /* Clips image avatars to circular shape */
     }
 
     .session-user-info {
@@ -1371,14 +1377,16 @@
         bottom: 0;
         left: 0;
         right: 0;
-        height: 60px;
+        height: calc(60px + env(safe-area-inset-bottom, 0px));
         width: 100%;
         flex-direction: row;
         border-right: none;
         border-top: 1px solid var(--border);
         z-index: 100;
         padding: 0;
+        padding-bottom: env(safe-area-inset-bottom, 0px); /* Lifts elements above the home indicator */
         box-shadow: 0 -4px 20px rgba(0,0,0,0.15);
+        background-color: var(--bg-surface);
       }
 
       .sidebar-brand {
@@ -1390,6 +1398,7 @@
         justify-content: space-around;
         align-items: center;
         width: 100%;
+        height: 100%;
         margin-top: 0;
         padding: 0;
       }
@@ -1419,13 +1428,48 @@
       }
 
       .main-content {
-        height: calc(100vh - 60px);
-        margin-bottom: 60px;
+        height: calc(100vh - 60px); /* Fallback */
+        height: calc(100dvh - 60px - env(safe-area-inset-bottom, 0px));
+        margin-bottom: 0;
         padding: 16px;
+        padding-top: calc(16px + env(safe-area-inset-top, 0px)); /* Lift content below status bar / notch */
+        overflow-y: auto;
       }
 
       .overview-grid {
         grid-template-columns: repeat(2, 1fr);
+      }
+
+      .kpi-card {
+        padding: 14px;
+      }
+
+      /* Hide thumbnail and device columns on mobile view */
+      .history-table th:nth-child(1),
+      .history-table td:nth-child(1),
+      .history-table th:nth-child(6),
+      .history-table td:nth-child(6) {
+        display: none;
+      }
+
+      .tab-view {
+        padding-bottom: 120px; /* Substantial bottom spacing on mobile to clear fixed navbar and give breathing room */
+      }
+    }
+
+    @media (max-width: 480px) {
+      .modal-card {
+        padding: 20px;
+      }
+
+      .sessions-grid {
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      }
+
+      /* Hide duration column too on extra small displays to prevent text wrapping */
+      .history-table th:nth-child(5),
+      .history-table td:nth-child(5) {
+        display: none;
       }
     }
   </style>
@@ -1994,6 +2038,8 @@
                 authPopup.close();
               }
 
+              codeDisplay.style.display = 'none';
+              manualLink.style.display = 'none';
               progressDiv.style.display = 'none';
               localStorage.setItem('plexUserToken', pollData.authToken);
               
@@ -2472,17 +2518,21 @@
       return new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
     }
 
-    function formatDuration(msOrSec) {
-      if (!msOrSec) return '0s';
-      let seconds = msOrSec;
-      // Plex history gives duration in seconds, metadata yields duration in milliseconds
-      if (msOrSec > 100000) {
-        seconds = Math.floor(msOrSec / 1000);
+    function formatDuration(value, inputUnit = 'auto') {
+      if (!value) return '0s';
+      let seconds = value;
+      if (inputUnit === 'ms') {
+        seconds = Math.floor(value / 1000);
+      } else if (inputUnit === 'sec') {
+        seconds = Math.floor(value);
+      } else if (value > 100000) {
+        // Fallback auto-detection if unit is unspecified
+        seconds = Math.floor(value / 1000);
       }
       
       const h = Math.floor(seconds / 3600);
       const m = Math.floor((seconds % 3600) / 60);
-      const s = seconds % 60;
+      const s = Math.floor(seconds % 60);
       
       if (h > 0) {
         return `${h}h ${m}m`;
@@ -2991,6 +3041,7 @@
         const top3 = sessions.slice(0, 3);
         miniList.innerHTML = top3.map(session => {
           const user = session.User ? session.User.title : 'Local';
+          const userThumb = session.User ? session.User.thumb : '';
           const device = session.Player ? session.Player.title : 'Unknown Device';
           let titleStr = '';
           if (session.type === 'episode') {
@@ -3001,7 +3052,7 @@
           return `
             <div class="mini-session-row">
               <div class="user-avatar" style="background-color: ${getAvatarColor(user)}; font-size: 11px; width: 24px; height: 24px;">
-                ${user.charAt(0)}
+                ${userThumb ? `<img src="${userThumb}" alt="${user}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.style.display='none'; this.parentElement.textContent='${user.charAt(0)}';">` : user.charAt(0)}
               </div>
               <div class="mini-session-info">
                 <div class="mini-session-title" title="${titleStr}">${titleStr}</div>
@@ -3027,6 +3078,7 @@
 
       grid.innerHTML = sessions.map(stream => {
         const username = stream.User ? stream.User.title : 'Local';
+        const userThumb = stream.User ? stream.User.thumb : '';
         const playerDevice = stream.Player ? stream.Player.title : 'Unknown Player';
         const mediaType = (stream.type || 'video').toUpperCase();
         
@@ -3034,8 +3086,8 @@
         const viewOffset = stream.viewOffset || 0;
         const duration = stream.duration || 0;
         const progressPct = duration > 0 ? Math.round((viewOffset / duration) * 100) : 0;
-        const currentStr = formatDuration(viewOffset);
-        const durationStr = formatDuration(duration);
+        const currentStr = formatDuration(viewOffset, 'ms');
+        const durationStr = formatDuration(duration, 'ms');
 
         // Titles Formatting
         let mainTitle = '';
@@ -3117,7 +3169,7 @@
             <!-- User Info Bar -->
             <div class="session-user-bar">
               <div class="user-avatar" style="background-color: ${getAvatarColor(username)};">
-                ${username.charAt(0)}
+                ${userThumb ? `<img src="${userThumb}" alt="${username}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.style.display='none'; this.parentElement.textContent='${username.charAt(0)}';">` : username.charAt(0)}
               </div>
               <div class="session-user-info">
                 <div class="session-username" title="${username}">${username}</div>
@@ -3507,7 +3559,7 @@
         }
 
         const dateStr = formatRelativeTime(row.viewedAt);
-        const durationStr = formatDuration(row.duration || 0);
+        const durationStr = formatDuration(row.duration || 0, 'sec');
         const user = row.user || 'Admin';
         const device = row.device || 'Unknown Player';
 
