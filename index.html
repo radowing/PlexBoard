@@ -1284,6 +1284,74 @@
       animation: skeleton-loading 1.4s ease infinite;
     }
 
+    /* Spinner for loading state */
+    .spinner {
+      border: 3px solid var(--border);
+      border-top: 3px solid var(--accent);
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      animation: spin 1s linear infinite;
+      display: inline-block;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* Plex sign-in brand button */
+    .btn-plex {
+      background-color: #E5A00D; /* Official Plex Gold */
+      color: #000000;
+      border: none;
+      border-radius: 6px;
+      padding: 10px 16px;
+      font-size: var(--font-sm);
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color var(--transition-speed) var(--transition-easing);
+      outline: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .btn-plex:hover {
+      background-color: #ffb71a;
+    }
+
+    .btn-plex:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-plex svg {
+      fill: currentColor;
+      flex-shrink: 0;
+    }
+
+    /* Selector styles */
+    .select-dropdown {
+      width: 100%;
+      padding: 10px 12px;
+      background-color: var(--bg-surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: var(--font-sm);
+      outline: none;
+      cursor: pointer;
+      transition: border-color var(--transition-speed) var(--transition-easing);
+    }
+
+    .select-dropdown:focus {
+      border-color: var(--accent);
+    }
+
     /* Responsive adjustments */
     @media (max-width: 768px) {
       .app-container {
@@ -1364,20 +1432,51 @@
           <path fill="var(--accent)" d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M11,7V17H13.5C15.16,17 16.5,15.66 16.5,14C16.5,12.34 15.16,11 13.5,11H12.5V7H11M12.5,12H13.5C14.6,12 15.5,12.9 15.5,14C15.5,15.1 14.6,16 13.5,16H12.5V12Z" />
         </svg>
         <h2>Connect Plex Server</h2>
-        <p class="subtitle">Enter credentials to load PlexBoard</p>
+        <p class="subtitle" id="setupSubtitle">Select connection mode to load PlexBoard</p>
+      </div>
+
+      <!-- OAuth Login Section (Default) -->
+      <div id="plexAuthSection" style="display: flex; flex-direction: column; gap: 16px;">
+        <button type="button" class="btn-plex" id="btnPlexLogin" onclick="loginWithPlex()">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+            <path d="M12 2A10 10 0 0 0 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2m0 2a8 8 0 0 1 8 8 8 8 0 0 1-8 8 8 8 0 0 1-8-8 8 8 0 0 1 8-8m-1 3v10h2.5c1.66 0 3-1.34 3-3c0-1.66-1.34-3-3-3H12.5V7H11m1.5 5h1c1.1 0 2 .9 2 2s-.9 2-2 2h-1v-4z"/>
+          </svg>
+          Sign in with Plex
+        </button>
+
+        <div id="authProgress" style="display: none; flex-direction: column; align-items: center; gap: 12px; margin-top: 10px; text-align: center;">
+          <div class="spinner"></div>
+          <p id="authStatusText" class="help-text">Waiting for authorization...</p>
+          <div id="authCodeDisplay" style="display: none; font-size: 24px; font-weight: 700; letter-spacing: 4px; padding: 10px 20px; background-color: var(--bg-surface); border: 1px solid var(--border); border-radius: 6px; color: var(--accent); margin: 8px 0;"></div>
+          <p id="authManualLink" class="help-text" style="display: none;">Popup blocked? <a href="#" target="_blank" id="authLinkUrl" style="color: var(--accent); text-decoration: underline;">Click here to authorize</a></p>
+        </div>
+
+        <!-- Server Selector Section (Hidden by default) -->
+        <div id="serverSelectorSection" style="display: none; flex-direction: column; gap: 12px;">
+          <label for="serverSelect" style="font-size: var(--font-sm); font-weight: 500;">Choose a Plex Server</label>
+          <select id="serverSelect" class="select-dropdown">
+            <!-- Populated dynamically -->
+          </select>
+          <button type="button" class="btn-primary btn-full-width" id="btnConnectSelectedServer" onclick="connectToChosenServer()">Connect Server</button>
+        </div>
+
+        <div style="text-align: center; margin-top: 10px;">
+          <button type="button" class="text-link" id="btnToggleManual" onclick="toggleManualConnection(true)" style="font-size: var(--font-sm);">Or configure connection manually</button>
+        </div>
       </div>
       
-      <form id="setupForm" onsubmit="handleSetupSubmit(event)">
+      <!-- Manual Connection Form (Hidden by default) -->
+      <form id="setupForm" onsubmit="handleSetupSubmit(event)" style="display: none; flex-direction: column; gap: 16px;">
         <div class="form-group">
           <label for="setupPlexUrl">Plex Server URL</label>
-          <input type="url" id="setupPlexUrl" required placeholder="e.g. http://192.168.1.100:32400">
+          <input type="url" id="setupPlexUrl" placeholder="e.g. http://192.168.1.100:32400">
           <span class="help-text">Local IP address/port or custom domain (no trailing slash).</span>
         </div>
         
         <div class="form-group">
           <label for="setupPlexToken">X-Plex-Token</label>
           <div class="password-input-wrapper">
-            <input type="password" id="setupPlexToken" required placeholder="Paste token here">
+            <input type="password" id="setupPlexToken" placeholder="Paste token here">
             <button type="button" class="btn-toggle-password" onclick="togglePasswordVisibility('setupPlexToken', this)">Show</button>
           </div>
           <span class="help-text">
@@ -1387,8 +1486,12 @@
         
         <button type="submit" class="btn-primary btn-full-width" id="btnSetupConnect">Connect Server</button>
         
-        <div id="setupFeedback" class="feedback-message"></div>
+        <div style="text-align: center; margin-top: 10px;">
+          <button type="button" class="text-link" onclick="toggleManualConnection(false)" style="font-size: var(--font-sm);">Back to Sign in with Plex</button>
+        </div>
       </form>
+
+      <div id="setupFeedback" class="feedback-message" style="display: none;"></div>
 
       <!-- Connection Help & CORS Notice -->
       <div id="setupCorsNotice" class="warning-banner" style="display: none;">
@@ -1676,6 +1779,12 @@
     let serverVersion = '0.0.0';
     let connectionStatus = 'disconnected'; // 'connected' or 'disconnected'
     
+    // Plex OAuth & Discovery variables
+    let discoveredServers = [];
+    let currentPinId = null;
+    let plexPollInterval = null;
+    let authPopup = null;
+    
     let activeTab = 'overview';
     let theme = 'dark';
     
@@ -1769,6 +1878,349 @@
       startTimers();
     }
 
+    function getOrCreateClientIdentifier() {
+      let clientId = localStorage.getItem('plexClientIdentifier');
+      if (!clientId) {
+        // Generate a simple, unique 32-char hex client identifier
+        const array = new Uint8Array(16);
+        window.crypto.getRandomValues(array);
+        clientId = Array.from(array, byte => byte.toString(16).padStart(2, '0')).join('');
+        localStorage.setItem('plexClientIdentifier', clientId);
+      }
+      return clientId;
+    }
+
+    function toggleManualConnection(showManual) {
+      const authSection = document.getElementById('plexAuthSection');
+      const manualForm = document.getElementById('setupForm');
+      const feedback = document.getElementById('setupFeedback');
+      
+      feedback.style.display = 'none';
+      
+      if (showManual) {
+        authSection.style.display = 'none';
+        manualForm.style.display = 'flex';
+      } else {
+        authSection.style.display = 'flex';
+        manualForm.style.display = 'none';
+      }
+    }
+
+    async function loginWithPlex() {
+      const feedback = document.getElementById('setupFeedback');
+      const progressDiv = document.getElementById('authProgress');
+      const statusText = document.getElementById('authStatusText');
+      const codeDisplay = document.getElementById('authCodeDisplay');
+      const manualLink = document.getElementById('authManualLink');
+      const linkUrl = document.getElementById('authLinkUrl');
+      const btnPlexLogin = document.getElementById('btnPlexLogin');
+
+      feedback.style.display = 'none';
+      progressDiv.style.display = 'flex';
+      statusText.textContent = 'Generating sign-in code...';
+      codeDisplay.style.display = 'none';
+      manualLink.style.display = 'none';
+      btnPlexLogin.disabled = true;
+
+      const clientId = getOrCreateClientIdentifier();
+      
+      try {
+        const response = await fetch('https://plex.tv/api/v2/pins', {
+          method: 'POST',
+          headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json',
+            'X-Plex-Client-Identifier': clientId,
+            'X-Plex-Product': 'PlexBoard'
+          },
+          body: JSON.stringify({ strong: true })
+        });
+
+        if (!response.ok) throw new Error('Failed to generate PIN');
+
+        const pinData = await response.json();
+        currentPinId = pinData.id;
+        const code = pinData.code;
+
+        codeDisplay.textContent = code;
+        codeDisplay.style.display = 'block';
+        statusText.textContent = 'Authorize PlexBoard in the popup window. Code:';
+
+        const authUrl = `https://app.plex.tv/auth#?clientID=${clientId}&code=${code}&context%5Bdevice%5D%5Bproduct%5D=PlexBoard`;
+        linkUrl.href = authUrl;
+        manualLink.style.display = 'block';
+
+        // Open popup window
+        const width = 600;
+        const height = 700;
+        const left = (window.screen.width - width) / 2;
+        const top = (window.screen.height - height) / 2;
+        authPopup = window.open(authUrl, 'PlexAuth', `width=${width},height=${height},top=${top},left=${left}`);
+
+        if (!authPopup || authPopup.closed || typeof authPopup.closed == 'undefined') {
+          statusText.textContent = 'Popup blocked. Please click the link below to authorize:';
+        }
+
+        // Start Polling
+        if (plexPollInterval) clearInterval(plexPollInterval);
+        
+        plexPollInterval = setInterval(async () => {
+          try {
+            const pollResponse = await fetch(`https://plex.tv/api/v2/pins/${currentPinId}`, {
+              method: 'GET',
+              headers: {
+                'Accept': 'application/json',
+                'X-Plex-Client-Identifier': clientId
+              }
+            });
+
+            if (!pollResponse.ok) return;
+
+            const pollData = await pollResponse.json();
+            
+            if (pollData.authToken) {
+              clearInterval(plexPollInterval);
+              plexPollInterval = null;
+              
+              if (authPopup && !authPopup.closed) {
+                authPopup.close();
+              }
+
+              progressDiv.style.display = 'none';
+              localStorage.setItem('plexUserToken', pollData.authToken);
+              
+              statusText.textContent = 'Plex authorized! Finding servers...';
+              progressDiv.style.display = 'flex';
+              
+              await discoverAndSelectServer(pollData.authToken);
+            }
+          } catch (pollErr) {
+            console.error('Error polling PIN:', pollErr);
+          }
+        }, 1500);
+
+      } catch (err) {
+        console.error('Error starting Plex auth:', err);
+        feedback.textContent = 'Failed to initiate Plex authentication. Try again or connect manually.';
+        feedback.className = 'feedback-message error';
+        feedback.style.display = 'block';
+        progressDiv.style.display = 'none';
+        btnPlexLogin.disabled = false;
+      }
+    }
+
+    async function discoverAndSelectServer(userToken) {
+      const clientId = getOrCreateClientIdentifier();
+      const feedback = document.getElementById('setupFeedback');
+      const progressDiv = document.getElementById('authProgress');
+      const statusText = document.getElementById('authStatusText');
+      const serverSelectorSection = document.getElementById('serverSelectorSection');
+      const serverSelect = document.getElementById('serverSelect');
+      const btnPlexLogin = document.getElementById('btnPlexLogin');
+
+      try {
+        statusText.textContent = 'Discovering Plex Media Servers...';
+        
+        const response = await fetch('https://plex.tv/api/v2/resources?includeHttps=1&includeRelay=1', {
+          method: 'GET',
+          headers: {
+            'Accept': 'application/json',
+            'X-Plex-Client-Identifier': clientId,
+            'X-Plex-Token': userToken
+          }
+        });
+
+        if (!response.ok) throw new Error('Failed to retrieve servers');
+
+        const resources = await response.json();
+        
+        discoveredServers = resources.filter(res => res.provides && res.provides.split(',').includes('server'));
+
+        if (discoveredServers.length === 0) {
+          feedback.textContent = 'No Plex Media Servers found on your account. Verify your server is online.';
+          feedback.className = 'feedback-message error';
+          feedback.style.display = 'block';
+          progressDiv.style.display = 'none';
+          btnPlexLogin.disabled = false;
+          return;
+        }
+
+        progressDiv.style.display = 'none';
+
+        if (discoveredServers.length === 1) {
+          const singleServer = discoveredServers[0];
+          statusText.textContent = `Connecting to ${singleServer.name}...`;
+          progressDiv.style.display = 'flex';
+          await attemptConnectToServer(singleServer);
+        } else {
+          serverSelect.innerHTML = '';
+          discoveredServers.forEach((srv, index) => {
+            const opt = document.createElement('option');
+            opt.value = index;
+            opt.textContent = `${srv.name} (v${srv.productVersion || 'Unknown'})` + (srv.owned ? '' : ' (Shared)');
+            serverSelect.appendChild(opt);
+          });
+          serverSelectorSection.style.display = 'flex';
+        }
+
+      } catch (err) {
+        console.error('Error discovering servers:', err);
+        feedback.textContent = 'Failed to load servers. Check connection and try again.';
+        feedback.className = 'feedback-message error';
+        feedback.style.display = 'block';
+        progressDiv.style.display = 'none';
+        btnPlexLogin.disabled = false;
+      }
+    }
+
+    async function connectToChosenServer() {
+      const serverSelect = document.getElementById('serverSelect');
+      const selectedIndex = serverSelect.value;
+      const server = discoveredServers[selectedIndex];
+      
+      const serverSelectorSection = document.getElementById('serverSelectorSection');
+      serverSelectorSection.style.display = 'none';
+      
+      const progressDiv = document.getElementById('authProgress');
+      const statusText = document.getElementById('authStatusText');
+      progressDiv.style.display = 'flex';
+      statusText.textContent = `Connecting to ${server.name}...`;
+
+      await attemptConnectToServer(server);
+    }
+
+    async function attemptConnectToServer(server) {
+      const feedback = document.getElementById('setupFeedback');
+      const progressDiv = document.getElementById('authProgress');
+      const serverSelectorSection = document.getElementById('serverSelectorSection');
+      const btnPlexLogin = document.getElementById('btnPlexLogin');
+
+      if (!server.connections || server.connections.length === 0) {
+        feedback.textContent = `No network connections found for server "${server.name}".`;
+        feedback.className = 'feedback-message error';
+        feedback.style.display = 'block';
+        progressDiv.style.display = 'none';
+        if (discoveredServers.length > 1) serverSelectorSection.style.display = 'flex';
+        else btnPlexLogin.disabled = false;
+        return;
+      }
+
+      const serverToken = server.accessToken || localStorage.getItem('plexUserToken');
+
+      try {
+        const workingUrl = await testServerConnections(server.connections, serverToken);
+        
+        if (!workingUrl) {
+          throw new Error('All connections failed');
+        }
+
+        // Verify and fetch server info
+        const testRes = await fetch(`${workingUrl}/?X-Plex-Token=${serverToken}`, {
+          method: 'GET',
+          headers: { 'Accept': 'application/json' }
+        });
+
+        if (!testRes.ok) throw new Error('Verification failed');
+        const data = await testRes.json();
+
+        localStorage.setItem('plexUrl', workingUrl);
+        localStorage.setItem('plexToken', serverToken);
+        localStorage.setItem('plexServerId', server.clientIdentifier);
+        
+        plexUrl = workingUrl;
+        plexToken = serverToken;
+        serverName = data.MediaContainer.friendlyName || data.MediaContainer.title || server.name;
+        serverVersion = data.MediaContainer.version || '0.0.0';
+        connectionStatus = 'connected';
+
+        document.getElementById('topBarServerName').textContent = serverName;
+        document.getElementById('topBarServerVersion').textContent = `v${serverVersion}`;
+        document.getElementById('statusDot').className = 'status-dot green';
+        document.getElementById('globalCorsWarning').style.display = 'none';
+
+        hideSetupModal();
+        progressDiv.style.display = 'none';
+        feedback.style.display = 'none';
+        btnPlexLogin.disabled = false;
+
+        fetchLatestStats();
+        fetchLibraries();
+
+      } catch (err) {
+        console.error('Failed to connect:', err);
+        feedback.textContent = `Could not reach "${server.name}". Check network or configure Allowed Origins in Plex Settings.`;
+        feedback.className = 'feedback-message error';
+        feedback.style.display = 'block';
+        progressDiv.style.display = 'none';
+        
+        if (discoveredServers.length > 1) {
+          serverSelectorSection.style.display = 'flex';
+        } else {
+          btnPlexLogin.disabled = false;
+        }
+      }
+    }
+
+    async function testServerConnections(connections, token) {
+      const controller = new AbortController();
+      const timeoutMs = 4000;
+      
+      const promises = connections.map(async (conn) => {
+        const url = conn.uri;
+        const testUrl = `${url}/?X-Plex-Token=${token}`;
+        
+        // Timeout handling
+        const timeoutPromise = new Promise((_, reject) => 
+          setTimeout(() => reject(new Error('Timeout')), timeoutMs)
+        );
+
+        const fetchPromise = (async () => {
+          const res = await fetch(testUrl, {
+            method: 'GET',
+            headers: { 'Accept': 'application/json' },
+            signal: controller.signal
+          });
+          if (res.ok) return url;
+          throw new Error('HTTP status error');
+        })();
+
+        return Promise.race([fetchPromise, timeoutPromise]);
+      });
+
+      return new Promise((resolve) => {
+        let rejectedCount = 0;
+        let resolved = false;
+
+        if (promises.length === 0) {
+          resolve(null);
+          return;
+        }
+
+        promises.forEach((p) => {
+          p.then((val) => {
+            if (!resolved) {
+              resolved = true;
+              controller.abort();
+              resolve(val);
+            }
+          }).catch(() => {
+            rejectedCount++;
+            if (rejectedCount === promises.length && !resolved) {
+              resolve(null);
+            }
+          });
+        });
+
+        setTimeout(() => {
+          if (!resolved) {
+            resolved = true;
+            controller.abort();
+            resolve(null);
+          }
+        }, timeoutMs + 200);
+      });
+    }
+
     async function autoConnect(url, token) {
       // Pre-fill fields in the modal
       document.getElementById('setupPlexUrl').value = url;
@@ -1809,7 +2261,72 @@
         fetchLibraries();
         
       } catch (err) {
-        console.error('Auto connection failed:', err);
+        console.warn('Direct connection failed. Attempting connection recovery via Plex.tv...', err);
+        
+        const userToken = localStorage.getItem('plexUserToken');
+        const serverId = localStorage.getItem('plexServerId');
+        
+        if (userToken && serverId) {
+          feedback.textContent = 'Reconnecting to Plex Server...';
+          try {
+            const clientId = getOrCreateClientIdentifier();
+            const response = await fetch('https://plex.tv/api/v2/resources?includeHttps=1&includeRelay=1', {
+              method: 'GET',
+              headers: {
+                'Accept': 'application/json',
+                'X-Plex-Client-Identifier': clientId,
+                'X-Plex-Token': userToken
+              }
+            });
+            
+            if (response.ok) {
+              const resources = await response.json();
+              const server = resources.find(res => res.provides && res.provides.split(',').includes('server') && res.clientIdentifier === serverId);
+              
+              if (server) {
+                const serverToken = server.accessToken || userToken;
+                const workingUrl = await testServerConnections(server.connections, serverToken);
+                
+                if (workingUrl) {
+                  // Connect and update stored values
+                  localStorage.setItem('plexUrl', workingUrl);
+                  localStorage.setItem('plexToken', serverToken);
+                  
+                  plexUrl = workingUrl;
+                  plexToken = serverToken;
+                  
+                  // Verification fetch
+                  const verificationRes = await fetch(`${workingUrl}/?X-Plex-Token=${serverToken}`, {
+                    method: 'GET',
+                    headers: { 'Accept': 'application/json' }
+                  });
+                  
+                  if (verificationRes.ok) {
+                    const data = await verificationRes.json();
+                    serverName = data.MediaContainer.friendlyName || data.MediaContainer.title || server.name;
+                    serverVersion = data.MediaContainer.version || '0.0.0';
+                    connectionStatus = 'connected';
+
+                    document.getElementById('topBarServerName').textContent = serverName;
+                    document.getElementById('topBarServerVersion').textContent = `v${serverVersion}`;
+                    document.getElementById('statusDot').className = 'status-dot green';
+                    document.getElementById('globalCorsWarning').style.display = 'none';
+
+                    hideSetupModal();
+                    feedback.style.display = 'none';
+                    fetchLatestStats();
+                    fetchLibraries();
+                    return; // Successfully recovered!
+                  }
+                }
+              }
+            }
+          } catch (recoveryErr) {
+            console.error('Plex connection recovery failed:', recoveryErr);
+          }
+        }
+        
+        console.error('Auto connection failed completely:', err);
         feedback.className = 'feedback-message error';
         feedback.textContent = 'Auto-connect failed. Verify credentials below.';
         showSetupModal();
@@ -2133,6 +2650,8 @@
       // Clear localStorage
       localStorage.removeItem('plexUrl');
       localStorage.removeItem('plexToken');
+      localStorage.removeItem('plexUserToken');
+      localStorage.removeItem('plexServerId');
 
       // Clean states
       plexUrl = '';
@@ -2149,6 +2668,27 @@
       // Stop polling
       stopTimers();
       
+      // Stop any active OAuth polling
+      if (plexPollInterval) {
+        clearInterval(plexPollInterval);
+        plexPollInterval = null;
+      }
+      if (authPopup && !authPopup.closed) {
+        authPopup.close();
+      }
+
+      // Reset Setup Modal UI to default
+      document.getElementById('btnPlexLogin').disabled = false;
+      document.getElementById('authProgress').style.display = 'none';
+      document.getElementById('authCodeDisplay').style.display = 'none';
+      document.getElementById('authCodeDisplay').textContent = '';
+      document.getElementById('authManualLink').style.display = 'none';
+      document.getElementById('serverSelectorSection').style.display = 'none';
+      document.getElementById('plexAuthSection').style.display = 'flex';
+      document.getElementById('setupForm').style.display = 'none';
+      document.getElementById('setupFeedback').style.display = 'none';
+      document.getElementById('setupFeedback').textContent = '';
+
       // Reset views back to overview active
       switchTab('overview');
       
