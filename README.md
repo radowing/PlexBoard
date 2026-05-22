@@ -2,6 +2,8 @@
 
 A sleek, responsive, and lightweight real-time dashboard for monitoring your Plex Media Server. PlexBoard is built as a pure client-side **Progressive Web App (PWA)** that runs directly in your browser without requiring a backend server.
 
+🚀 **Live Demo**: [plexboard-app.vercel.app](https://plexboard-app.vercel.app/)
+
 ---
 
 ## ✨ Features
@@ -44,7 +46,7 @@ A sleek, responsive, and lightweight real-time dashboard for monitoring your Ple
 ## 🚀 Getting Started
 
 ### 1. Launch PlexBoard
-Because PlexBoard is a pure client-side application, you can run it locally with any simple web server:
+You can use the live hosted version at **[plexboard-app.vercel.app](https://plexboard-app.vercel.app/)** directly, or run it locally using any simple web server:
 
 **Using Python:**
 ```bash
@@ -63,7 +65,7 @@ To allow your browser to fetch API data directly from your Plex Media Server, yo
 1. Open your Plex Web App (`https://app.plex.tv` or your server's local URL).
 2. Go to **Settings** > **Network** (ensure "Show Advanced" is enabled).
 3. Scroll down to **Allowed Origins**.
-4. Add the URL of your PlexBoard instance (e.g., `http://localhost:8000` or `https://yourdomain.com`).
+4. Add the URL of your PlexBoard instance (e.g., `https://plexboard-app.vercel.app` if using the live demo, or `http://localhost:8000` for local run).
 5. Click **Save Changes** at the bottom.
 
 ### 3. Log In & Enjoy
