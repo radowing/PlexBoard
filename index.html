@@ -1483,13 +1483,59 @@
         display: none;
       }
     }
+
+    /* CSS rules for auto-connecting / precheck state */
+    .splash-loader {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 16px;
+      padding: 40px;
+    }
+
+    .splash-logo {
+      animation: pulse 2s infinite ease-in-out;
+      margin-bottom: 8px;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 0.9; }
+      50% { transform: scale(1.08); opacity: 1; }
+    }
+
+    .auth-precheck #setupCard {
+      display: none !important;
+    }
+
+    .auth-precheck .splash-loader {
+      display: flex !important;
+    }
   </style>
 </head>
 <body>
+  <script>
+    (function() {
+      if (localStorage.getItem('plexUrl') && localStorage.getItem('plexToken')) {
+        document.documentElement.classList.add('auth-precheck');
+      }
+    })();
+  </script>
 
   <!-- Setup Connection Modal (Visible initially) -->
   <div id="setupModal" class="modal-overlay">
-    <div class="modal-card">
+    <!-- Splash Loader (shown only when auth-precheck class is active) -->
+    <div id="splashLoader" class="splash-loader">
+      <svg class="splash-logo" viewBox="0 0 24 24" width="48" height="48">
+        <path fill="var(--accent)" d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M11,7V17H13.5C15.16,17 16.5,15.66 16.5,14C16.5,12.34 15.16,11 13.5,11H12.5V7H11M12.5,12H13.5C14.6,12 15.5,12.9 15.5,14C15.5,15.1 14.6,16 13.5,16H12.5V12Z" />
+      </svg>
+      <h2>PlexBoard</h2>
+      <div class="spinner" style="margin-top: 12px;"></div>
+      <p class="subtitle" id="splashSubtitle" style="margin-top: 8px; color: var(--text-muted);">Connecting to your server...</p>
+    </div>
+
+    <div class="modal-card" id="setupCard">
       <div class="setup-header">
         <svg class="setup-logo" viewBox="0 0 24 24" width="36" height="36">
           <path fill="var(--accent)" d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M11,7V17H13.5C15.16,17 16.5,15.66 16.5,14C16.5,12.34 15.16,11 13.5,11H12.5V7H11M12.5,12H13.5C14.6,12 15.5,12.9 15.5,14C15.5,15.1 14.6,16 13.5,16H12.5V12Z" />
@@ -1930,6 +1976,7 @@
 
     // Helper functions
     function showSetupModal() {
+      document.documentElement.classList.remove('auth-precheck');
       document.getElementById('setupModal').style.display = 'flex';
       document.getElementById('app').style.display = 'none';
       stopTimers();
@@ -2295,6 +2342,11 @@
       feedback.style.display = 'block';
       feedback.className = 'feedback-message success';
       feedback.textContent = 'Auto-connecting to server...';
+      
+      const splashSub = document.getElementById('splashSubtitle');
+      if (splashSub) {
+        splashSub.textContent = 'Connecting to server...';
+      }
 
       try {
         const testRes = await fetch(`${url}/?X-Plex-Token=${token}`, {
@@ -2333,6 +2385,10 @@
         
         if (userToken && serverId) {
           feedback.textContent = 'Reconnecting to Plex Server...';
+          const splashSub = document.getElementById('splashSubtitle');
+          if (splashSub) {
+            splashSub.textContent = 'Reconnecting to Plex Server...';
+          }
           try {
             const clientId = getOrCreateClientIdentifier();
             const response = await fetch('https://plex.tv/api/v2/resources?includeHttps=1&includeRelay=1', {
