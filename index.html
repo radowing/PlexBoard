@@ -5067,9 +5067,9 @@
               },
               y: {
                 grid: { color: gridColor },
-                ticks: { color: labelColor, font: { ...chartFont, size: 10 } },
+                ticks: { precision: 0, color: labelColor, font: { ...chartFont, size: 10 } },
                 beginAtZero: true,
-                ticks: { precision: 0, color: labelColor, font: { ...chartFont, size: 10 } }
+                grace: '10%'
               }
             }
           }
@@ -5216,7 +5216,8 @@
               y: {
                 grid: { color: gridColor },
                 ticks: { color: labelColor, font: { ...chartFont, size: 10 } },
-                beginAtZero: true
+                beginAtZero: true,
+                grace: '10%'
               }
             }
           }
