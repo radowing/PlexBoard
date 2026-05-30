@@ -4640,7 +4640,17 @@
         }
 
         const dateStr = formatRelativeTime(row.viewedAt);
-        const durationStr = formatDuration(row.duration || 0, 'sec');
+        let durationStr = '';
+        if (row.duration && row.duration > 0) {
+          durationStr = formatDuration(row.duration, 'sec');
+        } else {
+          // Fallback estimate if duration is missing/zero (e.g. non-Plex-Pass users)
+          let estSec = 1800;
+          if (row.type === 'movie') estSec = 6000;
+          else if (row.type === 'episode') estSec = 2400;
+          else if (row.type === 'track') estSec = 210;
+          durationStr = `~${formatDuration(estSec, 'sec')}`;
+        }
         const user = row.user || 'Admin';
         const device = row.device || 'Unknown Player';
 
@@ -4714,7 +4724,16 @@
         }
 
         const dateStr = row.viewedAt ? new Date(row.viewedAt * 1000).toLocaleString() : '';
-        const durationMin = row.duration ? (row.duration / 60).toFixed(1) : '0';
+        let durSec = row.duration || 0;
+        if (!durSec) {
+          if (row.type === 'movie') durSec = 6000;
+          else if (row.type === 'episode') durSec = 2400;
+          else if (row.type === 'track') durSec = 210;
+          else durSec = 1800;
+        } else {
+          if (durSec > 100000) durSec = Math.floor(durSec / 1000);
+        }
+        const durationMin = (durSec / 60).toFixed(1);
         const user = row.user || 'Admin';
         const device = row.device || '';
 
@@ -4836,6 +4855,12 @@
             durSec = r.duration > 100000
               ? Math.floor(r.duration / 1000)  // ms → sec
               : Math.floor(r.duration);         // already sec (older Plex)
+          } else {
+            // Fallback estimate if duration is missing/zero (e.g. non-Plex-Pass users)
+            if (r.type === 'movie') durSec = 6000;
+            else if (r.type === 'episode') durSec = 2400;
+            else if (r.type === 'track') durSec = 210;
+            else durSec = 1800;
           }
           totalDurationSec += durSec;
 
