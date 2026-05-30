@@ -2324,6 +2324,7 @@
 
     // Stats Tab state
     let _statsLoaded = false;
+    let _statsAdminUsername = null; // Resolved on first stats fetch
     let statsPlaysChartInstance = null;
     let statsPlaybackMethodChartInstance = null;
     let statsContentTypeChartInstance = null;
@@ -4495,6 +4496,31 @@
       overlay.style.display = 'flex';
       errBanner.style.display = 'none';
 
+      // ── Resolve admin username once ─────────────────────────────────────────
+      // Plex history returns r.user = '' for the server owner. Fetch the actual
+      // Plex account username so the leaderboard labels them correctly.
+      if (!_statsAdminUsername) {
+        try {
+          const accRes = await fetch(`${plexUrl}/myplex/account?X-Plex-Token=${plexToken}`, {
+            headers: getPlexHeaders()
+          });
+          if (accRes.ok) {
+            const accData = await accRes.json();
+            const mc = accData.MediaContainer;
+            // Field name varies by Plex version
+            _statsAdminUsername =
+              mc?.username ||
+              mc?.title ||
+              mc?.email?.split('@')[0] ||
+              serverName ||
+              'Owner';
+          }
+        } catch (_) {
+          _statsAdminUsername = serverName || 'Owner';
+        }
+      }
+      const adminLabel = _statsAdminUsername;
+
       // Cutoff timestamp: 30 days ago in epoch seconds
       const cutoffSec = Math.floor(Date.now() / 1000) - STATS_DAYS * 86400;
 
@@ -4550,15 +4576,21 @@
         }
 
         for (const r of history) {
-          // Duration
-          const dur = r.duration ? Math.floor(r.duration) : 0;
-          totalDurationSec += dur;
+          // Duration — Plex history returns milliseconds; auto-detect to be safe.
+          // Values > 100 000 are almost certainly ms (even a 2-min clip = 120 000 ms).
+          let durSec = 0;
+          if (r.duration && r.duration > 0) {
+            durSec = r.duration > 100000
+              ? Math.floor(r.duration / 1000)  // ms → sec
+              : Math.floor(r.duration);         // already sec (older Plex)
+          }
+          totalDurationSec += durSec;
 
-          // Users
-          const user = r.user || 'Admin';
+          // Users — server owner plays have r.user = '', use resolved admin label
+          const user = (r.user && r.user.trim()) ? r.user.trim() : adminLabel;
           if (!userPlays[user]) userPlays[user] = { plays: 0, durationSec: 0 };
           userPlays[user].plays++;
-          userPlays[user].durationSec += dur;
+          userPlays[user].durationSec += durSec;
 
           // Titles
           const titleKey = r.ratingKey || r.title || 'unknown';
