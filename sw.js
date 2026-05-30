@@ -1,4 +1,4 @@
-const CACHE_NAME = 'plexboard-cache-v2'; // bump version to force cache refresh after optimizations
+const CACHE_NAME = 'plexboard-cache-v3'; // bump version to force cache refresh after updates
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -46,8 +46,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
   // Caching policy:
-  // - Local assets (same origin) -> cache (Stale-While-Revalidate)
-  // - CDN assets (Chart.js, fonts) -> cache (Stale-While-Revalidate)
+  // - Local assets (same origin) -> cache
+  // - CDN assets (Chart.js, fonts) -> cache
   // - Dynamic API requests (plex.tv, custom server URLs) -> network only (do NOT cache)
   const isLocalAsset = url.origin === self.location.origin;
   const isCdnAsset = (
@@ -62,23 +62,50 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  event.respondWith(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.match(event.request).then((cachedResponse) => {
-        const fetchPromise = fetch(event.request)
-          .then((networkResponse) => {
-            // If response is valid, save it in the already-open cache handle
-            if (networkResponse && networkResponse.status === 200) {
-              cache.put(event.request, networkResponse.clone());
-            }
-            return networkResponse;
-          })
-          .catch((err) => {
-            console.log('[Service Worker] Fetch failed, serving from cache if available:', err);
-          });
+  const isHtml = url.pathname === '/' || url.pathname.endsWith('/index.html');
 
-        return cachedResponse || fetchPromise;
-      });
-    })
-  );
+  if (isLocalAsset && isHtml) {
+    // Caching policy for HTML (Network-First):
+    // Always fetch latest index.html from network when online. Fallback to cache when offline.
+    event.respondWith(
+      fetch(event.request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            caches.open(CACHE_NAME).then((cache) => {
+              cache.put(event.request, networkResponse.clone());
+            });
+          }
+          return networkResponse;
+        })
+        .catch(() => {
+          return caches.match(event.request);
+        })
+    );
+  } else {
+    // Caching policy for static/CDN assets (Stale-While-Revalidate):
+    // Serve from cache immediately for speed, and update the cache in the background.
+    event.respondWith(
+      caches.open(CACHE_NAME).then((cache) => {
+        return cache.match(event.request).then((cachedResponse) => {
+          const fetchPromise = fetch(event.request)
+            .then((networkResponse) => {
+              if (networkResponse && networkResponse.status === 200) {
+                cache.put(event.request, networkResponse.clone());
+              }
+              return networkResponse;
+            })
+            .catch((err) => {
+              console.log('[Service Worker] Background fetch failed:', err);
+            });
+
+          if (cachedResponse) {
+            // Trigger fetch in background to update cache for next time
+            fetchPromise.catch(() => {});
+            return cachedResponse;
+          }
+          return fetchPromise;
+        });
+      })
+    );
+  }
 });
