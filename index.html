@@ -2580,6 +2580,78 @@
     let statsPlatformChartInstance = null;
     const STATS_DAYS = 30;
 
+    // Metadata Duration Cache using localStorage
+    const DURATION_CACHE_KEY = 'plexboard_duration_cache';
+    let _durationCache = {};
+    try {
+      _durationCache = JSON.parse(localStorage.getItem(DURATION_CACHE_KEY)) || {};
+    } catch (_) {
+      _durationCache = {};
+    }
+
+    function saveDurationCache() {
+      try {
+        localStorage.setItem(DURATION_CACHE_KEY, JSON.stringify(_durationCache));
+      } catch (err) {
+        console.warn('Failed to save duration cache to localStorage:', err);
+      }
+    }
+
+    async function fetchMissingDurations(ratingKeys) {
+      if (connectionStatus !== 'connected') return;
+      const missingKeys = [...new Set(ratingKeys)].filter(key => key && _durationCache[key] === undefined);
+      if (missingKeys.length === 0) return;
+
+      const batchSize = 10;
+      for (let i = 0; i < missingKeys.length; i += batchSize) {
+        const batch = missingKeys.slice(i, i + batchSize);
+        await Promise.all(batch.map(async (key) => {
+          try {
+            const res = await fetch(`${plexUrl}/library/metadata/${key}?X-Plex-Token=${plexToken}`, {
+              headers: getPlexHeaders()
+            });
+            if (res.ok) {
+              const data = await res.json();
+              const metadata = data.MediaContainer?.Metadata?.[0];
+              if (metadata && metadata.duration) {
+                const durMs = parseInt(metadata.duration);
+                _durationCache[key] = durMs > 100000 ? Math.floor(durMs / 1000) : Math.floor(durMs);
+                return;
+              }
+            }
+          } catch (e) {
+            console.warn(`Failed to fetch duration for key ${key}:`, e);
+          }
+          // Fallback flag to prevent redundant API queries for unavailable/deleted items
+          _durationCache[key] = null;
+        }));
+      }
+      saveDurationCache();
+    }
+
+    function getItemDuration(item) {
+      if (!item) return 0;
+      
+      // 1. If the item already has a valid duration, use it
+      if (item.duration && item.duration > 0) {
+        return item.duration > 100000
+          ? Math.floor(item.duration / 1000)
+          : Math.floor(item.duration);
+      }
+      
+      // 2. Check the localStorage duration cache
+      const key = item.ratingKey;
+      if (key && _durationCache[key] !== undefined && _durationCache[key] !== null) {
+        return _durationCache[key];
+      }
+      
+      // 3. Fallback estimated duration in seconds
+      if (item.type === 'movie') return 6000;
+      if (item.type === 'episode') return 2400;
+      if (item.type === 'track') return 210;
+      return 1800;
+    }
+
     // History state
     let historyCached = [];
     let filteredHistory = [];
@@ -2629,6 +2701,9 @@
 
     // Memoized avatar color cache — avoids re-hashing the same username on every render tick
     const _avatarColorCache = new Map();
+
+    // Map to cache registered Plex devices by ID: id -> { name, platform }
+    let _devicesMap = {};
 
     // Library fetch guard — only re-fetch if forced or not yet loaded
     let _librariesLoaded = false;
@@ -3363,6 +3438,30 @@
         'X-Plex-Product': 'PlexBoard',
         'X-Plex-Version': '1.0.0'
       };
+    }
+
+    async function fetchDevices() {
+      if (connectionStatus !== 'connected') return;
+      try {
+        const res = await fetch(`${plexUrl}/devices?X-Plex-Token=${plexToken}`, {
+          headers: getPlexHeaders()
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const devices = data.MediaContainer?.Device || [];
+          _devicesMap = {};
+          devices.forEach(d => {
+            if (d.id !== undefined) {
+              _devicesMap[d.id] = {
+                name: d.name || 'Unknown Device',
+                platform: d.platform || 'Unknown Platform'
+              };
+            }
+          });
+        }
+      } catch (err) {
+        console.error('Failed to fetch devices:', err);
+      }
     }
 
     // Connect & Test Flow
@@ -4518,6 +4617,9 @@
     async function fetchHistory() {
       if (connectionStatus !== 'connected') return;
 
+      // Refresh registered devices list
+      await fetchDevices();
+
       const tbody = document.getElementById('historyTableBody');
       
       // Render pulsing skeleton rows
@@ -4541,6 +4643,10 @@
         
         // Retrieve total history elements
         historyTotalCount = parseInt(data.MediaContainer.totalSize || historyCached.length);
+
+        // Fetch missing durations for the current page batch
+        const ratingKeys = historyCached.map(h => h.ratingKey);
+        await fetchMissingDurations(ratingKeys);
 
         // Scan for all unique users to populate dropdown (only once or update if users increase)
         historyCached.forEach(h => {
@@ -4640,19 +4746,12 @@
         }
 
         const dateStr = formatRelativeTime(row.viewedAt);
-        let durationStr = '';
-        if (row.duration && row.duration > 0) {
-          durationStr = formatDuration(row.duration, 'sec');
-        } else {
-          // Fallback estimate if duration is missing/zero (e.g. non-Plex-Pass users)
-          let estSec = 1800;
-          if (row.type === 'movie') estSec = 6000;
-          else if (row.type === 'episode') estSec = 2400;
-          else if (row.type === 'track') estSec = 210;
-          durationStr = `~${formatDuration(estSec, 'sec')}`;
-        }
+        const durSec = getItemDuration(row);
+        const hasRealDur = (row.duration && row.duration > 0) || (row.ratingKey && typeof _durationCache[row.ratingKey] === 'number');
+        const durationStr = hasRealDur ? formatDuration(durSec, 'sec') : `~${formatDuration(durSec, 'sec')}`;
         const user = row.user || 'Admin';
-        const device = row.device || 'Unknown Player';
+        const deviceObj = _devicesMap[row.deviceID];
+        const device = deviceObj ? (deviceObj.name || 'Unknown Player') : (row.device || 'Unknown Player');
 
         return `
           <tr>
@@ -4724,18 +4823,11 @@
         }
 
         const dateStr = row.viewedAt ? new Date(row.viewedAt * 1000).toLocaleString() : '';
-        let durSec = row.duration || 0;
-        if (!durSec) {
-          if (row.type === 'movie') durSec = 6000;
-          else if (row.type === 'episode') durSec = 2400;
-          else if (row.type === 'track') durSec = 210;
-          else durSec = 1800;
-        } else {
-          if (durSec > 100000) durSec = Math.floor(durSec / 1000);
-        }
+        const durSec = getItemDuration(row);
         const durationMin = (durSec / 60).toFixed(1);
         const user = row.user || 'Admin';
-        const device = row.device || '';
+        const deviceObj = _devicesMap[row.deviceID];
+        const device = deviceObj ? (deviceObj.name || '') : (row.device || '');
 
         // Escape commas and quotes
         const escape = v => `"${String(v).replace(/"/g, '""')}"`;
@@ -4759,6 +4851,9 @@
     async function fetchStatsTab(force = false) {
       if (connectionStatus !== 'connected') return;
       if (!force && _statsLoaded) return; // Use cached render unless forced
+
+      // Refresh registered devices list
+      await fetchDevices();
 
       const overlay  = document.getElementById('statsLoadingOverlay');
       const errBanner = document.getElementById('statsErrorBanner');
@@ -4823,6 +4918,10 @@
         // Filter to exactly 30 days
         const history = allHistory.filter(r => r.viewedAt && r.viewedAt >= cutoffSec);
 
+        // Fetch missing durations for all history items in the last 30 days
+        const statsRatingKeys = history.map(h => h.ratingKey);
+        await fetchMissingDurations(statsRatingKeys);
+
         // ── Aggregate ─────────────────────────────────────────────────────────
         const totalPlays = history.length;
         let totalDurationSec = 0;
@@ -4848,20 +4947,7 @@
         }
 
         for (const r of history) {
-          // Duration — Plex history returns milliseconds; auto-detect to be safe.
-          // Values > 100 000 are almost certainly ms (even a 2-min clip = 120 000 ms).
-          let durSec = 0;
-          if (r.duration && r.duration > 0) {
-            durSec = r.duration > 100000
-              ? Math.floor(r.duration / 1000)  // ms → sec
-              : Math.floor(r.duration);         // already sec (older Plex)
-          } else {
-            // Fallback estimate if duration is missing/zero (e.g. non-Plex-Pass users)
-            if (r.type === 'movie') durSec = 6000;
-            else if (r.type === 'episode') durSec = 2400;
-            else if (r.type === 'track') durSec = 210;
-            else durSec = 1800;
-          }
+          const durSec = getItemDuration(r);
           totalDurationSec += durSec;
 
           // Users — server owner plays have r.user = '', use resolved admin label
@@ -4894,7 +4980,8 @@
           else playMethod.direct++; // directplay or empty
 
           // Platform / device
-          const plat = r.platform || r.device || 'Unknown';
+          const deviceObj = _devicesMap[r.deviceID];
+          const plat = deviceObj ? (deviceObj.platform || 'Unknown') : (r.platform || r.device || 'Unknown');
           platformCounts[plat] = (platformCounts[plat] || 0) + 1;
 
           // Day bucket + duration
