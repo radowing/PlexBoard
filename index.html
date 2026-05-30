@@ -2427,10 +2427,10 @@
             </div>
           </div>
 
-          <!-- Row 3: Avg Duration Trend (full-width) -->
+          <!-- Row 3: Daily Watch Time Trend (full-width) -->
           <div class="stats-row" style="grid-template-columns:1fr;">
             <div class="chart-card">
-              <h3>Avg Session Duration <span class="stats-sub-label">per day (minutes)</span></h3>
+              <h3>Daily Watch Time <span class="stats-sub-label">per day (minutes)</span></h3>
               <div class="chart-wrapper" style="height:200px;">
                 <canvas id="statsAvgDurationChart"></canvas>
               </div>
@@ -4997,13 +4997,12 @@
           }
         }
 
-        // Build ordered day counts + avg duration per day (in minutes)
+        // Build ordered day counts + total watch time per day (in minutes)
         const avgDurationPerDay = [];
         for (const key of Object.keys(dayBuckets)) {
           dayCounts.push(dayBuckets[key]);
-          const cnt = dayBuckets[key];
           const totalSec = dayDuration[key] || 0;
-          avgDurationPerDay.push(cnt > 0 ? parseFloat((totalSec / cnt / 60).toFixed(1)) : 0);
+          avgDurationPerDay.push(parseFloat((totalSec / 60).toFixed(1)));
         }
 
         // Top users sorted by plays
@@ -5266,7 +5265,7 @@
           }).join('');
         }
       }
-      // --- Avg Session Duration Trend (line chart) ---
+      // --- Daily Watch Time Trend (line chart) ---
       const durCtx = document.getElementById('statsAvgDurationChart');
       if (durCtx) {
         if (statsAvgDurationChartInstance) { statsAvgDurationChartInstance.destroy(); statsAvgDurationChartInstance = null; }
@@ -5275,7 +5274,7 @@
           data: {
             labels: dayLabels,
             datasets: [{
-              label: 'Avg Duration (min)',
+              label: 'Watch Time (min)',
               data: avgDurationPerDay,
               borderColor: '#9c6fe4',
               backgroundColor: 'rgba(156,111,228,0.08)',
@@ -5292,7 +5291,7 @@
             plugins: {
               legend: { display: false },
               tooltip: {
-                callbacks: { label: ctx => `${ctx.raw} min avg` }
+                callbacks: { label: ctx => `${ctx.raw} min` }
               }
             },
             scales: {
