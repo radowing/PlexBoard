@@ -2349,10 +2349,18 @@
       }
 
       try {
-        const testRes = await fetch(`${url}/?X-Plex-Token=${token}`, {
-          method: 'GET',
-          headers: { 'Accept': 'application/json' }
-        });
+        const autoConnectController = new AbortController();
+        const autoConnectTimeout = setTimeout(() => autoConnectController.abort(), 6000);
+        let testRes;
+        try {
+          testRes = await fetch(`${url}/?X-Plex-Token=${token}`, {
+            method: 'GET',
+            headers: { 'Accept': 'application/json' },
+            signal: autoConnectController.signal
+          });
+        } finally {
+          clearTimeout(autoConnectTimeout);
+        }
 
         if (!testRes.ok) throw new Error('API_ERROR');
 
