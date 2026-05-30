@@ -1844,7 +1844,8 @@
         padding: 6px 0;
         gap: 3px;
         border-left: none;
-        border-bottom: 2px solid transparent;
+        border-bottom: none;
+        border-top: 3px solid transparent; /* default transparent top border to prevent shift */
         border-radius: 0;
         flex: 1;
         text-align: center;
@@ -1857,7 +1858,8 @@
       .sidebar-nav-item.active {
         border-left-color: transparent;
         border-bottom-color: transparent;
-        background-color: transparent;
+        border-top-color: var(--accent); /* top border highlight on active bottom nav item */
+        background-color: var(--accent-light);
       }
 
       .sidebar-nav-item span {
@@ -1873,8 +1875,28 @@
         overflow-y: auto;
       }
 
+      /* Compact top bar on mobile */
+      .top-bar {
+        padding-bottom: 12px;
+        margin-bottom: 16px;
+      }
+
+      .server-name {
+        font-size: var(--font-sm);
+      }
+
+      .server-version {
+        display: none; /* hide next to server name since it is in settings and occupies space */
+      }
+
+      /* Balanced KPI layout for Overview with 3 cards */
       .overview-grid {
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+
+      .overview-grid .kpi-card:nth-child(4) {
+        display: none; /* hide server version KPI card */
       }
 
       .kpi-card {
@@ -1887,6 +1909,12 @@
       .history-table th:nth-child(6),
       .history-table td:nth-child(6) {
         display: none;
+      }
+
+      /* Recover cell padding space on mobile */
+      .history-table th,
+      .history-table td {
+        padding: 10px 8px;
       }
 
       .tab-view {
@@ -1907,6 +1935,55 @@
       .history-table th:nth-child(5),
       .history-table td:nth-child(5) {
         display: none;
+      }
+
+      /* Hide last updated text on extra small displays to keep header clean */
+      .last-updated {
+        display: none;
+      }
+
+      /* Balance Overview KPI layout for extra small devices */
+      .overview-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .overview-grid .kpi-card:nth-child(1) {
+        grid-column: span 2; /* Let Active Streams card span full width */
+      }
+
+      /* Statistics page mobile adjustments */
+      .stats-kpi-strip {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+
+      .stats-kpi-strip .stats-kpi-card {
+        padding: 12px 14px;
+      }
+
+      .stats-kpi-strip .stats-kpi-card:nth-child(1) {
+        grid-column: span 2; /* Let Total Plays card span full width */
+      }
+
+      /* Micro-optimize heatmap column spacing */
+      .stats-heatmap {
+        gap: 2px;
+      }
+
+      /* Hide visuals bars on extra small display to allow user name and movie titles to breathe */
+      .stats-leader-bar-wrap,
+      .stats-title-bar-wrap {
+        display: none;
+      }
+
+      /* Stack Settings Actions */
+      .settings-actions {
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .settings-actions button {
+        width: 100%;
       }
     }
 
