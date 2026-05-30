@@ -620,6 +620,130 @@
       to { transform: rotate(360deg); }
     }
 
+    /* Peak Hours Heatmap */
+    .stats-heatmap-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .stats-heatmap-labels {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      font-size: 10px;
+      color: var(--text-faint);
+      text-align: left;
+      padding: 0 2px;
+    }
+
+    .stats-heatmap {
+      display: grid;
+      grid-template-columns: repeat(24, 1fr);
+      gap: 3px;
+    }
+
+    .stats-heatmap-cell {
+      aspect-ratio: 1;
+      border-radius: 3px;
+      background-color: var(--divider);
+      transition: background-color 0.25s ease, transform 0.15s ease;
+      cursor: default;
+      position: relative;
+    }
+
+    .stats-heatmap-cell:hover {
+      transform: scale(1.25);
+      z-index: 1;
+    }
+
+    .stats-heatmap-legend {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 10px;
+    }
+
+    .stats-heatmap-legend-scale {
+      flex: 1;
+      height: 8px;
+      border-radius: 4px;
+      background: linear-gradient(90deg, var(--divider), var(--accent));
+    }
+
+    /* Most Played Titles */
+    .stats-titles-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .stats-title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      background-color: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      transition: border-color var(--transition-speed) var(--transition-easing);
+    }
+
+    .stats-title-row:hover {
+      border-color: var(--text-faint);
+    }
+
+    .stats-title-rank {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-faint);
+      width: 16px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .stats-title-name {
+      flex: 1;
+      font-size: var(--font-sm);
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stats-title-type {
+      font-size: 10px;
+      color: var(--text-faint);
+      flex-shrink: 0;
+    }
+
+    .stats-title-bar-wrap {
+      width: 60px;
+      height: 4px;
+      background-color: var(--divider);
+      border-radius: 2px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .stats-title-bar {
+      height: 100%;
+      background: rgba(229,160,13,0.6);
+      border-radius: 2px;
+    }
+
+    .stats-title-plays {
+      font-size: var(--font-xs);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-muted);
+      min-width: 28px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
     @media (max-width: 1024px) {
       .overview-layout {
         grid-template-columns: 1fr;
@@ -2225,6 +2349,52 @@
             </div>
           </div>
 
+          <!-- Row 3: Avg Duration Trend (full-width) -->
+          <div class="stats-row" style="grid-template-columns:1fr;">
+            <div class="chart-card">
+              <h3>Avg Session Duration <span class="stats-sub-label">per day (minutes)</span></h3>
+              <div class="chart-wrapper" style="height:200px;">
+                <canvas id="statsAvgDurationChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Row 4: Peak Hours Heatmap (full-width) -->
+          <div class="stats-row" style="grid-template-columns:1fr;">
+            <div class="chart-card">
+              <h3>Peak Viewing Hours <span class="stats-sub-label">plays by hour of day</span></h3>
+              <div class="stats-heatmap-wrap">
+                <div class="stats-heatmap-labels">
+                  <span>12am</span><span>3am</span><span>6am</span><span>9am</span>
+                  <span>12pm</span><span>3pm</span><span>6pm</span><span>9pm</span>
+                </div>
+                <div class="stats-heatmap" id="statsHeatmap"></div>
+                <div class="stats-heatmap-legend">
+                  <span style="color:var(--text-faint)">Fewer</span>
+                  <div class="stats-heatmap-legend-scale" id="statsHeatmapLegend"></div>
+                  <span style="color:var(--text-faint)">More</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Row 5: Most Played Titles + Platform Breakdown -->
+          <div class="stats-row stats-row-secondary">
+            <div class="chart-card">
+              <h3>Most Played Titles <span class="stats-sub-label">top 10</span></h3>
+              <div class="stats-titles-list" id="statsTitlesList">
+                <div class="empty-state"><span>No data yet</span></div>
+              </div>
+            </div>
+            <div class="chart-card stats-donut-card">
+              <h3>Platforms</h3>
+              <div class="stats-donut-wrapper">
+                <canvas id="statsPlatformChart"></canvas>
+              </div>
+              <div class="stats-donut-legend" id="statsPlatformLegend"></div>
+            </div>
+          </div>
+
           <!-- Loading / Error overlay -->
           <div id="statsLoadingOverlay" class="stats-loading-overlay" style="display:none;">
             <div class="stats-spinner"></div>
@@ -2328,6 +2498,8 @@
     let statsPlaysChartInstance = null;
     let statsPlaybackMethodChartInstance = null;
     let statsContentTypeChartInstance = null;
+    let statsAvgDurationChartInstance = null;
+    let statsPlatformChartInstance = null;
     const STATS_DAYS = 30;
 
     // History state
@@ -4557,11 +4729,14 @@
         // ── Aggregate ─────────────────────────────────────────────────────────
         const totalPlays = history.length;
         let totalDurationSec = 0;
-        const userPlays   = {}; // user -> { plays, durationSec }
-        const titlePlays  = {}; // ratingKey -> { title, plays }
-        const contentType = { movie: 0, episode: 0, track: 0, other: 0 };
-        const playMethod  = { direct: 0, stream: 0, transcode: 0 };
-        const dayBuckets  = {}; // 'YYYY-MM-DD' -> count
+        const userPlays    = {}; // user -> { plays, durationSec }
+        const titlePlays   = {}; // ratingKey -> { title, type, plays }
+        const contentType  = { movie: 0, episode: 0, track: 0, other: 0 };
+        const playMethod   = { direct: 0, stream: 0, transcode: 0 };
+        const dayBuckets   = {}; // 'YYYY-MM-DD' -> count
+        const dayDuration  = {}; // 'YYYY-MM-DD' -> total sec (for avg duration trend)
+        const hourBuckets  = new Array(24).fill(0); // plays per hour 0-23
+        const platformCounts = {}; // platform string -> count
         const uniqueTitles = new Set();
 
         // Pre-build 30 day labels in order
@@ -4596,7 +4771,7 @@
           const titleKey = r.ratingKey || r.title || 'unknown';
           let displayTitle = r.title || 'Unknown';
           if (r.type === 'episode') displayTitle = r.grandparentTitle || displayTitle;
-          if (!titlePlays[titleKey]) titlePlays[titleKey] = { title: displayTitle, plays: 0 };
+          if (!titlePlays[titleKey]) titlePlays[titleKey] = { title: displayTitle, type: r.type || 'other', plays: 0 };
           titlePlays[titleKey].plays++;
           uniqueTitles.add(titleKey);
 
@@ -4612,22 +4787,46 @@
           else if (td === 'copy' || td === 'directstream') playMethod.stream++;
           else playMethod.direct++; // directplay or empty
 
-          // Day bucket
+          // Platform / device
+          const plat = r.platform || r.device || 'Unknown';
+          platformCounts[plat] = (platformCounts[plat] || 0) + 1;
+
+          // Day bucket + duration
           if (r.viewedAt) {
             const dateKey = new Date(r.viewedAt * 1000).toISOString().slice(0, 10);
-            if (dayBuckets[dateKey] !== undefined) dayBuckets[dateKey]++;
+            if (dayBuckets[dateKey] !== undefined) {
+              dayBuckets[dateKey]++;
+              dayDuration[dateKey] = (dayDuration[dateKey] || 0) + durSec;
+            }
+            // Hour bucket (local time)
+            const hr = new Date(r.viewedAt * 1000).getHours();
+            hourBuckets[hr]++;
           }
         }
 
-        // Build ordered day counts
+        // Build ordered day counts + avg duration per day (in minutes)
+        const avgDurationPerDay = [];
         for (const key of Object.keys(dayBuckets)) {
           dayCounts.push(dayBuckets[key]);
+          const cnt = dayBuckets[key];
+          const totalSec = dayDuration[key] || 0;
+          avgDurationPerDay.push(cnt > 0 ? parseFloat((totalSec / cnt / 60).toFixed(1)) : 0);
         }
 
         // Top users sorted by plays
         const topUsers = Object.entries(userPlays)
           .sort((a, b) => b[1].plays - a[1].plays)
           .slice(0, 7);
+
+        // Top titles sorted by plays
+        const topTitles = Object.values(titlePlays)
+          .sort((a, b) => b.plays - a.plays)
+          .slice(0, 10);
+
+        // Top platforms sorted by plays
+        const topPlatforms = Object.entries(platformCounts)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 6);
 
         // Avg daily plays
         const avgDaily = STATS_DAYS > 0 ? (totalPlays / STATS_DAYS).toFixed(1) : '0';
@@ -4642,7 +4841,8 @@
         // ── Render charts ─────────────────────────────────────────────────────
         _statsAggregated = {
           dayLabels, dayCounts, topUsers, totalPlays,
-          contentType, playMethod
+          contentType, playMethod,
+          avgDurationPerDay, hourBuckets, topTitles, topPlatforms
         };
         renderStatsCharts();
 
@@ -4673,6 +4873,31 @@
           }).join('');
         }
 
+        // ── Render most-played titles list ────────────────────────────────────
+        const tl = document.getElementById('statsTitlesList');
+        if (topTitles.length === 0) {
+          tl.innerHTML = `<div class="empty-state"><span>No data</span></div>`;
+        } else {
+          const maxTitlePlays = topTitles[0].plays;
+          const typeIcon = { movie: '🎬', episode: '📺', track: '🎵', other: '📁' };
+          tl.innerHTML = topTitles.map((t, i) => {
+            const pct = maxTitlePlays > 0 ? Math.round((t.plays / maxTitlePlays) * 100) : 0;
+            const icon = typeIcon[t.type] || '📁';
+            return `
+              <div class="stats-title-row">
+                <span class="stats-title-rank">${i + 1}</span>
+                <span class="stats-title-name" title="${t.title}">${t.title}</span>
+                <span class="stats-title-type">${icon}</span>
+                <div class="stats-title-bar-wrap"><div class="stats-title-bar" style="width:${pct}%"></div></div>
+                <span class="stats-title-plays">${t.plays}×</span>
+              </div>
+            `;
+          }).join('');
+        }
+
+        // ── Render heatmap ────────────────────────────────────────────────────
+        renderStatsHeatmap(hourBuckets);
+
         _statsLoaded = true;
         overlay.style.display = 'none';
 
@@ -4688,7 +4913,8 @@
 
     function renderStatsCharts() {
       if (!_statsAggregated) return;
-      const { dayLabels, dayCounts, contentType, playMethod, totalPlays } = _statsAggregated;
+      const { dayLabels, dayCounts, contentType, playMethod, totalPlays,
+               avgDurationPerDay, topPlatforms } = _statsAggregated;
 
       const isLight     = document.body.classList.contains('light-theme');
       const gridColor   = isLight ? 'rgba(0,0,0,0.05)'   : 'rgba(255,255,255,0.05)';
@@ -4847,11 +5073,120 @@
           }).join('');
         }
       }
+      // --- Avg Session Duration Trend (line chart) ---
+      const durCtx = document.getElementById('statsAvgDurationChart');
+      if (durCtx) {
+        if (statsAvgDurationChartInstance) { statsAvgDurationChartInstance.destroy(); statsAvgDurationChartInstance = null; }
+        statsAvgDurationChartInstance = new Chart(durCtx, {
+          type: 'line',
+          data: {
+            labels: dayLabels,
+            datasets: [{
+              label: 'Avg Duration (min)',
+              data: avgDurationPerDay,
+              borderColor: '#9c6fe4',
+              backgroundColor: 'rgba(156,111,228,0.08)',
+              borderWidth: 2,
+              tension: 0.35,
+              fill: true,
+              pointRadius: 0,
+              pointHoverRadius: 4
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: { label: ctx => `${ctx.raw} min avg` }
+              }
+            },
+            scales: {
+              x: {
+                grid: { display: false },
+                ticks: { color: labelColor, font: { ...chartFont, size: 10 }, maxRotation: 45, autoSkip: true, autoSkipPadding: 20 }
+              },
+              y: {
+                grid: { color: gridColor },
+                ticks: { color: labelColor, font: { ...chartFont, size: 10 } },
+                beginAtZero: true
+              }
+            }
+          }
+        });
+      }
+
+      // --- Platform breakdown (doughnut) ---
+      const platCtx = document.getElementById('statsPlatformChart');
+      if (platCtx && topPlatforms.length > 0) {
+        if (statsPlatformChartInstance) { statsPlatformChartInstance.destroy(); statsPlatformChartInstance = null; }
+        const platPalette = ['#e5a00d','#4caf7d','#9c6fe4','#e05252','#3b9dd2','#f0a500'];
+        const platLabels = topPlatforms.map(([p]) => p);
+        const platData   = topPlatforms.map(([, c]) => c);
+        const platColors = platLabels.map((_, i) => platPalette[i % platPalette.length]);
+        const platTotal  = platData.reduce((a, b) => a + b, 0);
+        statsPlatformChartInstance = new Chart(platCtx, {
+          type: 'doughnut',
+          data: {
+            labels: platLabels,
+            datasets: [{ data: platData, backgroundColor: platColors, borderWidth: 0, hoverOffset: 6 }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false, cutout: '70%',
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: ctx => {
+                    const pct = platTotal > 0 ? ((ctx.raw / platTotal) * 100).toFixed(1) : 0;
+                    return `${ctx.label}: ${ctx.raw} (${pct}%)`;
+                  }
+                }
+              }
+            }
+          }
+        });
+        const platLegEl = document.getElementById('statsPlatformLegend');
+        if (platLegEl) {
+          platLegEl.innerHTML = platLabels.map((lbl, i) => {
+            const val = platData[i];
+            const pct = platTotal > 0 ? ((val / platTotal) * 100).toFixed(1) : '0.0';
+            return `
+              <div class="stats-legend-item">
+                <span class="stats-legend-dot" style="background:${platColors[i]}"></span>
+                <span class="stats-legend-label">${lbl}</span>
+                <span class="stats-legend-val">${val} <span style="color:var(--text-muted);font-weight:400">(${pct}%)</span></span>
+              </div>`;
+          }).join('');
+        }
+      }
+    }
+
+    // Render the 24-hour heatmap grid (pure DOM, no Chart.js)
+    function renderStatsHeatmap(hourBuckets) {
+      const container = document.getElementById('statsHeatmap');
+      if (!container) return;
+      const maxVal = Math.max(...hourBuckets, 1);
+      const isLight = document.body.classList.contains('light-theme');
+      container.innerHTML = hourBuckets.map((count, hr) => {
+        const intensity = count / maxVal; // 0..1
+        // Interpolate from neutral surface to Plex gold
+        const alpha = isLight
+          ? 0.08 + intensity * 0.82
+          : 0.06 + intensity * 0.85;
+        const bg = count === 0
+          ? 'var(--divider)'
+          : `rgba(229,160,13,${alpha.toFixed(2)})`;
+        const label = `${hr === 0 ? '12' : hr > 12 ? hr - 12 : hr}${hr < 12 ? 'am' : 'pm'}: ${count} play${count !== 1 ? 's' : ''}`;
+        return `<div class="stats-heatmap-cell" style="background:${bg}" title="${label}"></div>`;
+      }).join('');
     }
 
     // Called on theme toggle — destroys and recreates charts with new palette
     function rebuildStatsCharts() {
       renderStatsCharts();
+      if (_statsAggregated) renderStatsHeatmap(_statsAggregated.hourBuckets);
     }
 
     // Format total seconds into a human-friendly string for Stats KPIs
