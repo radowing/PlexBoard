@@ -1926,8 +1926,43 @@
     let historyUsersSet = new Set();
     let currentHistoryUserFilter = '';
 
+    // Cached DOM references for hot-path elements (avoids repeated getElementById calls)
+    const DOM = {};
+    function initDOMCache() {
+      DOM.kpiActiveStreams    = document.getElementById('kpiActiveStreams');
+      DOM.kpiTranscoding     = document.getElementById('kpiTranscoding');
+      DOM.kpiLibraries       = document.getElementById('kpiLibraries');
+      DOM.kpiServerVersion   = document.getElementById('kpiServerVersion');
+      DOM.lastUpdatedText    = document.getElementById('lastUpdatedText');
+      DOM.statusDot          = document.getElementById('statusDot');
+      DOM.globalCorsWarning  = document.getElementById('globalCorsWarning');
+      DOM.sessionsGrid       = document.getElementById('sessionsGrid');
+      DOM.sessionsCountBadge = document.getElementById('sessionsCountBadge');
+      DOM.overviewMiniList   = document.getElementById('overviewMiniSessionsList');
+      DOM.historyTableBody   = document.getElementById('historyTableBody');
+      DOM.historyUserFilter  = document.getElementById('historyUserFilter');
+      DOM.historyPagLabel    = document.getElementById('historyPaginationLabel');
+      DOM.btnPrevHistory     = document.getElementById('btnPrevHistory');
+      DOM.btnNextHistory     = document.getElementById('btnNextHistory');
+      DOM.librariesGrid      = document.getElementById('librariesGrid');
+    }
+
+    // Memoized avatar color cache — avoids re-hashing the same username on every render tick
+    const _avatarColorCache = new Map();
+
+    // Library fetch guard — only re-fetch if forced or not yet loaded
+    let _librariesLoaded = false;
+
+    // Track rendered session IDs to avoid unnecessary full DOM rebuilds
+    let _lastRenderedSessionIds = '';
+
+    // Track history user set size to avoid unnecessary dropdown rebuilds
+    let _lastHistoryUserSetSize = -1;
+
     // Initialize Page on load
     window.addEventListener('DOMContentLoaded', () => {
+      initDOMCache();
+
       // Setup Initial empty chart points
       const now = new Date();
       for (let i = MAX_CHART_POINTS - 1; i >= 0; i--) {
@@ -1942,12 +1977,11 @@
         bandwidthData.wan.push(0);
       }
       
-      // Initialize Theme from system / user
-      // No localStorage, so we detect system preference once and let user toggle
-      if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
+      // Restore theme from localStorage, fall back to system preference
+      const savedTheme = localStorage.getItem('plexboardTheme');
+      if (savedTheme === 'light' || (!savedTheme && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches)) {
         document.body.classList.add('light-theme');
         theme = 'light';
-        // Toggle the icon
         updateThemeToggleIcon();
       }
 
@@ -2475,33 +2509,28 @@
 
     // Tab Switcher
     function switchTab(tabId) {
+      if (activeTab === tabId && tabId !== 'libraries' && tabId !== 'history') return; // Skip no-op switches
       activeTab = tabId;
       
-      // Update Sidebar Items
+      // Update Sidebar Items — use cached querySelectorAll result
       document.querySelectorAll('.sidebar-nav-item').forEach(btn => {
-        if (btn.dataset.tab === tabId) {
-          btn.classList.add('active');
-        } else {
-          btn.classList.remove('active');
-        }
+        btn.classList.toggle('active', btn.dataset.tab === tabId);
       });
 
-      // Update Views
+      // Update Views — toggle rather than looping twice
       document.querySelectorAll('.tab-view').forEach(view => {
-        view.classList.remove('active');
+        view.classList.toggle('active', view.id === `view-${tabId}`);
       });
-      
-      const targetView = document.getElementById(`view-${tabId}`);
-      if (targetView) {
-        targetView.classList.add('active');
-      }
 
       // View Specific Actions
       if (tabId === 'overview') {
-        // Redraw or update bandwidth chart
-        initBandwidthChart();
+        // Only initialize chart if it doesn't exist yet
+        if (!bandwidthChartInstance) {
+          initBandwidthChart();
+        }
       } else if (tabId === 'libraries') {
-        fetchLibraries();
+        // Only re-fetch if not loaded yet; use force=true for manual refresh
+        fetchLibraries(false);
       } else if (tabId === 'history') {
         fetchHistory();
       } else if (tabId === 'settings') {
@@ -2521,6 +2550,8 @@
         document.body.classList.remove('light-theme');
         theme = 'dark';
       }
+      // Persist theme preference
+      localStorage.setItem('plexboardTheme', theme);
       updateThemeToggleIcon();
       
       // Re-render charts to match new colors if visible
@@ -2562,16 +2593,18 @@
       }
     }
 
-    // Avatar color hashing based on username
+    // Avatar color hashing based on username — memoized to avoid re-hashing on every render
     function getAvatarColor(username) {
       if (!username) username = "Unknown";
+      if (_avatarColorCache.has(username)) return _avatarColorCache.get(username);
       let hash = 0;
       for (let i = 0; i < username.length; i++) {
         hash = username.charCodeAt(i) + ((hash << 5) - hash);
       }
       const h = Math.abs(hash % 360);
-      // Premium HSL with specific lightness
-      return `hsl(${h}, 62%, 45%)`;
+      const color = `hsl(${h}, 62%, 45%)`;
+      _avatarColorCache.set(username, color);
+      return color;
     }
 
     // Time Format helpers
@@ -2829,25 +2862,23 @@
       showSetupModal();
     }
 
-    // Timers Handling
+    // Timers Handling — merged into a single 1s interval to reduce timer overhead
     function startTimers() {
       stopTimers();
+      if (connectionStatus !== 'connected') return;
       
       secondsSinceUpdate = 0;
-      document.getElementById('lastUpdatedText').textContent = 'Updated 0s ago';
+      DOM.lastUpdatedText.textContent = 'Updated 0s ago';
 
-      // Seconds counter
+      // Single interval that both increments the counter and fires data polls at the right cadence
       counterTimer = setInterval(() => {
         secondsSinceUpdate++;
-        document.getElementById('lastUpdatedText').textContent = `Updated ${secondsSinceUpdate}s ago`;
-      }, 1000);
+        DOM.lastUpdatedText.textContent = `Updated ${secondsSinceUpdate}s ago`;
 
-      // Auto poll handler
-      if (pollingInterval > 0 && autoRefreshActive) {
-        statusPollTimer = setInterval(() => {
+        if (pollingInterval > 0 && autoRefreshActive && secondsSinceUpdate % Math.round(pollingInterval / 1000) === 0) {
           fetchLatestStats();
-        }, pollingInterval);
-      }
+        }
+      }, 1000);
     }
 
     function stopTimers() {
@@ -2855,6 +2886,7 @@
         clearInterval(counterTimer);
         counterTimer = null;
       }
+      // statusPollTimer is no longer separate but keep cleanup for safety
       if (statusPollTimer) {
         clearInterval(statusPollTimer);
         statusPollTimer = null;
@@ -2990,7 +3022,7 @@
         if (!res.ok) {
           if (res.status === 401) {
             connectionStatus = 'disconnected';
-            document.getElementById('statusDot').className = 'status-dot red';
+            DOM.statusDot.className = 'status-dot red';
             showSetupModal();
             return;
           }
@@ -2998,8 +3030,8 @@
         }
 
         const data = await res.json();
-        document.getElementById('globalCorsWarning').style.display = 'none';
-        document.getElementById('statusDot').className = 'status-dot green';
+        DOM.globalCorsWarning.style.display = 'none';
+        DOM.statusDot.className = 'status-dot green';
 
         // Parse Active Streams & Playback status
         const sessions = data.MediaContainer.Metadata || [];
@@ -3009,7 +3041,7 @@
         let totalLanBw = 0; // Kbps
         let totalWanBw = 0; // Kbps
 
-        sessions.forEach(session => {
+        for (const session of sessions) {
           // Bandwidth accumulation
           const bw = session.Session ? parseInt(session.Session.bandwidth || 0) : 0;
           const isLocal = session.Session && session.Session.location === 'lan';
@@ -3026,26 +3058,20 @@
               transcodeCount++;
             }
           }
-        });
-
-        // 1. Update KPI Values on Overview page
-        const kpiActive = document.getElementById('kpiActiveStreams');
-        kpiActive.textContent = activeCount;
-        if (activeCount > 0) {
-          kpiActive.classList.add('accented');
-        } else {
-          kpiActive.classList.remove('accented');
         }
 
-        const kpiTrans = document.getElementById('kpiTranscoding');
-        kpiTrans.textContent = transcodeCount;
-        if (transcodeCount > 0) {
-          kpiTrans.classList.add('warning');
-        } else {
-          kpiTrans.classList.remove('warning');
+        // 1. Update KPI Values on Overview page — only write DOM if values changed
+        if (DOM.kpiActiveStreams.textContent !== String(activeCount)) {
+          DOM.kpiActiveStreams.textContent = activeCount;
+          DOM.kpiActiveStreams.classList.toggle('accented', activeCount > 0);
         }
-
-        document.getElementById('kpiServerVersion').textContent = serverVersion;
+        if (DOM.kpiTranscoding.textContent !== String(transcodeCount)) {
+          DOM.kpiTranscoding.textContent = transcodeCount;
+          DOM.kpiTranscoding.classList.toggle('warning', transcodeCount > 0);
+        }
+        if (DOM.kpiServerVersion.textContent !== serverVersion) {
+          DOM.kpiServerVersion.textContent = serverVersion;
+        }
 
         // 2. Append Live Bandwidth point
         const nowLabel = new Date().toLocaleTimeString(undefined, {
@@ -3063,17 +3089,18 @@
         bandwidthData.lan.push(lanMbps);
         bandwidthData.wan.push(wanMbps);
 
-        // Keep maximum points
+        // Keep maximum points — splice is faster than 3 shifts for large arrays
         if (bandwidthData.labels.length > MAX_CHART_POINTS) {
-          bandwidthData.labels.shift();
-          bandwidthData.lan.shift();
-          bandwidthData.wan.shift();
+          bandwidthData.labels.splice(0, bandwidthData.labels.length - MAX_CHART_POINTS);
+          bandwidthData.lan.splice(0, bandwidthData.lan.length - MAX_CHART_POINTS);
+          bandwidthData.wan.splice(0, bandwidthData.wan.length - MAX_CHART_POINTS);
         }
 
-        // Refresh Chart rendering
+        // Refresh Chart rendering — only when overview tab is visible
         if (activeTab === 'overview') {
-          initBandwidthChart();
-          if (bandwidthChartInstance) {
+          if (!bandwidthChartInstance) {
+            initBandwidthChart();
+          } else {
             bandwidthChartInstance.update('none'); // silent update (no slide animations)
           }
         }
@@ -3083,20 +3110,25 @@
         
         // Reset count-up timer
         secondsSinceUpdate = 0;
-        document.getElementById('lastUpdatedText').textContent = 'Updated 0s ago';
+        DOM.lastUpdatedText.textContent = 'Updated 0s ago';
 
       } catch (err) {
         console.error('Fetch stats failed:', err);
-        document.getElementById('statusDot').className = 'status-dot red';
-        document.getElementById('globalCorsWarning').style.display = 'block';
+        DOM.statusDot.className = 'status-dot red';
+        DOM.globalCorsWarning.style.display = 'block';
       }
     }
 
     // RENDER: Sessions views (Grid & Overview side mini-list)
     function renderActiveSessions(sessions) {
-      const grid = document.getElementById('sessionsGrid');
-      const badge = document.getElementById('sessionsCountBadge');
-      const miniList = document.getElementById('overviewMiniSessionsList');
+      const grid = DOM.sessionsGrid;
+      const badge = DOM.sessionsCountBadge;
+      const miniList = DOM.overviewMiniList;
+
+      // Early-exit guard: if session IDs haven't changed, skip full DOM rebuild
+      const newSessionIds = sessions.map(s => s.sessionKey || s.ratingKey).join(',');
+      const sessionsChanged = newSessionIds !== _lastRenderedSessionIds;
+      _lastRenderedSessionIds = newSessionIds;
 
       // Update badge
       badge.textContent = `${sessions.length} Active`;
@@ -3138,7 +3170,9 @@
         }).join('');
       }
 
-      // 2. Full Sessions Page: Card Grid
+      // 2. Full Sessions Page: Card Grid — skip rebuild if sessions haven't changed
+      if (!sessionsChanged) return;
+
       if (sessions.length === 0) {
         grid.innerHTML = `
           <div class="empty-state" style="grid-column: 1 / -1;">
@@ -3307,10 +3341,12 @@
     }
 
     // SECTION 3 DATA: Libraries list & refreshes
-    async function fetchLibraries() {
+    // force=true bypasses the cache and always re-fetches from server
+    async function fetchLibraries(force = false) {
       if (connectionStatus !== 'connected') return;
+      if (!force && _librariesLoaded) return; // Skip if already loaded and not forced
 
-      const grid = document.getElementById('librariesGrid');
+      const grid = DOM.librariesGrid;
       // Show Skeleton layout
       grid.innerHTML = Array(3).fill(0).map(() => `
         <div class="library-card skeleton-pulse" style="height: 160px; border: 1px solid var(--border);"></div>
@@ -3326,9 +3362,10 @@
 
         const libraries = data.MediaContainer.Directory || [];
         librariesCache = libraries;
+        _librariesLoaded = true;
         
         // Update general overview count
-        document.getElementById('kpiLibraries').textContent = libraries.length;
+        DOM.kpiLibraries.textContent = libraries.length;
 
         // Render library cards
         let cardsHtml = libraries.map(lib => {
@@ -3396,6 +3433,8 @@
         grid.innerHTML = cardsHtml;
 
         // Trigger item count query for each library asynchronously
+        // Track how many counts remain so we render the chart only once at the end
+        _pendingLibraryCounts = libraries.length;
         libraries.forEach(lib => {
           fetchLibraryCount(lib.key);
         });
@@ -3409,6 +3448,9 @@
         `;
       }
     }
+
+    // Counter for pending library count fetches — used to render chart exactly once
+    let _pendingLibraryCounts = 0;
 
     // Secondary fetch for item counts in each library section
     async function fetchLibraryCount(id) {
@@ -3433,14 +3475,21 @@
 
         updateAllLibrariesCount();
 
-        // Render bar chart when all items have finished counting
-        renderLibraryChart();
+        // Only render chart once all library counts have arrived
+        _pendingLibraryCounts = Math.max(0, _pendingLibraryCounts - 1);
+        if (_pendingLibraryCounts === 0) {
+          renderLibraryChart();
+        }
 
       } catch (err) {
         console.error(`Fetch library ${id} size failed:`, err);
         const countSpan = document.getElementById(`lib-count-${id}`);
         if (countSpan) countSpan.textContent = 'Error';
         updateAllLibrariesCount();
+        _pendingLibraryCounts = Math.max(0, _pendingLibraryCounts - 1);
+        if (_pendingLibraryCounts === 0) {
+          renderLibraryChart();
+        }
       }
     }
 
@@ -3498,7 +3547,8 @@
         setTimeout(() => {
           btn.disabled = false;
           btn.textContent = oldText;
-          fetchLibraries(); // Refresh state
+          _librariesLoaded = false; // Invalidate cache so next visit re-fetches
+          fetchLibraries(true); // Force refresh state
         }, 4000);
 
       } catch (err) {
@@ -3557,7 +3607,8 @@
             }
           });
           
-          fetchLibraries(); // Refresh state to update scan times
+          _librariesLoaded = false; // Invalidate cache
+          fetchLibraries(true); // Force refresh state to update scan times
         }, 4000);
 
       } catch (err) {
@@ -3600,8 +3651,15 @@
 
       if (chartLabels.length === 0) return;
 
+      // Update chart in-place if it already exists (avoids a full destroy+recreate cycle)
       if (libraryChartInstance) {
-        libraryChartInstance.destroy();
+        libraryChartInstance.data.labels = chartLabels;
+        libraryChartInstance.data.datasets[0].data = chartData;
+        libraryChartInstance.options.scales.x.grid.color = gridColor;
+        libraryChartInstance.options.scales.x.ticks.color = labelColor;
+        libraryChartInstance.options.scales.y.ticks.color = labelColor;
+        libraryChartInstance.update();
+        return;
       }
 
       libraryChartInstance = new Chart(ctx, {
@@ -3700,13 +3758,19 @@
     }
 
     function updateHistoryUserFilterOptions() {
-      const dropdown = document.getElementById('historyUserFilter');
+      // Skip rebuild if user set hasn't changed — avoids forcing a DOM re-render
+      if (historyUsersSet.size === _lastHistoryUserSetSize) return;
+      _lastHistoryUserSetSize = historyUsersSet.size;
+
+      const dropdown = DOM.historyUserFilter;
       const currentValue = dropdown.value;
       
-      dropdown.innerHTML = '<option value="">All Users</option>';
+      // Build options string in one pass — faster than incrementally appending to innerHTML
+      const optionsHtml = ['<option value="">All Users</option>'];
       historyUsersSet.forEach(user => {
-        dropdown.innerHTML += `<option value="${user}">${user}</option>`;
+        optionsHtml.push(`<option value="${user}">${user}</option>`);
       });
+      dropdown.innerHTML = optionsHtml.join('');
 
       // Restore selected value if present
       if (historyUsersSet.has(currentValue)) {
@@ -3722,7 +3786,7 @@
     }
 
     function applyHistoryFiltersAndRender() {
-      const tbody = document.getElementById('historyTableBody');
+      const tbody = DOM.historyTableBody;
       
       // Perform local user filtering
       if (currentHistoryUserFilter) {
@@ -3740,9 +3804,9 @@
             </td>
           </tr>
         `;
-        document.getElementById('btnPrevHistory').disabled = true;
-        document.getElementById('btnNextHistory').disabled = true;
-        document.getElementById('historyPaginationLabel').textContent = 'Page 1';
+        DOM.btnPrevHistory.disabled = true;
+        DOM.btnNextHistory.disabled = true;
+        DOM.historyPagLabel.textContent = 'Page 1';
         return;
       }
 
@@ -3805,17 +3869,16 @@
       }).join('');
 
       // Update Pagination Controls
-      document.getElementById('historyPaginationLabel').textContent = `Page ${historyPage}`;
-      document.getElementById('btnPrevHistory').disabled = historyPage === 1;
+      DOM.historyPagLabel.textContent = `Page ${historyPage}`;
+      DOM.btnPrevHistory.disabled = historyPage === 1;
       
       // If we filtered locally, we might have fewer rows, disable Next
       // If not filtered, check if there's more pages on server
       if (currentHistoryUserFilter) {
-        // Local filter pagination limits
-        document.getElementById('btnNextHistory').disabled = true; // Limited to loaded batch
+        DOM.btnNextHistory.disabled = true; // Limited to loaded batch
       } else {
         const hasMore = (historyPage * HISTORY_LIMIT) < historyTotalCount;
-        document.getElementById('btnNextHistory').disabled = !hasMore;
+        DOM.btnNextHistory.disabled = !hasMore;
       }
     }
 

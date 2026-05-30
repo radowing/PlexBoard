@@ -1,4 +1,4 @@
-const CACHE_NAME = 'plexboard-cache-v1';
+const CACHE_NAME = 'plexboard-cache-v2'; // bump version to force cache refresh after optimizations
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -63,23 +63,22 @@ self.addEventListener('fetch', (event) => {
   }
 
   event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      const fetchPromise = fetch(event.request)
-        .then((networkResponse) => {
-          // If response is valid, save it in the cache
-          if (networkResponse && networkResponse.status === 200) {
-            const responseToCache = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put(event.request, responseToCache);
-            });
-          }
-          return networkResponse;
-        })
-        .catch((err) => {
-          console.log('[Service Worker] Fetch failed, serving from cache if available:', err);
-        });
+    caches.open(CACHE_NAME).then((cache) => {
+      return cache.match(event.request).then((cachedResponse) => {
+        const fetchPromise = fetch(event.request)
+          .then((networkResponse) => {
+            // If response is valid, save it in the already-open cache handle
+            if (networkResponse && networkResponse.status === 200) {
+              cache.put(event.request, networkResponse.clone());
+            }
+            return networkResponse;
+          })
+          .catch((err) => {
+            console.log('[Service Worker] Fetch failed, serving from cache if available:', err);
+          });
 
-      return cachedResponse || fetchPromise;
+        return cachedResponse || fetchPromise;
+      });
     })
   );
 });
