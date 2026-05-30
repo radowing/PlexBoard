@@ -539,9 +539,9 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 24px;
+      margin-bottom: 16px;
       flex-wrap: wrap;
-      gap: 16px;
+      gap: 12px;
     }
 
     .title-group {
@@ -554,6 +554,87 @@
       display: flex;
       align-items: center;
       gap: 8px;
+    }
+
+    /* Session search input */
+    .sessions-search-bar {
+      width: 100%;
+      margin-bottom: 20px;
+    }
+
+    .sessions-search-bar input {
+      width: 100%;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 14px 9px 38px;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: var(--font-sm);
+      outline: none;
+      transition: border-color var(--transition-speed) var(--transition-easing);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cline x1='21' y1='21' x2='16.65' y2='16.65'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: 12px center;
+    }
+
+    .sessions-search-bar input:focus {
+      border-color: var(--accent);
+    }
+
+    .sessions-search-bar input::placeholder {
+      color: var(--text-faint);
+    }
+
+    /* CORS / error warning retry banner */
+    .retry-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .retry-countdown {
+      font-size: var(--font-xs);
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Keyboard shortcut hint pill */
+    .kbd {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1px 6px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-size: 10px;
+      font-family: monospace;
+      color: var(--text-muted);
+      background-color: var(--bg-surface-hover);
+      line-height: 1.6;
+    }
+
+    /* History export button */
+    .btn-icon {
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 10px;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: var(--font-xs);
+      font-weight: 500;
+      transition: all var(--transition-speed) var(--transition-easing);
+    }
+
+    .btn-icon:hover {
+      color: var(--text-primary);
+      border-color: var(--text-muted);
+      background-color: var(--bg-surface-hover);
     }
 
     .toggle-switch {
@@ -1696,6 +1777,12 @@
           Could not communicate with your Plex server. Please verify your server URL and token in **Settings**.
           If the credentials are correct, this is likely a CORS block. Ensure you have added this page's origin to your Plex **Allowed Origins** config, or enabled a CORS extension.
         </p>
+        <div class="retry-bar" style="margin-top: 12px;">
+          <button class="btn-secondary" id="btnRetryConnection" onclick="retryConnection()" style="padding: 6px 14px; font-size: var(--font-xs);">
+            Retry Now
+          </button>
+          <span class="retry-countdown" id="retryCountdown"></span>
+        </div>
       </div>
 
       <!-- Views Section -->
@@ -1768,6 +1855,11 @@
             </div>
           </div>
 
+          <!-- Session search/filter bar -->
+          <div class="sessions-search-bar">
+            <input type="search" id="sessionsSearchInput" placeholder="Filter by user, title, or device..." oninput="handleSessionSearch(this.value)">
+          </div>
+
           <div class="sessions-grid" id="sessionsGrid">
             <!-- Cards loaded via JS -->
             <div class="empty-state">
@@ -1799,10 +1891,14 @@
         <section id="view-history" class="tab-view">
           <div class="history-header">
             <h2>Watch History</h2>
-            <div class="history-filters">
-              <select id="historyUserFilter" onchange="handleHistoryUserFilter(this.value)">
+            <div class="header-actions" style="gap: 8px;">
+              <select id="historyUserFilter" onchange="handleHistoryUserFilter(this.value)" style="background-color: var(--bg-surface); border: 1px solid var(--border); color: var(--text-primary); padding: 7px 12px; border-radius: 6px; font-size: var(--font-sm); outline: none; cursor: pointer;">
                 <option value="">All Users</option>
               </select>
+              <button class="btn-icon" onclick="exportHistoryCSV()" title="Export history as CSV">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Export CSV
+              </button>
             </div>
           </div>
 
@@ -1926,6 +2022,20 @@
     let historyUsersSet = new Set();
     let currentHistoryUserFilter = '';
 
+    // Session search filter term
+    let sessionSearchTerm = '';
+
+    // All sessions from last fetch (unfiltered)
+    let _allSessions = [];
+
+    // Progress interpolation: tracks per-session live offset
+    const _progressTrackers = new Map(); // sessionKey -> {startOffset, startTime, duration, paused}
+    let _progressRafId = null;
+
+    // Error retry state
+    let _retryCountdown = 0;
+    let _retryTimer = null;
+
     // Cached DOM references for hot-path elements (avoids repeated getElementById calls)
     const DOM = {};
     function initDOMCache() {
@@ -1945,6 +2055,9 @@
       DOM.btnPrevHistory     = document.getElementById('btnPrevHistory');
       DOM.btnNextHistory     = document.getElementById('btnNextHistory');
       DOM.librariesGrid      = document.getElementById('librariesGrid');
+      DOM.sessionsSearchInput = document.getElementById('sessionsSearchInput');
+      DOM.retryCountdown     = document.getElementById('retryCountdown');
+      DOM.btnRetryConnection = document.getElementById('btnRetryConnection');
     }
 
     // Memoized avatar color cache — avoids re-hashing the same username on every render tick
@@ -1997,6 +2110,9 @@
         }
       });
 
+      // Register keyboard shortcuts
+      document.addEventListener('keydown', handleKeyboardShortcut);
+
       // Check localStorage for saved credentials on startup
       const storedUrl = localStorage.getItem('plexUrl');
       const storedToken = localStorage.getItem('plexToken');
@@ -2007,6 +2123,14 @@
         showSetupModal();
       }
     });
+
+    // After successful connect, restore the last active tab
+    function restoreLastTab() {
+      const savedTab = localStorage.getItem('plexboardTab');
+      if (savedTab && savedTab !== 'overview') {
+        switchTab(savedTab);
+      }
+    }
 
     // Helper functions
     function showSetupModal() {
@@ -2291,6 +2415,7 @@
 
         fetchLatestStats();
         fetchLibraries();
+        restoreLastTab();
 
       } catch (err) {
         console.error('Failed to connect:', err);
@@ -2411,13 +2536,14 @@
         document.getElementById('topBarServerVersion').textContent = `v${serverVersion}`;
         document.getElementById('statusDot').className = 'status-dot green';
         document.getElementById('globalCorsWarning').style.display = 'none';
-
         hideSetupModal();
         feedback.style.display = 'none';
         
         // Trigger first fetches
         fetchLatestStats();
+        // Load library details
         fetchLibraries();
+        restoreLastTab();
         
       } catch (err) {
         console.warn('Direct connection failed. Attempting connection recovery via Plex.tv...', err);
@@ -2479,6 +2605,7 @@
                     feedback.style.display = 'none';
                     fetchLatestStats();
                     fetchLibraries();
+                    restoreLastTab();
                     return; // Successfully recovered!
                   }
                 }
@@ -2539,6 +2666,8 @@
         document.getElementById('settingsPlexToken').value = plexToken;
         document.getElementById('settingsPollingInterval').value = pollingInterval;
       }
+      // Persist last active tab
+      localStorage.setItem('plexboardTab', tabId);
     }
 
     // Dark/Light Theme toggling
@@ -3106,7 +3235,11 @@
         }
 
         // 3. Render Session views
-        renderActiveSessions(sessions);
+        _allSessions = sessions;
+        renderActiveSessions(filterSessions(sessions));
+
+        // Start live progress interpolation for playing sessions
+        startProgressInterpolation(sessions);
         
         // Reset count-up timer
         secondsSinceUpdate = 0;
@@ -3116,7 +3249,106 @@
         console.error('Fetch stats failed:', err);
         DOM.statusDot.className = 'status-dot red';
         DOM.globalCorsWarning.style.display = 'block';
+        startRetryCountdown();
       }
+    }
+
+    // Retry connection with countdown
+    function startRetryCountdown() {
+      if (_retryTimer) return; // already counting
+      _retryCountdown = pollingInterval > 0 ? Math.round(pollingInterval / 1000) : 30;
+      updateRetryLabel();
+      _retryTimer = setInterval(() => {
+        _retryCountdown--;
+        updateRetryLabel();
+        if (_retryCountdown <= 0) {
+          clearInterval(_retryTimer);
+          _retryTimer = null;
+          DOM.retryCountdown.textContent = '';
+        }
+      }, 1000);
+    }
+
+    function updateRetryLabel() {
+      DOM.retryCountdown.textContent = _retryCountdown > 0
+        ? `Auto-retry in ${_retryCountdown}s`
+        : '';
+    }
+
+    function retryConnection() {
+      // Cancel existing countdown
+      if (_retryTimer) { clearInterval(_retryTimer); _retryTimer = null; }
+      DOM.retryCountdown.textContent = '';
+      DOM.globalCorsWarning.style.display = 'none';
+      fetchLatestStats();
+    }
+
+    // Filter sessions by search term
+    function filterSessions(sessions) {
+      if (!sessionSearchTerm) return sessions;
+      const term = sessionSearchTerm.toLowerCase();
+      return sessions.filter(s => {
+        const user = (s.User ? s.User.title : 'Local').toLowerCase();
+        const device = (s.Player ? s.Player.title : '').toLowerCase();
+        const title = (s.grandparentTitle || s.title || '').toLowerCase();
+        return user.includes(term) || device.includes(term) || title.includes(term);
+      });
+    }
+
+    function handleSessionSearch(value) {
+      sessionSearchTerm = value.trim();
+      renderActiveSessions(filterSessions(_allSessions));
+    }
+
+    // Live progress interpolation between API polls
+    function startProgressInterpolation(sessions) {
+      // Update trackers
+      const now = performance.now();
+      const activeKeys = new Set();
+
+      for (const s of sessions) {
+        const key = s.sessionKey || s.ratingKey;
+        if (!key) continue;
+        activeKeys.add(key);
+        const paused = s.Player && s.Player.state === 'paused';
+        _progressTrackers.set(key, {
+          startOffset: s.viewOffset || 0,
+          startTime: now,
+          duration: s.duration || 0,
+          paused
+        });
+      }
+
+      // Remove stale trackers
+      for (const k of _progressTrackers.keys()) {
+        if (!activeKeys.has(k)) _progressTrackers.delete(k);
+      }
+
+      // Cancel any existing RAF loop
+      if (_progressRafId) { cancelAnimationFrame(_progressRafId); _progressRafId = null; }
+      if (_progressTrackers.size === 0) return;
+
+      function tick() {
+        const t = performance.now();
+        let anyRunning = false;
+
+        for (const [key, tracker] of _progressTrackers) {
+          if (tracker.paused || tracker.duration === 0) continue;
+          anyRunning = true;
+
+          const elapsed = t - tracker.startTime; // ms
+          const liveOffset = Math.min(tracker.startOffset + elapsed, tracker.duration);
+          const pct = Math.min(100, (liveOffset / tracker.duration) * 100);
+
+          // Update progress bar element if it exists in DOM
+          const barEl = document.querySelector(`.session-progress-bar[data-session-key="${key}"]`);
+          if (barEl) barEl.style.width = `${pct.toFixed(2)}%`;
+        }
+
+        if (anyRunning) _progressRafId = requestAnimationFrame(tick);
+      }
+
+      _progressRafId = requestAnimationFrame(tick);
     }
 
     // RENDER: Sessions views (Grid & Overview side mini-list)
@@ -3311,7 +3543,7 @@
             </div>
             
             <div class="session-progress-bar-container">
-              <div class="session-progress-bar" style="width: ${progressPct}%;"></div>
+              <div class="session-progress-bar" data-session-key="${stream.sessionKey || stream.ratingKey}" style="width: ${progressPct}%;"></div>
             </div>
 
             <!-- Details Content -->
@@ -3885,6 +4117,67 @@
     function changeHistoryPage(direction) {
       historyPage += direction;
       fetchHistory();
+    }
+
+    // Export visible history as CSV
+    function exportHistoryCSV() {
+      const rows = filteredHistory.length > 0 ? filteredHistory : historyCached;
+      if (rows.length === 0) return;
+
+      const headers = ['Title', 'Subtitle', 'User', 'Date Watched', 'Duration (min)', 'Device'];
+      const csvLines = [headers.join(',')];
+
+      rows.forEach(row => {
+        let mainTitle = row.title || '';
+        let subTitle = '';
+        if (row.type === 'episode') {
+          mainTitle = row.grandparentTitle || 'TV Show';
+          subTitle = `S${String(row.parentIndex || '').padStart(2,'0')}E${String(row.index || '').padStart(2,'0')} - ${row.title || ''}`;
+        } else if (row.type === 'track') {
+          subTitle = `${row.grandparentTitle || ''} - ${row.parentTitle || ''}`;
+        } else {
+          subTitle = row.year ? `Movie (${row.year})` : 'Movie';
+        }
+
+        const dateStr = row.viewedAt ? new Date(row.viewedAt * 1000).toLocaleString() : '';
+        const durationMin = row.duration ? (row.duration / 60).toFixed(1) : '0';
+        const user = row.user || 'Admin';
+        const device = row.device || '';
+
+        // Escape commas and quotes
+        const escape = v => `"${String(v).replace(/"/g, '""')}"`;
+        csvLines.push([mainTitle, subTitle, user, dateStr, durationMin, device].map(escape).join(','));
+      });
+
+      const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `plexboard-history-${new Date().toISOString().slice(0,10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // Keyboard shortcuts: 1-5 for tabs, R to refresh
+    function handleKeyboardShortcut(e) {
+      // Don't fire if user is typing in an input/textarea
+      const tag = document.activeElement ? document.activeElement.tagName : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      // Don't fire if a modifier key is held (except shift for legibility)
+      if (e.ctrlKey || e.altKey || e.metaKey) return;
+
+      const tabMap = { '1': 'overview', '2': 'sessions', '3': 'libraries', '4': 'history', '5': 'settings' };
+      if (tabMap[e.key] && connectionStatus === 'connected') {
+        e.preventDefault();
+        switchTab(tabMap[e.key]);
+        return;
+      }
+      if ((e.key === 'r' || e.key === 'R') && connectionStatus === 'connected') {
+        e.preventDefault();
+        fetchLatestStats();
+      }
     }
   </script>
 
