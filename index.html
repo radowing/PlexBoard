@@ -4846,9 +4846,12 @@
           userPlays[user].durationSec += durSec;
 
           // Titles
-          const titleKey = r.ratingKey || r.title || 'unknown';
+          let titleKey = r.ratingKey || r.title || 'unknown';
           let displayTitle = r.title || 'Unknown';
-          if (r.type === 'episode') displayTitle = r.grandparentTitle || displayTitle;
+          if (r.type === 'episode') {
+            displayTitle = r.grandparentTitle || displayTitle;
+            titleKey = r.grandparentRatingKey || r.grandparentTitle || titleKey;
+          }
           if (!titlePlays[titleKey]) titlePlays[titleKey] = { title: displayTitle, type: r.type || 'other', plays: 0 };
           titlePlays[titleKey].plays++;
           uniqueTitles.add(titleKey);
