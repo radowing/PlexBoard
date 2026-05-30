@@ -399,6 +399,227 @@
       margin-bottom: 0; /* Changed from 24px to ensure consistent bottom spacing across tabs on widescreen */
     }
 
+    /* ── Stats Tab ────────────────────────────────── */
+    .stats-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .stats-kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 1200px) {
+      .stats-kpi-strip { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 720px) {
+      .stats-kpi-strip { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .stats-kpi-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      box-shadow: var(--shadow);
+      transition: border-color var(--transition-speed) var(--transition-easing),
+                  transform var(--transition-speed) var(--transition-easing);
+    }
+
+    .stats-kpi-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .stats-row {
+      display: grid;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .stats-row-main {
+      grid-template-columns: 2fr 1fr;
+    }
+
+    .stats-row-secondary {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    @media (max-width: 1024px) {
+      .stats-row-main,
+      .stats-row-secondary {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stats-donut-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .stats-donut-wrapper {
+      position: relative;
+      width: 180px;
+      height: 180px;
+      flex-shrink: 0;
+    }
+
+    .stats-donut-legend {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .stats-legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: var(--font-xs);
+    }
+
+    .stats-legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .stats-legend-label {
+      flex: 1;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stats-legend-val {
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    /* Leaderboard */
+    .stats-leaderboard {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .stats-leader-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background-color: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      transition: border-color var(--transition-speed) var(--transition-easing);
+    }
+
+    .stats-leader-row:hover {
+      border-color: var(--text-faint);
+    }
+
+    .stats-leader-rank {
+      font-size: var(--font-xs);
+      font-weight: 700;
+      color: var(--text-faint);
+      width: 18px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stats-leader-rank.gold   { color: #e5a00d; }
+    .stats-leader-rank.silver { color: #9e9e9e; }
+    .stats-leader-rank.bronze { color: #cd7f32; }
+
+    .stats-leader-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .stats-leader-name {
+      font-size: var(--font-sm);
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stats-leader-meta {
+      font-size: var(--font-xs);
+      color: var(--text-muted);
+    }
+
+    .stats-leader-bar-wrap {
+      flex: 1;
+      max-width: 100px;
+      height: 4px;
+      background-color: var(--divider);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .stats-leader-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-hover));
+      border-radius: 2px;
+      transition: width 0.6s var(--transition-easing);
+    }
+
+    .stats-leader-plays {
+      font-size: var(--font-xs);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      min-width: 32px;
+      text-align: right;
+    }
+
+    /* Stats sub label */
+    .stats-sub-label {
+      font-size: var(--font-xs);
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    /* Loading overlay */
+    .stats-loading-overlay {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 48px;
+      color: var(--text-muted);
+      font-size: var(--font-sm);
+    }
+
+    .stats-spinner {
+      width: 28px;
+      height: 28px;
+      border: 3px solid var(--divider);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
     @media (max-width: 1024px) {
       .overview-layout {
         grid-template-columns: 1fr;
@@ -1740,6 +1961,15 @@
           <span>History</span>
         </button>
         
+        <button class="sidebar-nav-item" data-tab="stats" onclick="switchTab('stats')">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+          </svg>
+          <span>Stats</span>
+        </button>
+        
         <button class="sidebar-nav-item" data-tab="settings" onclick="switchTab('settings')">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"></circle>
@@ -1927,7 +2157,86 @@
           </div>
         </section>
 
-        <!-- SECTION 5: SETTINGS -->
+        <!-- SECTION 5: STATS -->
+        <section id="view-stats" class="tab-view">
+          <div class="stats-header">
+            <h2>Statistics <span style="font-size: var(--font-sm); font-weight: 400; color: var(--text-muted);">— last 30 days</span></h2>
+            <button class="btn-icon" id="statsRefreshBtn" onclick="fetchStatsTab(true)" title="Refresh stats">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+              Refresh
+            </button>
+          </div>
+
+          <!-- KPI Strip -->
+          <div class="stats-kpi-strip" id="statsKpiStrip">
+            <div class="stats-kpi-card">
+              <span class="kpi-label">Total Plays</span>
+              <span class="kpi-value stats-num" id="statsKpiPlays">—</span>
+            </div>
+            <div class="stats-kpi-card">
+              <span class="kpi-label">Watch Time</span>
+              <span class="kpi-value stats-num" id="statsKpiWatchTime">—</span>
+            </div>
+            <div class="stats-kpi-card">
+              <span class="kpi-label">Unique Users</span>
+              <span class="kpi-value stats-num" id="statsKpiUsers">—</span>
+            </div>
+            <div class="stats-kpi-card">
+              <span class="kpi-label">Unique Titles</span>
+              <span class="kpi-value stats-num" id="statsKpiTitles">—</span>
+            </div>
+            <div class="stats-kpi-card">
+              <span class="kpi-label">Avg Daily Plays</span>
+              <span class="kpi-value stats-num" id="statsKpiAvgDaily">—</span>
+            </div>
+          </div>
+
+          <!-- Row 1: Plays Over Time + Direct Play Donut -->
+          <div class="stats-row stats-row-main">
+            <div class="chart-card stats-plays-chart">
+              <h3>Plays Over Time</h3>
+              <div class="chart-wrapper" style="height: 220px;">
+                <canvas id="statsPlaysChart"></canvas>
+              </div>
+            </div>
+            <div class="chart-card stats-donut-card">
+              <h3>Playback Method</h3>
+              <div class="stats-donut-wrapper">
+                <canvas id="statsPlaybackMethodChart"></canvas>
+              </div>
+              <div class="stats-donut-legend" id="statsPlaybackLegend"></div>
+            </div>
+          </div>
+
+          <!-- Row 2: Top Users + Content Type Donut -->
+          <div class="stats-row stats-row-secondary">
+            <div class="chart-card">
+              <h3>Top Users <span class="stats-sub-label">by plays</span></h3>
+              <div class="stats-leaderboard" id="statsLeaderboard">
+                <div class="empty-state"><span>No data yet</span></div>
+              </div>
+            </div>
+            <div class="chart-card stats-donut-card">
+              <h3>Content Type</h3>
+              <div class="stats-donut-wrapper">
+                <canvas id="statsContentTypeChart"></canvas>
+              </div>
+              <div class="stats-donut-legend" id="statsContentLegend"></div>
+            </div>
+          </div>
+
+          <!-- Loading / Error overlay -->
+          <div id="statsLoadingOverlay" class="stats-loading-overlay" style="display:none;">
+            <div class="stats-spinner"></div>
+            <span>Loading stats…</span>
+          </div>
+          <div id="statsErrorBanner" class="warning-banner" style="display:none;">
+            <h4>⚠️ Could not load stats</h4>
+            <p>Failed to fetch history data. Check your connection and try again.</p>
+          </div>
+        </section>
+
+        <!-- SECTION 6: SETTINGS -->
         <section id="view-settings" class="tab-view">
           <h2 style="margin-bottom: 20px;">Dashboard Settings</h2>
           
@@ -2012,6 +2321,13 @@
     // Library breakdown details
     let libraryChartInstance = null;
     let librariesCache = [];
+
+    // Stats Tab state
+    let _statsLoaded = false;
+    let statsPlaysChartInstance = null;
+    let statsPlaybackMethodChartInstance = null;
+    let statsContentTypeChartInstance = null;
+    const STATS_DAYS = 30;
 
     // History state
     let historyCached = [];
@@ -2660,6 +2976,9 @@
         fetchLibraries(false);
       } else if (tabId === 'history') {
         fetchHistory();
+      } else if (tabId === 'stats') {
+        // Lazy-load stats once; subsequent visits use cached render
+        fetchStatsTab(false);
       } else if (tabId === 'settings') {
         // Populating settings fields with current in-memory configs
         document.getElementById('settingsPlexUrl').value = plexUrl;
@@ -2692,6 +3011,10 @@
       if (libraryChartInstance) {
         // Rebuild library chart
         renderLibraryChart();
+      }
+      // Rebuild stats charts if they exist
+      if (_statsLoaded) {
+        rebuildStatsCharts();
       }
     }
 
@@ -4160,7 +4483,359 @@
       URL.revokeObjectURL(url);
     }
 
-    // Keyboard shortcuts: 1-5 for tabs, R to refresh
+    // ── STATS TAB LOGIC ────────────────────────────────────────────────────────
+
+    // Fetch last-30-days history (all pages), aggregate, render
+    async function fetchStatsTab(force = false) {
+      if (connectionStatus !== 'connected') return;
+      if (!force && _statsLoaded) return; // Use cached render unless forced
+
+      const overlay  = document.getElementById('statsLoadingOverlay');
+      const errBanner = document.getElementById('statsErrorBanner');
+      overlay.style.display = 'flex';
+      errBanner.style.display = 'none';
+
+      // Cutoff timestamp: 30 days ago in epoch seconds
+      const cutoffSec = Math.floor(Date.now() / 1000) - STATS_DAYS * 86400;
+
+      try {
+        // Paginate: fetch up to 500 records at a time until we've gone past 30 days
+        let allHistory = [];
+        let start = 0;
+        const pageSize = 500;
+        let totalSize = Infinity;
+
+        while (start < totalSize) {
+          const res = await fetch(
+            `${plexUrl}/status/sessions/history/all?sort=viewedAt:desc&X-Plex-Container-Start=${start}&X-Plex-Container-Size=${pageSize}&X-Plex-Token=${plexToken}`,
+            { headers: getPlexHeaders() }
+          );
+          if (!res.ok) throw new Error('API_ERROR');
+          const data = await res.json();
+          const mc = data.MediaContainer;
+          totalSize = parseInt(mc.totalSize || mc.size || 0);
+          const records = mc.Metadata || [];
+          if (records.length === 0) break;
+
+          // Stop once we've gone past our 30-day cutoff
+          const oldest = records[records.length - 1];
+          allHistory = allHistory.concat(records);
+          if (oldest.viewedAt && oldest.viewedAt < cutoffSec) break;
+
+          start += pageSize;
+        }
+
+        // Filter to exactly 30 days
+        const history = allHistory.filter(r => r.viewedAt && r.viewedAt >= cutoffSec);
+
+        // ── Aggregate ─────────────────────────────────────────────────────────
+        const totalPlays = history.length;
+        let totalDurationSec = 0;
+        const userPlays   = {}; // user -> { plays, durationSec }
+        const titlePlays  = {}; // ratingKey -> { title, plays }
+        const contentType = { movie: 0, episode: 0, track: 0, other: 0 };
+        const playMethod  = { direct: 0, stream: 0, transcode: 0 };
+        const dayBuckets  = {}; // 'YYYY-MM-DD' -> count
+        const uniqueTitles = new Set();
+
+        // Pre-build 30 day labels in order
+        const dayLabels = [];
+        const dayCounts = [];
+        for (let i = STATS_DAYS - 1; i >= 0; i--) {
+          const d = new Date();
+          d.setDate(d.getDate() - i);
+          const key = d.toISOString().slice(0, 10);
+          dayLabels.push(d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
+          dayBuckets[key] = 0;
+        }
+
+        for (const r of history) {
+          // Duration
+          const dur = r.duration ? Math.floor(r.duration) : 0;
+          totalDurationSec += dur;
+
+          // Users
+          const user = r.user || 'Admin';
+          if (!userPlays[user]) userPlays[user] = { plays: 0, durationSec: 0 };
+          userPlays[user].plays++;
+          userPlays[user].durationSec += dur;
+
+          // Titles
+          const titleKey = r.ratingKey || r.title || 'unknown';
+          let displayTitle = r.title || 'Unknown';
+          if (r.type === 'episode') displayTitle = r.grandparentTitle || displayTitle;
+          if (!titlePlays[titleKey]) titlePlays[titleKey] = { title: displayTitle, plays: 0 };
+          titlePlays[titleKey].plays++;
+          uniqueTitles.add(titleKey);
+
+          // Content type
+          if (r.type === 'movie') contentType.movie++;
+          else if (r.type === 'episode') contentType.episode++;
+          else if (r.type === 'track') contentType.track++;
+          else contentType.other++;
+
+          // Playback method via TranscodeDecision field
+          const td = (r.transcodeDecision || '').toLowerCase();
+          if (td === 'transcode') playMethod.transcode++;
+          else if (td === 'copy' || td === 'directstream') playMethod.stream++;
+          else playMethod.direct++; // directplay or empty
+
+          // Day bucket
+          if (r.viewedAt) {
+            const dateKey = new Date(r.viewedAt * 1000).toISOString().slice(0, 10);
+            if (dayBuckets[dateKey] !== undefined) dayBuckets[dateKey]++;
+          }
+        }
+
+        // Build ordered day counts
+        for (const key of Object.keys(dayBuckets)) {
+          dayCounts.push(dayBuckets[key]);
+        }
+
+        // Top users sorted by plays
+        const topUsers = Object.entries(userPlays)
+          .sort((a, b) => b[1].plays - a[1].plays)
+          .slice(0, 7);
+
+        // Avg daily plays
+        const avgDaily = STATS_DAYS > 0 ? (totalPlays / STATS_DAYS).toFixed(1) : '0';
+
+        // ── Render KPIs ───────────────────────────────────────────────────────
+        document.getElementById('statsKpiPlays').textContent     = totalPlays.toLocaleString();
+        document.getElementById('statsKpiWatchTime').textContent = formatStatsDuration(totalDurationSec);
+        document.getElementById('statsKpiUsers').textContent     = Object.keys(userPlays).length;
+        document.getElementById('statsKpiTitles').textContent    = uniqueTitles.size.toLocaleString();
+        document.getElementById('statsKpiAvgDaily').textContent  = avgDaily;
+
+        // ── Render charts ─────────────────────────────────────────────────────
+        _statsAggregated = {
+          dayLabels, dayCounts, topUsers, totalPlays,
+          contentType, playMethod
+        };
+        renderStatsCharts();
+
+        // ── Render leaderboard ────────────────────────────────────────────────
+        const lb = document.getElementById('statsLeaderboard');
+        if (topUsers.length === 0) {
+          lb.innerHTML = `<div class="empty-state"><span>No play data found</span></div>`;
+        } else {
+          const maxPlays = topUsers[0][1].plays;
+          lb.innerHTML = topUsers.map(([user, data], i) => {
+            const rankClass = i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : '';
+            const pct = maxPlays > 0 ? Math.round((data.plays / maxPlays) * 100) : 0;
+            const dur = formatStatsDuration(data.durationSec);
+            return `
+              <div class="stats-leader-row">
+                <span class="stats-leader-rank ${rankClass}">${i + 1}</span>
+                <div class="user-avatar" style="background-color:${getAvatarColor(user)};font-size:11px;width:28px;height:28px;flex-shrink:0;">${user.charAt(0).toUpperCase()}</div>
+                <div class="stats-leader-info">
+                  <div class="stats-leader-name" title="${user}">${user}</div>
+                  <div class="stats-leader-meta">${dur} watched</div>
+                </div>
+                <div class="stats-leader-bar-wrap">
+                  <div class="stats-leader-bar" style="width:${pct}%"></div>
+                </div>
+                <span class="stats-leader-plays">${data.plays}</span>
+              </div>
+            `;
+          }).join('');
+        }
+
+        _statsLoaded = true;
+        overlay.style.display = 'none';
+
+      } catch (err) {
+        console.error('fetchStatsTab failed:', err);
+        overlay.style.display = 'none';
+        errBanner.style.display = 'block';
+      }
+    }
+
+    // Cached aggregated data used for chart rebuilds on theme toggle
+    let _statsAggregated = null;
+
+    function renderStatsCharts() {
+      if (!_statsAggregated) return;
+      const { dayLabels, dayCounts, contentType, playMethod, totalPlays } = _statsAggregated;
+
+      const isLight     = document.body.classList.contains('light-theme');
+      const gridColor   = isLight ? 'rgba(0,0,0,0.05)'   : 'rgba(255,255,255,0.05)';
+      const labelColor  = isLight ? '#666666' : '#888888';
+      const chartFont   = { family: "'Geist', 'Inter', sans-serif" };
+
+      // --- Plays Over Time (bar chart) ---
+      const playsCtx = document.getElementById('statsPlaysChart');
+      if (playsCtx) {
+        if (statsPlaysChartInstance) { statsPlaysChartInstance.destroy(); statsPlaysChartInstance = null; }
+        statsPlaysChartInstance = new Chart(playsCtx, {
+          type: 'bar',
+          data: {
+            labels: dayLabels,
+            datasets: [{
+              label: 'Plays',
+              data: dayCounts,
+              backgroundColor: 'rgba(229,160,13,0.75)',
+              borderRadius: 4,
+              borderSkipped: false
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: ctx => `${ctx.raw} play${ctx.raw !== 1 ? 's' : ''}`
+                }
+              }
+            },
+            scales: {
+              x: {
+                grid: { display: false },
+                ticks: {
+                  color: labelColor,
+                  font: { ...chartFont, size: 10 },
+                  maxRotation: 45,
+                  autoSkip: true,
+                  autoSkipPadding: 20
+                }
+              },
+              y: {
+                grid: { color: gridColor },
+                ticks: { color: labelColor, font: { ...chartFont, size: 10 } },
+                beginAtZero: true,
+                ticks: { precision: 0, color: labelColor, font: { ...chartFont, size: 10 } }
+              }
+            }
+          }
+        });
+      }
+
+      // --- Playback Method (doughnut) ---
+      const methodCtx = document.getElementById('statsPlaybackMethodChart');
+      if (methodCtx) {
+        if (statsPlaybackMethodChartInstance) { statsPlaybackMethodChartInstance.destroy(); statsPlaybackMethodChartInstance = null; }
+        const methodLabels = ['Direct Play', 'Direct Stream', 'Transcode'];
+        const methodData   = [playMethod.direct, playMethod.stream, playMethod.transcode];
+        const methodColors = ['#4caf7d', '#e5a00d', '#e05252'];
+        statsPlaybackMethodChartInstance = new Chart(methodCtx, {
+          type: 'doughnut',
+          data: {
+            labels: methodLabels,
+            datasets: [{ data: methodData, backgroundColor: methodColors, borderWidth: 0, hoverOffset: 6 }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '70%',
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: ctx => {
+                    const val = ctx.raw;
+                    const pct = totalPlays > 0 ? ((val / totalPlays) * 100).toFixed(1) : 0;
+                    return `${ctx.label}: ${val} (${pct}%)`;
+                  }
+                }
+              }
+            }
+          }
+        });
+        // Legend
+        const legendEl = document.getElementById('statsPlaybackLegend');
+        if (legendEl) {
+          legendEl.innerHTML = methodLabels.map((lbl, i) => {
+            const val = methodData[i];
+            const pct = totalPlays > 0 ? ((val / totalPlays) * 100).toFixed(1) : '0.0';
+            return `
+              <div class="stats-legend-item">
+                <span class="stats-legend-dot" style="background:${methodColors[i]}"></span>
+                <span class="stats-legend-label">${lbl}</span>
+                <span class="stats-legend-val">${val} <span style="color:var(--text-muted);font-weight:400">(${pct}%)</span></span>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      // --- Content Type (doughnut) ---
+      const typeCtx = document.getElementById('statsContentTypeChart');
+      if (typeCtx) {
+        if (statsContentTypeChartInstance) { statsContentTypeChartInstance.destroy(); statsContentTypeChartInstance = null; }
+        const rawTypeLabels = ['Movies', 'TV Episodes', 'Music', 'Other'];
+        const rawTypeData   = [contentType.movie, contentType.episode, contentType.track, contentType.other];
+        const rawTypeColors = ['#e5a00d', '#4caf7d', '#9c6fe4', '#888888'];
+        // Filter out zero entries for cleaner donut
+        const typeLabels = [], typeData = [], typeColors = [];
+        rawTypeLabels.forEach((l, i) => {
+          if (rawTypeData[i] > 0) {
+            typeLabels.push(l); typeData.push(rawTypeData[i]); typeColors.push(rawTypeColors[i]);
+          }
+        });
+        if (typeData.length === 0) { typeLabels.push('No data'); typeData.push(1); typeColors.push('var(--divider)'); }
+        statsContentTypeChartInstance = new Chart(typeCtx, {
+          type: 'doughnut',
+          data: {
+            labels: typeLabels,
+            datasets: [{ data: typeData, backgroundColor: typeColors, borderWidth: 0, hoverOffset: 6 }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '70%',
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: ctx => {
+                    const val = ctx.raw;
+                    const pct = totalPlays > 0 ? ((val / totalPlays) * 100).toFixed(1) : 0;
+                    return `${ctx.label}: ${val} (${pct}%)`;
+                  }
+                }
+              }
+            }
+          }
+        });
+        // Legend
+        const legendEl = document.getElementById('statsContentLegend');
+        if (legendEl) {
+          legendEl.innerHTML = typeLabels.map((lbl, i) => {
+            const val = typeData[i];
+            const pct = totalPlays > 0 ? ((val / totalPlays) * 100).toFixed(1) : '0.0';
+            return `
+              <div class="stats-legend-item">
+                <span class="stats-legend-dot" style="background:${typeColors[i]}"></span>
+                <span class="stats-legend-label">${lbl}</span>
+                <span class="stats-legend-val">${val} <span style="color:var(--text-muted);font-weight:400">(${pct}%)</span></span>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+    }
+
+    // Called on theme toggle — destroys and recreates charts with new palette
+    function rebuildStatsCharts() {
+      renderStatsCharts();
+    }
+
+    // Format total seconds into a human-friendly string for Stats KPIs
+    function formatStatsDuration(totalSec) {
+      if (!totalSec || totalSec <= 0) return '0m';
+      const days  = Math.floor(totalSec / 86400);
+      const hours = Math.floor((totalSec % 86400) / 3600);
+      const mins  = Math.floor((totalSec % 3600) / 60);
+      if (days > 0)  return `${days}d ${hours}h`;
+      if (hours > 0) return `${hours}h ${mins}m`;
+      return `${mins}m`;
+    }
+
+    // ── END STATS TAB ─────────────────────────────────────────────────────────
+
+    // Keyboard shortcuts: 1-6 for tabs, R to refresh
     function handleKeyboardShortcut(e) {
       // Don't fire if user is typing in an input/textarea
       const tag = document.activeElement ? document.activeElement.tagName : '';
@@ -4168,7 +4843,7 @@
       // Don't fire if a modifier key is held (except shift for legibility)
       if (e.ctrlKey || e.altKey || e.metaKey) return;
 
-      const tabMap = { '1': 'overview', '2': 'sessions', '3': 'libraries', '4': 'history', '5': 'settings' };
+      const tabMap = { '1': 'overview', '2': 'sessions', '3': 'libraries', '4': 'history', '5': 'stats', '6': 'settings' };
       if (tabMap[e.key] && connectionStatus === 'connected') {
         e.preventDefault();
         switchTab(tabMap[e.key]);
