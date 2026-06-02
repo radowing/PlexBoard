@@ -2411,23 +2411,6 @@
               </div>
             </div>
             <div class="chart-card stats-donut-card">
-              <h3>Playback Method</h3>
-              <div class="stats-donut-wrapper">
-                <canvas id="statsPlaybackMethodChart"></canvas>
-              </div>
-              <div class="stats-donut-legend" id="statsPlaybackLegend"></div>
-            </div>
-          </div>
-
-          <!-- Row 2: Top Users + Content Type Donut -->
-          <div class="stats-row stats-row-secondary">
-            <div class="chart-card">
-              <h3>Top Users <span class="stats-sub-label">by plays</span></h3>
-              <div class="stats-leaderboard" id="statsLeaderboard">
-                <div class="empty-state"><span>No data yet</span></div>
-              </div>
-            </div>
-            <div class="chart-card stats-donut-card">
               <h3>Content Type</h3>
               <div class="stats-donut-wrapper">
                 <canvas id="statsContentTypeChart"></canvas>
@@ -2435,6 +2418,8 @@
               <div class="stats-donut-legend" id="statsContentLegend"></div>
             </div>
           </div>
+
+
 
           <!-- Row 3: Daily Watch Time Trend (full-width) -->
           <div class="stats-row" style="grid-template-columns:1fr;">
@@ -5047,32 +5032,7 @@
         };
         renderStatsCharts();
 
-        // ── Render leaderboard ────────────────────────────────────────────────
-        const lb = document.getElementById('statsLeaderboard');
-        if (topUsers.length === 0) {
-          lb.innerHTML = `<div class="empty-state"><span>No play data found</span></div>`;
-        } else {
-          const maxPlays = topUsers[0][1].plays;
-          lb.innerHTML = topUsers.map(([user, data], i) => {
-            const rankClass = i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : '';
-            const pct = maxPlays > 0 ? Math.round((data.plays / maxPlays) * 100) : 0;
-            const dur = formatStatsDuration(data.durationSec);
-            return `
-              <div class="stats-leader-row">
-                <span class="stats-leader-rank ${rankClass}">${i + 1}</span>
-                <div class="user-avatar" style="background-color:${getAvatarColor(user)};font-size:11px;width:28px;height:28px;flex-shrink:0;">${user.charAt(0).toUpperCase()}</div>
-                <div class="stats-leader-info">
-                  <div class="stats-leader-name" title="${user}">${user}</div>
-                  <div class="stats-leader-meta">${dur} watched</div>
-                </div>
-                <div class="stats-leader-bar-wrap">
-                  <div class="stats-leader-bar" style="width:${pct}%"></div>
-                </div>
-                <span class="stats-leader-plays">${data.plays}</span>
-              </div>
-            `;
-          }).join('');
-        }
+
 
         // ── Render most-played titles list ────────────────────────────────────
         const tl = document.getElementById('statsTitlesList');
@@ -5171,53 +5131,6 @@
         });
       }
 
-      // --- Playback Method (doughnut) ---
-      const methodCtx = document.getElementById('statsPlaybackMethodChart');
-      if (methodCtx) {
-        if (statsPlaybackMethodChartInstance) { statsPlaybackMethodChartInstance.destroy(); statsPlaybackMethodChartInstance = null; }
-        const methodLabels = ['Direct Play', 'Direct Stream', 'Transcode'];
-        const methodData   = [playMethod.direct, playMethod.stream, playMethod.transcode];
-        const methodColors = ['#4caf7d', '#e5a00d', '#e05252'];
-        statsPlaybackMethodChartInstance = new Chart(methodCtx, {
-          type: 'doughnut',
-          data: {
-            labels: methodLabels,
-            datasets: [{ data: methodData, backgroundColor: methodColors, borderWidth: 0, hoverOffset: 6 }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            cutout: '70%',
-            plugins: {
-              legend: { display: false },
-              tooltip: {
-                callbacks: {
-                  label: ctx => {
-                    const val = ctx.raw;
-                    const pct = totalPlays > 0 ? ((val / totalPlays) * 100).toFixed(1) : 0;
-                    return `${ctx.label}: ${val} (${pct}%)`;
-                  }
-                }
-              }
-            }
-          }
-        });
-        // Legend
-        const legendEl = document.getElementById('statsPlaybackLegend');
-        if (legendEl) {
-          legendEl.innerHTML = methodLabels.map((lbl, i) => {
-            const val = methodData[i];
-            const pct = totalPlays > 0 ? ((val / totalPlays) * 100).toFixed(1) : '0.0';
-            return `
-              <div class="stats-legend-item">
-                <span class="stats-legend-dot" style="background:${methodColors[i]}"></span>
-                <span class="stats-legend-label">${lbl}</span>
-                <span class="stats-legend-val">${val} <span style="color:var(--text-muted);font-weight:400">(${pct}%)</span></span>
-              </div>
-            `;
-          }).join('');
-        }
-      }
 
       // --- Content Type (doughnut) ---
       const typeCtx = document.getElementById('statsContentTypeChart');
