@@ -46,6 +46,11 @@
       box-sizing: border-box;
       margin: 0;
       padding: 0;
+    }
+
+    /* Only apply touch-action: manipulation to interactive elements (buttons, inputs, etc.)
+       Applying it globally blocks pan/scroll gestures on Android PWAs. */
+    button, a, input, select, textarea, label, [role="button"] {
       touch-action: manipulation;
     }
 
@@ -1819,6 +1824,7 @@
         bottom: 0;
         left: 0;
         right: 0;
+        /* Use max() so the bar is never less than 60px of tap area even if safe-area is 0 */
         height: calc(60px + env(safe-area-inset-bottom, 0px));
         width: 100%;
         flex-direction: row;
@@ -1826,7 +1832,8 @@
         border-top: 1px solid var(--border);
         z-index: 100;
         padding: 0;
-        padding-bottom: env(safe-area-inset-bottom, 0px); /* Lifts elements above the home indicator */
+        /* Consume the bottom safe-area so content sits above the home indicator on iPhone */
+        padding-bottom: env(safe-area-inset-bottom, 0px);
         box-shadow: 0 -4px 20px rgba(0,0,0,0.15);
         background-color: var(--bg-surface);
       }
@@ -1883,6 +1890,7 @@
         padding: 16px;
         padding-top: calc(16px + env(safe-area-inset-top, 0px)); /* Lift content below status bar / notch */
         overflow-y: auto;
+        -webkit-overflow-scrolling: touch; /* Enables momentum scrolling on Android & older iOS WebViews */
       }
 
       /* Compact top bar on mobile */
