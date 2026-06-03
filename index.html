@@ -1898,8 +1898,8 @@
         margin-bottom: 0;
         padding: 16px;
         padding-top: calc(16px + env(safe-area-inset-top, 0px)); /* Lift content below status bar / notch */
-        /* Bottom padding creates clearance for the fixed bottom nav instead of margin-bottom */
-        padding-bottom: calc(60px + env(safe-area-inset-bottom, 0px) + 16px);
+        /* NOTE: do NOT set padding-bottom here for nav clearance — padding-bottom on overflow
+           scroll containers is ignored by mobile WebKit/Blink. Clearance is on .tab-view below. */
         overflow-y: auto;
         -webkit-overflow-scrolling: touch;
       }
@@ -1947,7 +1947,10 @@
       }
 
       .tab-view {
-        padding-bottom: 4px; /* Total 20px bottom spacing (4px + 16px main-content padding) to match the 20px grid gap */
+        /* Bottom clearance so last content is not hidden behind the fixed bottom navbar.
+           Must live on the INNER content element, not the scroll container —
+           padding-bottom on overflow:auto divs is unreliable on Android & iOS. */
+        padding-bottom: calc(60px + env(safe-area-inset-bottom, 0px));
       }
     }
 
