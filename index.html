@@ -110,7 +110,13 @@
       --shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
     }
 
-    html, body {
+    html {
+      height: 100%;
+      height: 100dvh;
+      /* Do NOT set overflow:hidden on html — it blocks touch-scroll on child elements in Android WebView */
+    }
+
+    body {
       height: 100%;
       height: 100dvh;
       overflow: hidden;
@@ -151,9 +157,10 @@
     /* App Container Layout */
     .app-container {
       display: flex;
-      min-height: 100vh;
-      min-height: 100dvh;
+      height: 100vh;
+      height: 100dvh;
       width: 100vw;
+      overflow: hidden;
     }
 
     /* Sidebar */
@@ -1884,13 +1891,17 @@
       }
 
       .main-content {
-        height: calc(100vh - 60px); /* Fallback */
-        height: calc(100dvh - 60px - env(safe-area-inset-bottom, 0px));
-        margin-bottom: calc(60px + env(safe-area-inset-bottom, 0px)); /* Prevent bottom nav bar from overlaying/covering scrollable content */
+        /* Let the element fill available vertical space naturally within the flex column */
+        flex: 1;
+        height: auto;
+        min-height: 0; /* Required for flex children to shrink and scroll correctly */
+        margin-bottom: 0;
         padding: 16px;
         padding-top: calc(16px + env(safe-area-inset-top, 0px)); /* Lift content below status bar / notch */
+        /* Bottom padding creates clearance for the fixed bottom nav instead of margin-bottom */
+        padding-bottom: calc(60px + env(safe-area-inset-bottom, 0px) + 16px);
         overflow-y: auto;
-        -webkit-overflow-scrolling: touch; /* Enables momentum scrolling on Android & older iOS WebViews */
+        -webkit-overflow-scrolling: touch;
       }
 
       /* Compact top bar on mobile */
