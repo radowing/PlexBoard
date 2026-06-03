@@ -780,6 +780,10 @@
       flex-direction: column;
       gap: 16px;
       box-shadow: var(--shadow);
+      /* Prevent chart canvas from causing horizontal overflow */
+      overflow: hidden;
+      max-width: 100%;
+      min-width: 0;
     }
 
     .chart-card h3 {
@@ -790,7 +794,15 @@
     .chart-wrapper {
       position: relative;
       width: 100%;
+      max-width: 100%;
       height: 250px;
+      /* Clip canvas if Chart.js computes a wider size than the container */
+      overflow: hidden;
+    }
+
+    /* Prevent Chart.js canvas from escaping its wrapper on mobile */
+    .chart-wrapper canvas {
+      max-width: 100% !important;
     }
 
     .mini-sessions-card {
@@ -1901,6 +1913,7 @@
         /* NOTE: do NOT set padding-bottom here for nav clearance — padding-bottom on overflow
            scroll containers is ignored by mobile WebKit/Blink. Clearance is on .tab-view below. */
         overflow-y: auto;
+        overflow-x: hidden; /* Prevent chart canvases or wide elements from creating horizontal scroll */
         -webkit-overflow-scrolling: touch;
       }
 
