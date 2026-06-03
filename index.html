@@ -1946,10 +1946,11 @@
       }
 
       /* Hide thumbnail and device columns on mobile view */
+      /* After removing User col: 1=Thumb, 2=Title, 3=Date, 4=Duration, 5=Device */
       .history-table th:nth-child(1),
       .history-table td:nth-child(1),
-      .history-table th:nth-child(6),
-      .history-table td:nth-child(6) {
+      .history-table th:nth-child(5),
+      .history-table td:nth-child(5) {
         display: none;
       }
 
@@ -1977,8 +1978,9 @@
       }
 
       /* Hide duration column too on extra small displays to prevent text wrapping */
-      .history-table th:nth-child(5),
-      .history-table td:nth-child(5) {
+      /* Duration is now col 4 after User column removal */
+      .history-table th:nth-child(4),
+      .history-table td:nth-child(4) {
         display: none;
       }
 
@@ -2384,7 +2386,6 @@
                 <tr>
                   <th style="width: 70px;">Thumbnail</th>
                   <th>Title</th>
-                  <th>User</th>
                   <th>Date Watched</th>
                   <th>Duration Watched</th>
                   <th>Device / Player</th>
@@ -4740,7 +4741,7 @@
       if (filteredHistory.length === 0) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 40px;">
+            <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 40px;">
               No watch history records match the criteria.
             </td>
           </tr>
@@ -4795,14 +4796,6 @@
               <div class="history-title-cell">
                 <span class="history-title-main" title="${mainTitle}">${mainTitle}</span>
                 <span class="history-title-sub" title="${subTitle}">${subTitle}</span>
-              </div>
-            </td>
-            <td>
-              <div style="display: flex; align-items: center; gap: 8px;">
-                <div class="user-avatar" style="background-color: ${getAvatarColor(user)}; font-size: 10px; width: 20px; height: 20px;">
-                  ${user.charAt(0)}
-                </div>
-                <span>${user}</span>
               </div>
             </td>
             <td class="stats-num">${dateStr}</td>
