@@ -1,4 +1,4 @@
-const CACHE_NAME = 'plexboard-cache-v4'; // bump version to force cache refresh after updates
+const CACHE_NAME = 'plexboard-cache-v5'; // bump version to force cache refresh after updates
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
