@@ -1835,23 +1835,31 @@
     @media (max-width: 768px) {
       .app-container {
         flex-direction: column;
+        /* Do NOT set overflow:hidden here on mobile — we need the flex children to
+           establish their own scroll context correctly */
+        overflow: hidden;
       }
 
       .sidebar {
-        position: fixed;
+        /* Keep sidebar in normal flex flow as a sticky-footer so .main-content
+           correctly fills only the remaining space above the bar.
+           position:fixed takes the bar out of flow, making main-content fill the
+           full viewport and hiding content behind the floating bar. */
+        position: relative;
         top: auto;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        /* Use max() so the bar is never less than 60px of tap area even if safe-area is 0 */
+        bottom: auto;
+        left: auto;
+        right: auto;
+        /* Total bar height = 60px tap area + safe-area for home indicator */
         height: calc(60px + env(safe-area-inset-bottom, 0px));
+        flex-shrink: 0; /* Never let the bar compress */
         width: 100%;
         flex-direction: row;
         border-right: none;
         border-top: 1px solid var(--border);
         z-index: 100;
         padding: 0;
-        /* Consume the bottom safe-area so content sits above the home indicator on iPhone */
+        /* Push nav icons up so they sit above the home indicator on iPhone */
         padding-bottom: env(safe-area-inset-bottom, 0px);
         box-shadow: 0 -4px 20px rgba(0,0,0,0.15);
         background-color: var(--bg-surface);
@@ -1903,15 +1911,17 @@
       }
 
       .main-content {
-        /* Let the element fill available vertical space naturally within the flex column */
+        /* Fill all remaining height above the bottom nav bar.
+           Because the sidebar is now a flex child (not fixed), the flex container
+           correctly partitions the space: main-content gets the top portion and
+           the sidebar gets the fixed-height bottom strip. */
         flex: 1;
-        height: auto;
-        min-height: 0; /* Required for flex children to shrink and scroll correctly */
+        height: 0; /* Together with flex:1 this forces the element to exactly fill
+                      the remaining space without overflowing its flex parent */
+        min-height: 0;
         margin-bottom: 0;
         padding: 16px;
         padding-top: calc(16px + env(safe-area-inset-top, 0px)); /* Lift content below status bar / notch */
-        /* NOTE: do NOT set padding-bottom here for nav clearance — padding-bottom on overflow
-           scroll containers is ignored by mobile WebKit/Blink. Clearance is on .tab-view below. */
         overflow-y: auto;
         overflow-x: hidden; /* Prevent chart canvases or wide elements from creating horizontal scroll */
         -webkit-overflow-scrolling: touch;
@@ -1961,10 +1971,9 @@
       }
 
       .tab-view {
-        /* Bottom clearance so last content is not hidden behind the fixed bottom navbar.
-           Must live on the INNER content element, not the scroll container —
-           padding-bottom on overflow:auto divs is unreliable on Android & iOS. */
-        padding-bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+        /* Small breathing room at the bottom of each tab.
+           No longer needs to clear a fixed navbar — the flex layout handles that. */
+        padding-bottom: 24px;
       }
     }
 
