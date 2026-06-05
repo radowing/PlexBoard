@@ -1844,8 +1844,11 @@
         /* Keep sidebar in normal flex flow as a sticky-footer so .main-content
            correctly fills only the remaining space above the bar.
            position:fixed takes the bar out of flow, making main-content fill the
-           full viewport and hiding content behind the floating bar. */
+           full viewport and hiding content behind the floating bar.
+           order:2 renders the sidebar AFTER main-content (order:1) even though
+           it comes first in the DOM, pinning it visually to the bottom. */
         position: relative;
+        order: 2;
         top: auto;
         bottom: auto;
         left: auto;
@@ -1912,9 +1915,9 @@
 
       .main-content {
         /* Fill all remaining height above the bottom nav bar.
-           Because the sidebar is now a flex child (not fixed), the flex container
-           correctly partitions the space: main-content gets the top portion and
-           the sidebar gets the fixed-height bottom strip. */
+           order:1 renders main-content BEFORE the sidebar (order:2) even though
+           the sidebar element comes first in the DOM. */
+        order: 1;
         flex: 1;
         height: 0; /* Together with flex:1 this forces the element to exactly fill
                       the remaining space without overflowing its flex parent */
