@@ -1833,39 +1833,36 @@
 
     /* Responsive adjustments */
     @media (max-width: 768px) {
+      /* Switch to a vertical layout. padding-bottom reserves space for the
+         fixed bottom navbar so main-content never scrolls under it. */
       .app-container {
         flex-direction: column;
-        /* Do NOT set overflow:hidden here on mobile — we need the flex children to
-           establish their own scroll context correctly */
         overflow: hidden;
+        /* Reserve exactly the navbar height at the bottom so the scrollable
+           main-content area ends above the bar, not behind it. */
+        padding-bottom: calc(60px + env(safe-area-inset-bottom, 0px));
       }
 
       .sidebar {
-        /* Keep sidebar in normal flex flow as a sticky-footer so .main-content
-           correctly fills only the remaining space above the bar.
-           position:fixed takes the bar out of flow, making main-content fill the
-           full viewport and hiding content behind the floating bar.
-           order:2 renders the sidebar AFTER main-content (order:1) even though
-           it comes first in the DOM, pinning it visually to the bottom. */
-        position: relative;
-        order: 2;
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
         top: auto;
-        bottom: auto;
-        left: auto;
-        right: auto;
-        /* Total bar height = 60px tap area + safe-area for home indicator */
+        /* Reset desktop sticky/height values */
         height: calc(60px + env(safe-area-inset-bottom, 0px));
-        flex-shrink: 0; /* Never let the bar compress */
         width: 100%;
         flex-direction: row;
         border-right: none;
         border-top: 1px solid var(--border);
         z-index: 100;
         padding: 0;
-        /* Push nav icons up so they sit above the home indicator on iPhone */
+        /* Push nav icons up above the iPhone home indicator */
         padding-bottom: env(safe-area-inset-bottom, 0px);
         box-shadow: 0 -4px 20px rgba(0,0,0,0.15);
         background-color: var(--bg-surface);
+        /* Reset desktop values */
+        order: unset;
       }
 
       .sidebar-brand {
@@ -1891,11 +1888,11 @@
         gap: 3px;
         border-left: none;
         border-bottom: none;
-        border-top: 3px solid transparent; /* default transparent top border to prevent shift */
+        border-top: 3px solid transparent;
         border-radius: 0;
         flex: 1;
         text-align: center;
-        width: auto; /* override desktop width: 100% to allow flex sizing on mobile */
+        width: auto;
       }
 
       .sidebar-nav-item:hover {
@@ -1914,19 +1911,17 @@
       }
 
       .main-content {
-        /* Fill all remaining height above the bottom nav bar.
-           order:1 renders main-content BEFORE the sidebar (order:2) even though
-           the sidebar element comes first in the DOM. */
-        order: 1;
+        /* Reset desktop height; flex:1 fills the app-container which is
+           already shortened by padding-bottom equal to the navbar height. */
+        order: unset;
         flex: 1;
-        height: 0; /* Together with flex:1 this forces the element to exactly fill
-                      the remaining space without overflowing its flex parent */
+        height: auto;
         min-height: 0;
         margin-bottom: 0;
         padding: 16px;
-        padding-top: calc(16px + env(safe-area-inset-top, 0px)); /* Lift content below status bar / notch */
+        padding-top: calc(16px + env(safe-area-inset-top, 0px));
         overflow-y: auto;
-        overflow-x: hidden; /* Prevent chart canvases or wide elements from creating horizontal scroll */
+        overflow-x: hidden;
         -webkit-overflow-scrolling: touch;
       }
 
@@ -1941,7 +1936,7 @@
       }
 
       .server-version {
-        display: none; /* hide next to server name since it is in settings and occupies space */
+        display: none;
       }
 
       /* Balanced KPI layout for Overview with 3 cards */
@@ -1951,7 +1946,7 @@
       }
 
       .overview-grid .kpi-card:nth-child(4) {
-        display: none; /* hide server version KPI card */
+        display: none;
       }
 
       .kpi-card {
@@ -1959,7 +1954,6 @@
       }
 
       /* Hide thumbnail and device columns on mobile view */
-      /* After removing User col: 1=Thumb, 2=Title, 3=Date, 4=Duration, 5=Device */
       .history-table th:nth-child(1),
       .history-table td:nth-child(1),
       .history-table th:nth-child(5),
@@ -1974,8 +1968,7 @@
       }
 
       .tab-view {
-        /* Small breathing room at the bottom of each tab.
-           No longer needs to clear a fixed navbar — the flex layout handles that. */
+        /* Breathing room at the bottom of each tab's content */
         padding-bottom: 24px;
       }
     }
