@@ -1956,8 +1956,8 @@
       /* Hide thumbnail and device columns on mobile view */
       .history-table th:nth-child(1),
       .history-table td:nth-child(1),
-      .history-table th:nth-child(5),
-      .history-table td:nth-child(5) {
+      .history-table th:nth-child(6),
+      .history-table td:nth-child(6) {
         display: none;
       }
 
@@ -2391,6 +2391,7 @@
                 <tr>
                   <th style="width: 70px;">Thumbnail</th>
                   <th>Title</th>
+                  <th>User</th>
                   <th>Date Watched</th>
                   <th>Duration Watched</th>
                   <th>Device / Player</th>
@@ -2608,6 +2609,7 @@
     // Stats Tab state
     let _statsLoaded = false;
     let _statsAdminUsername = null; // Resolved on first stats fetch
+    let _accountsMap = {};          // accountID (number) -> display name
     let statsPlaysChartInstance = null;
     let statsPlaybackMethodChartInstance = null;
     let statsContentTypeChartInstance = null;
@@ -3475,6 +3477,87 @@
       };
     }
 
+    /**
+     * Normalize raw Plex platform strings into human-readable labels.
+     * Some clients (e.g. Plezy) are built with Flutter and report
+     * platform = "Flutter" instead of the actual OS. We detect these
+     * by matching the product/app name and derive a better label.
+     *
+     * @param {string} platform  - raw platform string from Plex API (d.platform / r.platform)
+     * @param {string} [product] - product/app name from Plex API (d.product / Player.product)
+     * @param {string} [name]    - device name from Plex API (d.name)
+     * @returns {string} Normalized, display-ready platform label
+     */
+    function normalizePlatform(platform, product, name) {
+      const p  = (platform || '').trim();
+      const pr = (product  || '').trim();
+      const nm = (name     || '').trim();
+
+      // ── Framework-based clients ──────────────────────────────────────────────
+      // These report the framework name as platform instead of the real OS.
+      // We detect them by product/app name and map to a friendlier label.
+      const frameworkPlatforms = ['flutter', 'react native', 'electron', 'capacitor', 'cordova', 'xamarin'];
+      const isFramework = frameworkPlatforms.includes(p.toLowerCase());
+
+      if (isFramework) {
+        // Known Flutter / cross-platform Plex clients
+        const knownClients = {
+          'plezy'     : 'Plezy',
+          'plexamp'   : 'Plexamp',
+          'infuse'    : 'Infuse',
+          'vidhub'    : 'VidHub',
+          'plex arc'  : 'Plex Arc',
+        };
+
+        const prLower = pr.toLowerCase();
+        const nmLower = nm.toLowerCase();
+
+        for (const [key, label] of Object.entries(knownClients)) {
+          if (prLower.includes(key) || nmLower.includes(key)) {
+            return label;
+          }
+        }
+
+        // Fallback: use product name if we have one, otherwise keep framework name
+        return pr || p || 'Unknown';
+      }
+
+      // ── Standard OS / platform normalization ─────────────────────────────────
+      const canonicalMap = {
+        'android'       : 'Android',
+        'ios'           : 'iOS',
+        'tvos'          : 'tvOS',
+        'macos'         : 'macOS',
+        'osx'           : 'macOS',
+        'mac os x'      : 'macOS',
+        'windows'       : 'Windows',
+        'linux'         : 'Linux',
+        'chrome'        : 'Chrome',
+        'chromecast'    : 'Chromecast',
+        'roku'          : 'Roku',
+        'firetv'        : 'Fire TV',
+        'amazon'        : 'Fire TV',
+        'androidtv'     : 'Android TV',
+        'android tv'    : 'Android TV',
+        'appletv'       : 'Apple TV',
+        'apple tv'      : 'Apple TV',
+        'samsung'       : 'Samsung TV',
+        'lg'            : 'LG TV',
+        'playstation'   : 'PlayStation',
+        'xbox'          : 'Xbox',
+        'webos'         : 'LG TV',
+        'tizen'         : 'Samsung TV',
+        'unknown platform': 'Unknown',
+        'unknown'       : 'Unknown',
+      };
+
+      const pLower = p.toLowerCase();
+      if (canonicalMap[pLower]) return canonicalMap[pLower];
+
+      // If nothing matched, capitalise the first letter of the raw value
+      return p ? (p.charAt(0).toUpperCase() + p.slice(1)) : 'Unknown';
+    }
+
     async function fetchDevices() {
       if (connectionStatus !== 'connected') return;
       try {
@@ -3489,7 +3572,7 @@
             if (d.id !== undefined) {
               _devicesMap[d.id] = {
                 name: d.name || 'Unknown Device',
-                platform: d.platform || 'Unknown Platform'
+                platform: normalizePlatform(d.platform, d.product, d.name)
               };
             }
           });
@@ -4649,11 +4732,78 @@
     }
 
     // SECTION 4 DATA: Watch History loading
+
+    async function fetchAccountsMap() {
+      // Step 1: build map from /accounts — gives Plex usernames for all accounts.
+      // id=0 has name="" (pre-Home unattributed records) so we skip it in the loop.
+      try {
+        const res = await fetch(`${plexUrl}/accounts?X-Plex-Token=${plexToken}`, {
+          headers: getPlexHeaders()
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const accounts = data.MediaContainer?.Account || [];
+          accounts.forEach(a => {
+            if (a.id !== undefined && a.name) {
+              _accountsMap[String(a.id)] = a.name;
+            }
+          });
+        }
+      } catch (_) {}
+
+      // Step 2: try to get the owner's friendly display name from /myplex/account.
+      // The response nests data inside a MyPlex element, not directly on MediaContainer.
+      // MyPlex.title = "Radow" (display name), MyPlex.username = "radowing" (login name).
+      try {
+        const accRes = await fetch(`${plexUrl}/myplex/account?X-Plex-Token=${plexToken}`, {
+          headers: getPlexHeaders()
+        });
+        if (accRes.ok) {
+          const accData = await accRes.json();
+          const myPlex = accData?.MediaContainer?.MyPlex;
+          const friendlyName = myPlex?.title || myPlex?.friendlyName || myPlex?.username;
+          if (friendlyName) {
+            // Override username with display name for the owner
+            _accountsMap['1'] = friendlyName;
+          }
+        }
+      } catch (_) {}
+
+      // Step 3: map accountID=0 → owner so old pre-Home records don't create
+      // a phantom "User 0" / separate bucket in stats
+      const ownerName = _accountsMap['1'];
+      if (ownerName) {
+        _accountsMap['0'] = ownerName;
+        _statsAdminUsername = ownerName;
+      } else {
+        _statsAdminUsername = serverName || 'Owner';
+        _accountsMap['1'] = _statsAdminUsername;
+        _accountsMap['0'] = _statsAdminUsername;
+      }
+    }
+
+
+    // Resolve a history record to a display name.
+    // accountID is always present in the Plex history API (no row.user fallback needed).
+    function resolveAccountName(row) {
+      if (row.accountID !== undefined) {
+        return _accountsMap[String(row.accountID)] || `Account ${row.accountID}`;
+      }
+      return _statsAdminUsername || 'Unknown';
+    }
+
+
+
     async function fetchHistory() {
       if (connectionStatus !== 'connected') return;
 
       // Refresh registered devices list
       await fetchDevices();
+
+      // Build accountID -> name map from plex.tv (once per session)
+      if (Object.keys(_accountsMap).length === 0) {
+        await fetchAccountsMap();
+      }
 
       const tbody = document.getElementById('historyTableBody');
       
@@ -4683,9 +4833,10 @@
         const ratingKeys = historyCached.map(h => h.ratingKey);
         await fetchMissingDurations(ratingKeys);
 
-        // Scan for all unique users to populate dropdown (only once or update if users increase)
+        // Scan for all unique users to populate dropdown
         historyCached.forEach(h => {
-          if (h.user) historyUsersSet.add(h.user);
+          const name = resolveAccountName(h);
+          historyUsersSet.add(name);
         });
         updateHistoryUserFilterOptions();
 
@@ -4737,7 +4888,7 @@
       
       // Perform local user filtering
       if (currentHistoryUserFilter) {
-        filteredHistory = historyCached.filter(h => h.user === currentHistoryUserFilter);
+        filteredHistory = historyCached.filter(h => resolveAccountName(h) === currentHistoryUserFilter);
       } else {
         filteredHistory = historyCached;
       }
@@ -4784,7 +4935,7 @@
         const durSec = getItemDuration(row);
         const hasRealDur = (row.duration && row.duration > 0) || (row.ratingKey && typeof _durationCache[row.ratingKey] === 'number');
         const durationStr = hasRealDur ? formatDuration(durSec, 'sec') : `~${formatDuration(durSec, 'sec')}`;
-        const user = row.user || 'Admin';
+        const user = resolveAccountName(row);
         const deviceObj = _devicesMap[row.deviceID];
         const device = deviceObj ? (deviceObj.name || 'Unknown Player') : (row.device || 'Unknown Player');
 
@@ -4803,6 +4954,7 @@
                 <span class="history-title-sub" title="${subTitle}">${subTitle}</span>
               </div>
             </td>
+            <td>${user}</td>
             <td class="stats-num">${dateStr}</td>
             <td class="stats-num">${durationStr}</td>
             <td title="${device}">${device}</td>
@@ -4852,7 +5004,7 @@
         const dateStr = row.viewedAt ? new Date(row.viewedAt * 1000).toLocaleString() : '';
         const durSec = getItemDuration(row);
         const durationMin = (durSec / 60).toFixed(1);
-        const user = row.user || 'Admin';
+        const user = resolveAccountName(row);
         const deviceObj = _devicesMap[row.deviceID];
         const device = deviceObj ? (deviceObj.name || '') : (row.device || '');
 
@@ -4887,30 +5039,11 @@
       overlay.style.display = 'flex';
       errBanner.style.display = 'none';
 
-      // ── Resolve admin username once ─────────────────────────────────────────
-      // Plex history returns r.user = '' for the server owner. Fetch the actual
-      // Plex account username so the leaderboard labels them correctly.
-      if (!_statsAdminUsername) {
-        try {
-          const accRes = await fetch(`${plexUrl}/myplex/account?X-Plex-Token=${plexToken}`, {
-            headers: getPlexHeaders()
-          });
-          if (accRes.ok) {
-            const accData = await accRes.json();
-            const mc = accData.MediaContainer;
-            // Field name varies by Plex version
-            _statsAdminUsername =
-              mc?.username ||
-              mc?.title ||
-              mc?.email?.split('@')[0] ||
-              serverName ||
-              'Owner';
-          }
-        } catch (_) {
-          _statsAdminUsername = serverName || 'Owner';
-        }
+      // ── Resolve account names (owner + all home users) ─────────────────────
+      // Reuses the shared _accountsMap cache populated by fetchAccountsMap().
+      if (Object.keys(_accountsMap).length === 0) {
+        await fetchAccountsMap();
       }
-      const adminLabel = _statsAdminUsername;
 
       // Cutoff timestamp: 30 days ago in epoch seconds
       const cutoffSec = Math.floor(Date.now() / 1000) - STATS_DAYS * 86400;
@@ -4977,8 +5110,8 @@
           const durSec = getItemDuration(r);
           totalDurationSec += durSec;
 
-          // Users — server owner plays have r.user = '', use resolved admin label
-          const user = (r.user && r.user.trim()) ? r.user.trim() : adminLabel;
+          // Users — resolve via accountID map for all home profiles
+          const user = resolveAccountName(r);
           if (!userPlays[user]) userPlays[user] = { plays: 0, durationSec: 0 };
           userPlays[user].plays++;
           userPlays[user].durationSec += durSec;
@@ -5008,7 +5141,9 @@
 
           // Platform / device
           const deviceObj = _devicesMap[r.deviceID];
-          const plat = deviceObj ? (deviceObj.platform || 'Unknown') : (r.platform || r.device || 'Unknown');
+          const plat = deviceObj
+            ? (deviceObj.platform || 'Unknown')
+            : normalizePlatform(r.platform, r.player, r.device);
           platformCounts[plat] = (platformCounts[plat] || 0) + 1;
 
           // Day bucket + duration
@@ -5023,6 +5158,8 @@
             hourBuckets[hr]++;
           }
         }
+
+        console.log('[PlexBoard] Stats userPlays keys:', Object.keys(userPlays));
 
         // Build ordered day counts + total watch time per day (in hours)
         const avgDurationPerDay = [];
