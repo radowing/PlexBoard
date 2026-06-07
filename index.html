@@ -3934,6 +3934,11 @@
     async function fetchLatestStats() {
       if (connectionStatus !== 'connected') return;
 
+      // Ensure accounts map is loaded for user name resolution
+      if (Object.keys(_accountsMap).length === 0) {
+        await fetchAccountsMap();
+      }
+
       try {
         const res = await fetch(`${plexUrl}/status/sessions?X-Plex-Token=${plexToken}`, {
           headers: getPlexHeaders()
@@ -4079,7 +4084,7 @@
       if (!sessionSearchTerm) return sessions;
       const term = sessionSearchTerm.toLowerCase();
       return sessions.filter(s => {
-        const user = (s.User ? s.User.title : 'Local').toLowerCase();
+        const user = resolveSessionUsername(s).toLowerCase();
         const device = (s.Player ? s.Player.title : '').toLowerCase();
         const title = (s.grandparentTitle || s.title || '').toLowerCase();
         return user.includes(term) || device.includes(term) || title.includes(term);
@@ -4170,7 +4175,7 @@
         // Take top 3
         const top3 = sessions.slice(0, 3);
         miniList.innerHTML = top3.map(session => {
-          const user = session.User ? session.User.title : 'Local';
+          const user = resolveSessionUsername(session);
           const userThumb = session.User ? session.User.thumb : '';
           const device = session.Player ? session.Player.title : 'Unknown Device';
           let titleStr = '';
@@ -4209,7 +4214,7 @@
       }
 
       grid.innerHTML = sessions.map(stream => {
-        const username = stream.User ? stream.User.title : 'Local';
+        const username = resolveSessionUsername(stream);
         const userThumb = stream.User ? stream.User.thumb : '';
         const playerDevice = stream.Player ? stream.Player.title : 'Unknown Player';
         const mediaType = (stream.type || 'video').toUpperCase();
@@ -4751,19 +4756,17 @@
         }
       } catch (_) {}
 
-      // Step 2: try to get the owner's friendly display name from /myplex/account.
-      // The response nests data inside a MyPlex element, not directly on MediaContainer.
-      // MyPlex.title = "Radow" (display name), MyPlex.username = "radowing" (login name).
+      // Step 2: get the owner's friendly display name from plex.tv API.
+      // Under Plex Home, /accounts returns the admin's username (e.g. "radowing").
+      // Fetching the user endpoint from plex.tv gives the friendly name (e.g. "Radow").
       try {
-        const accRes = await fetch(`${plexUrl}/myplex/account?X-Plex-Token=${plexToken}`, {
+        const userRes = await fetch(`https://plex.tv/api/v2/user?X-Plex-Token=${plexToken}`, {
           headers: getPlexHeaders()
         });
-        if (accRes.ok) {
-          const accData = await accRes.json();
-          const myPlex = accData?.MediaContainer?.MyPlex;
-          const friendlyName = myPlex?.title || myPlex?.friendlyName || myPlex?.username;
+        if (userRes.ok) {
+          const userData = await userRes.json();
+          const friendlyName = userData?.friendly_name || userData?.title || userData?.username;
           if (friendlyName) {
-            // Override username with display name for the owner
             _accountsMap['1'] = friendlyName;
           }
         }
@@ -4783,13 +4786,19 @@
     }
 
 
-    // Resolve a history record to a display name.
-    // accountID is always present in the Plex history API (no row.user fallback needed).
     function resolveAccountName(row) {
       if (row.accountID !== undefined) {
         return _accountsMap[String(row.accountID)] || `Account ${row.accountID}`;
       }
       return _statsAdminUsername || 'Unknown';
+    }
+
+    // Resolve an active session to a display name.
+    function resolveSessionUsername(session) {
+      if (session.User && session.User.id !== undefined) {
+        return _accountsMap[String(session.User.id)] || session.User.title;
+      }
+      return session.User ? session.User.title : 'Local';
     }
 
 
@@ -5158,9 +5167,6 @@
             hourBuckets[hr]++;
           }
         }
-
-        console.log('[PlexBoard] Stats userPlays keys:', Object.keys(userPlays));
-
         // Build ordered day counts + total watch time per day (in hours)
         const avgDurationPerDay = [];
         for (const key of Object.keys(dayBuckets)) {
