@@ -2610,6 +2610,7 @@
     let _statsLoaded = false;
     let _statsAdminUsername = null; // Resolved on first stats fetch
     let _accountsMap = {};          // accountID (number) -> display name
+    let _accountsMapPromise = null; // Promise to sync concurrent fetches
     let statsPlaysChartInstance = null;
     let statsPlaybackMethodChartInstance = null;
     let statsContentTypeChartInstance = null;
@@ -3745,6 +3746,8 @@
       serverName = 'Offline';
       serverVersion = '0.0.0';
       connectionStatus = 'disconnected';
+      _accountsMap = {};
+      _accountsMapPromise = null;
 
       // Clear HTML outputs
       document.getElementById('topBarServerName').textContent = 'Server Name';
@@ -3935,9 +3938,7 @@
       if (connectionStatus !== 'connected') return;
 
       // Ensure accounts map is loaded for user name resolution
-      if (Object.keys(_accountsMap).length === 0) {
-        await fetchAccountsMap();
-      }
+      await ensureAccountsMapLoaded();
 
       try {
         const res = await fetch(`${plexUrl}/status/sessions?X-Plex-Token=${plexToken}`, {
@@ -4739,6 +4740,8 @@
     // SECTION 4 DATA: Watch History loading
 
     async function fetchAccountsMap() {
+      const tempMap = {};
+
       // Step 1: build map from /accounts — gives Plex usernames for all accounts.
       // id=0 has name="" (pre-Home unattributed records) so we skip it in the loop.
       try {
@@ -4750,7 +4753,7 @@
           const accounts = data.MediaContainer?.Account || [];
           accounts.forEach(a => {
             if (a.id !== undefined && a.name) {
-              _accountsMap[String(a.id)] = a.name;
+              tempMap[String(a.id)] = a.name;
             }
           });
         }
@@ -4767,22 +4770,31 @@
           const userData = await userRes.json();
           const friendlyName = userData?.friendly_name || userData?.title || userData?.username;
           if (friendlyName) {
-            _accountsMap['1'] = friendlyName;
+            tempMap['1'] = friendlyName;
           }
         }
       } catch (_) {}
 
       // Step 3: map accountID=0 → owner so old pre-Home records don't create
       // a phantom "User 0" / separate bucket in stats
-      const ownerName = _accountsMap['1'];
+      const ownerName = tempMap['1'];
       if (ownerName) {
-        _accountsMap['0'] = ownerName;
+        tempMap['0'] = ownerName;
         _statsAdminUsername = ownerName;
       } else {
         _statsAdminUsername = serverName || 'Owner';
-        _accountsMap['1'] = _statsAdminUsername;
-        _accountsMap['0'] = _statsAdminUsername;
+        tempMap['1'] = _statsAdminUsername;
+        tempMap['0'] = _statsAdminUsername;
       }
+
+      _accountsMap = tempMap;
+    }
+
+    function ensureAccountsMapLoaded() {
+      if (!_accountsMapPromise) {
+        _accountsMapPromise = fetchAccountsMap();
+      }
+      return _accountsMapPromise;
     }
 
 
@@ -4810,9 +4822,7 @@
       await fetchDevices();
 
       // Build accountID -> name map from plex.tv (once per session)
-      if (Object.keys(_accountsMap).length === 0) {
-        await fetchAccountsMap();
-      }
+      await ensureAccountsMapLoaded();
 
       const tbody = document.getElementById('historyTableBody');
       
@@ -5050,9 +5060,7 @@
 
       // ── Resolve account names (owner + all home users) ─────────────────────
       // Reuses the shared _accountsMap cache populated by fetchAccountsMap().
-      if (Object.keys(_accountsMap).length === 0) {
-        await fetchAccountsMap();
-      }
+      await ensureAccountsMapLoaded();
 
       // Cutoff timestamp: 30 days ago in epoch seconds
       const cutoffSec = Math.floor(Date.now() / 1000) - STATS_DAYS * 86400;
