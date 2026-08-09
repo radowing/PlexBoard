@@ -1,13 +1,13 @@
 const CACHE_NAME = 'plexboard-cache-v5'; // bump version to force cache refresh after updates
 const ASSETS_TO_CACHE = [
-  './',
-  './index.html',
-  './manifest.json',
-  './icon-180.png',
-  './icon-192.png',
-  './icon-512.png',
-  './icon-192-maskable.png',
-  './icon-512-maskable.png'
+  '/',
+  '/index.html',
+  '/manifest.json',
+  '/icons/icon-180.png',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
+  '/icons/icon-192-maskable.png',
+  '/icons/icon-512-maskable.png'
 ];
 
 // Pre-cache app shell and static local assets
