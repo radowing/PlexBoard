@@ -2855,3 +2855,26 @@ import '../css/style.css';
         window.location.reload();
       }
     });
+
+// ── Expose functions used by inline HTML event handlers (onclick/onsubmit/etc.) ─
+// ES modules don't attach to window automatically. These assignments make the
+// functions available to the HTML attribute handlers that call them by name.
+window.loginWithPlex              = loginWithPlex;
+window.connectToChosenServer      = connectToChosenServer;
+window.toggleManualConnection     = toggleManualConnection;
+window.handleSetupSubmit          = handleSetupSubmit;
+window.switchTab                  = switchTab;
+window.toggleTheme                = toggleTheme;
+window.togglePasswordVisibility   = togglePasswordVisibility;
+window.retryConnection            = retryConnection;
+window.handleSessionSearch        = handleSessionSearch;
+window.toggleAutoRefresh          = toggleAutoRefresh;
+window.handleHistoryUserFilter    = handleHistoryUserFilter;
+window.changeHistoryPage          = changeHistoryPage;
+window.exportHistoryCSV           = exportHistoryCSV;
+window.fetchStatsTab              = fetchStatsTab;
+window.handleSettingsSave         = handleSettingsSave;
+window.handlePollingIntervalChange = handlePollingIntervalChange;
+window.testSettingsConnection     = testSettingsConnection;
+window.disconnectServer           = disconnectServer;
+

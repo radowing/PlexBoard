@@ -47,17 +47,19 @@ self.addEventListener('fetch', (event) => {
 
   // Caching policy:
   // - Local assets (same origin) -> cache
-  // - CDN assets (Chart.js, fonts) -> cache
+  // - CDN assets (Chart.js, Google Fonts) -> cache
+  // - vercel.com intentionally excluded: the Geist font endpoint is CORS-restricted
+  //   from cross-origin requests (e.g. localhost), causing fetch errors in the SW.
+  //   On Vercel production the font is served from the same domain context.
   // - Dynamic API requests (plex.tv, custom server URLs) -> network only (do NOT cache)
   const isLocalAsset = url.origin === self.location.origin;
   const isCdnAsset = (
     url.hostname === 'cdn.jsdelivr.net' ||
-    url.hostname === 'vercel.com' ||
     url.hostname === 'fonts.googleapis.com' ||
     url.hostname === 'fonts.gstatic.com'
   );
 
-  // If it's a dynamic API call, pass it straight to the network
+  // If it's not a local or known-safe CDN asset, pass straight to the network
   if (!isLocalAsset && !isCdnAsset) {
     return;
   }
@@ -96,6 +98,8 @@ self.addEventListener('fetch', (event) => {
             })
             .catch((err) => {
               console.log('[Service Worker] Background fetch failed:', err);
+              // Return a proper error response so the browser doesn't receive `undefined`
+              return new Response('', { status: 503, statusText: 'Service Unavailable' });
             });
 
           if (cachedResponse) {
