@@ -52,8 +52,8 @@
         <path fill="var(--accent)" d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M11,7V17H13.5C15.16,17 16.5,15.66 16.5,14C16.5,12.34 15.16,11 13.5,11H12.5V7H11M12.5,12H13.5C14.6,12 15.5,12.9 15.5,14C15.5,15.1 14.6,16 13.5,16H12.5V12Z" />
       </svg>
       <h2>PlexBoard</h2>
-      <div class="spinner" style="margin-top: 12px;"></div>
-      <p class="subtitle" id="splashSubtitle" style="margin-top: 8px; color: var(--text-muted);">Connecting to your server...</p>
+      <div class="spinner mt-12"></div>
+      <p class="subtitle mt-8 text-muted" id="splashSubtitle">Connecting to your server...</p>
     </div>
 
     <div class="modal-card" id="setupCard">
@@ -66,7 +66,7 @@
       </div>
 
       <!-- OAuth Login Section (Default) -->
-      <div id="plexAuthSection" style="display: flex; flex-direction: column; gap: 16px;">
+      <div id="plexAuthSection" class="flex-col gap-16" style="display: flex;">
         <button type="button" class="btn-plex" id="btnPlexLogin" onclick="loginWithPlex()">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
             <path d="M12 2A10 10 0 0 0 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2m0 2a8 8 0 0 1 8 8 8 8 0 0 1-8 8 8 8 0 0 1-8-8 8 8 0 0 1 8-8m-1 3v10h2.5c1.66 0 3-1.34 3-3c0-1.66-1.34-3-3-3H12.5V7H11m1.5 5h1c1.1 0 2 .9 2 2s-.9 2-2 2h-1v-4z"/>
@@ -74,15 +74,15 @@
           Sign in with Plex
         </button>
 
-        <div id="authProgress" style="display: none; flex-direction: column; align-items: center; gap: 12px; margin-top: 10px; text-align: center;">
+        <div id="authProgress" class="flex-col items-center gap-12 mt-10 text-center" style="display: none;">
           <div class="spinner"></div>
           <p id="authStatusText" class="help-text">Waiting for authorization...</p>
-          <div id="authCodeDisplay" style="display: none; font-size: 24px; font-weight: 700; letter-spacing: 4px; padding: 10px 20px; background-color: var(--bg-surface); border: 1px solid var(--border); border-radius: 6px; color: var(--accent); margin: 8px 0;"></div>
-          <p id="authManualLink" class="help-text" style="display: none;">Popup blocked? <a href="#" target="_blank" id="authLinkUrl" style="color: var(--accent); text-decoration: underline;">Click here to authorize</a></p>
+          <div id="authCodeDisplay" class="auth-code-box my-8" style="display: none;"></div>
+          <p id="authManualLink" class="help-text" style="display: none;">Popup blocked? <a href="#" target="_blank" id="authLinkUrl" class="text-accent" style="text-decoration: underline;">Click here to authorize</a></p>
         </div>
 
         <!-- Server Selector Section (Hidden by default) -->
-        <div id="serverSelectorSection" style="display: none; flex-direction: column; gap: 12px;">
+        <div id="serverSelectorSection" class="flex-col gap-12" style="display: none;">
           <label for="serverSelect" style="font-size: var(--font-sm); font-weight: 500;">Choose a Plex Server</label>
           <select id="serverSelect" class="select-dropdown">
             <!-- Populated dynamically -->
@@ -198,8 +198,8 @@
           Could not communicate with your Plex server. Please sign out and sign back in if the issue persists.
           If credentials are correct, this is likely a CORS block. Ensure you have added this page's origin to your Plex <strong>Allowed Origins</strong> config, or enabled a CORS extension.
         </p>
-        <div class="retry-bar" style="margin-top: 12px;">
-          <button class="btn-secondary" id="btnRetryConnection" onclick="retryConnection()" style="padding: 6px 14px; font-size: var(--font-xs);">
+        <div class="retry-bar mt-12">
+          <button class="btn-secondary py-6 px-14" id="btnRetryConnection" onclick="retryConnection()">
             Retry Now
           </button>
           <span class="retry-countdown" id="retryCountdown"></span>
@@ -294,13 +294,13 @@
 
         <!-- SECTION 3: LIBRARIES -->
         <section id="view-libraries" class="tab-view">
-          <h2 style="margin-bottom: 20px;">Media Libraries</h2>
+          <h2 class="mb-20">Media Libraries</h2>
           
           <div class="libraries-grid" id="librariesGrid">
             <!-- Loaded via JS -->
           </div>
 
-          <div class="chart-card" style="margin-top: 24px;">
+          <div class="chart-card mt-24">
             <h3>Library Items Breakdown</h3>
             <div class="chart-wrapper">
               <canvas id="libraryChart"></canvas>
@@ -312,9 +312,8 @@
         <section id="view-history" class="tab-view">
           <div class="history-header">
             <h2>Watch History</h2>
-            <div class="header-actions" style="gap: 8px;">
-              <select id="historyUserFilter" onchange="handleHistoryUserFilter(this.value)" style="background-color: var(--bg-surface); border: 1px solid var(--border); color: var(--text-primary); padding: 7px 12px; border-radius: 6px; font-size: var(--font-sm); outline: none; cursor: pointer;">
-                <option value="">All Users</option>
+            <div class="header-actions gap-8">
+              <select id="historyUserFilter" onchange="handleHistoryUserFilter(this.value)" class="select-dropdown" style="padding: 7px 12px; width: auto;">
               </select>
               <button class="btn-icon" onclick="exportHistoryCSV()" title="Export history as CSV">
                 <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -327,7 +326,7 @@
             <table class="history-table">
               <thead>
                 <tr>
-                  <th style="width: 70px;">Thumbnail</th>
+                  <th class="w-70">Thumbnail</th>
                   <th>Title</th>
                   <th>User</th>
                   <th>Date Watched</th>
@@ -351,7 +350,7 @@
         <!-- SECTION 5: STATS -->
         <section id="view-stats" class="tab-view">
           <div class="stats-header">
-            <h2>Statistics <span style="font-size: var(--font-sm); font-weight: 400; color: var(--text-muted);">— last 30 days</span></h2>
+            <h2>Statistics <span class="stats-sub-label">— last 30 days</span></h2>
             <button class="btn-icon" id="statsRefreshBtn" onclick="fetchStatsTab(true)" title="Refresh stats">
               <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
               Refresh
@@ -386,7 +385,7 @@
           <div class="stats-row stats-row-main">
             <div class="chart-card stats-plays-chart">
               <h3>Plays Over Time</h3>
-              <div class="chart-wrapper" style="height: 220px;">
+              <div class="chart-wrapper h-220">
                 <canvas id="statsPlaysChart"></canvas>
               </div>
             </div>
@@ -402,17 +401,17 @@
 
 
           <!-- Row 3: Daily Watch Time Trend (full-width) -->
-          <div class="stats-row" style="grid-template-columns:1fr;">
+          <div class="stats-row col-span-full">
             <div class="chart-card">
               <h3>Daily Watch Time <span class="stats-sub-label">per day (hours)</span></h3>
-              <div class="chart-wrapper" style="height:200px;">
+              <div class="chart-wrapper h-200">
                 <canvas id="statsAvgDurationChart"></canvas>
               </div>
             </div>
           </div>
 
           <!-- Row 4: Peak Hours Heatmap (full-width) -->
-          <div class="stats-row" style="grid-template-columns:1fr;">
+          <div class="stats-row col-span-full">
             <div class="chart-card">
               <h3>Peak Viewing Hours <span class="stats-sub-label">plays by hour of day</span></h3>
               <div class="stats-heatmap-wrap">
@@ -422,9 +421,9 @@
                 </div>
                 <div class="stats-heatmap" id="statsHeatmap"></div>
                 <div class="stats-heatmap-legend">
-                  <span style="color:var(--text-faint)">Fewer</span>
+                  <span class="text-faint">Fewer</span>
                   <div class="stats-heatmap-legend-scale" id="statsHeatmapLegend"></div>
-                  <span style="color:var(--text-faint)">More</span>
+                  <span class="text-faint">More</span>
                 </div>
               </div>
             </div>

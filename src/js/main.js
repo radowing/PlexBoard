@@ -987,7 +987,7 @@ function initBandwidthChart() {
   // Detect light mode configurations
   const isLight = document.body.classList.contains('light-theme');
   const gridColor = isLight ? 'rgba(0, 0, 0, 0.05)' : 'rgba(255, 255, 255, 0.05)';
-  const labelColor = isLight ? '#666666' : '#888888';
+  const labelColor = getComputedStyle(document.body).getPropertyValue('--text-muted').trim() || '#888888';
 
   if (bandwidthChartInstance) {
     // Just update values if config matches
@@ -1007,7 +1007,7 @@ function initBandwidthChart() {
         {
           label: 'LAN Bandwidth',
           data: bandwidthData.lan,
-          borderColor: '#4caf7d', // Success Green
+          borderColor: getComputedStyle(document.body).getPropertyValue('--success-fg').trim() || '#4caf7d', // Success Green
           backgroundColor: 'rgba(76, 175, 125, 0.05)',
           borderWidth: 2,
           tension: 0.3,
@@ -1018,7 +1018,7 @@ function initBandwidthChart() {
         {
           label: 'WAN Bandwidth',
           data: bandwidthData.wan,
-          borderColor: '#e5a00d', // Plex Gold
+          borderColor: getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#e5a00d', // Plex Gold
           backgroundColor: 'rgba(229, 160, 13, 0.05)',
           borderWidth: 2,
           tension: 0.3,
@@ -1281,6 +1281,16 @@ function startProgressInterpolation(sessions) {
       // Update progress bar element if it exists in DOM
       const barEl = document.querySelector(`.session-progress-bar[data-session-key="${key}"]`);
       if (barEl) barEl.style.width = `${pct.toFixed(2)}%`;
+
+      // Update textual progress
+      const currentStr = formatDuration(liveOffset, 'ms');
+      const durationStr = formatDuration(tracker.duration, 'ms');
+      
+      const textEl = document.querySelector(`.session-progress-text[data-session-key="${key}"]`);
+      if (textEl) textEl.textContent = `${currentStr} / ${durationStr}`;
+
+      const pctEl = document.querySelector(`.session-progress-pct[data-session-key="${key}"]`);
+      if (pctEl) pctEl.textContent = `${Math.round(pct)}%`;
     }
 
     if (anyRunning) _progressRafId = requestAnimationFrame(tick);
@@ -1329,7 +1339,7 @@ function renderActiveSessions(sessions) {
       return `
         <div class="mini-session-row">
           <div class="user-avatar" style="background-color: ${getAvatarColor(user)}; font-size: 11px; width: 24px; height: 24px;">
-            ${userThumb ? `<img src="${userThumb}" alt="${user}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.style.display='none'; this.parentElement.textContent='${user.charAt(0)}';">` : user.charAt(0)}
+            ${userThumb ? `<img src="${userThumb}" alt="${user}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.parentElement.textContent='${user.charAt(0)}';">` : user.charAt(0)}
           </div>
           <div class="mini-session-info">
             <div class="mini-session-title" title="${titleStr}">${titleStr}</div>
@@ -1341,11 +1351,27 @@ function renderActiveSessions(sessions) {
   }
 
   // 2. Full Sessions Page: Card Grid — skip rebuild if sessions haven't changed
-  if (!sessionsChanged) return;
+  if (!sessionsChanged) {
+    // Update dynamic elements like the state badge for existing sessions
+    for (const stream of sessions) {
+      const key = stream.sessionKey || stream.ratingKey;
+      const state = (stream.Player ? stream.Player.state : 'playing').toUpperCase();
+      let stateClass = 'badge-info';
+      if (state === 'PAUSED') stateClass = 'badge-info';
+      if (state === 'BUFFERING') stateClass = 'badge-info';
+
+      const stateBadge = document.querySelector(`.session-state-badge[data-session-key="${key}"]`);
+      if (stateBadge && stateBadge.textContent !== state) {
+        stateBadge.className = `badge ${stateClass} session-state-badge`;
+        stateBadge.textContent = state;
+      }
+    }
+    return;
+  }
 
   if (sessions.length === 0) {
     grid.innerHTML = `
-      <div class="empty-state" style="grid-column: 1 / -1;">
+      <div class="empty-state col-span-full">
         <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <polygon points="5 3 19 12 5 21 5 3"></polygon>
         </svg>
@@ -1384,12 +1410,12 @@ function renderActiveSessions(sessions) {
 
     // Playback badges details
     const state = (stream.Player ? stream.Player.state : 'playing').toUpperCase();
-    let stateClass = 'badge-success';
-    if (state === 'PAUSED') stateClass = 'badge-warning';
+    let stateClass = 'badge-info';
+    if (state === 'PAUSED') stateClass = 'badge-info';
     if (state === 'BUFFERING') stateClass = 'badge-info';
 
     let playbackMethod = 'DIRECT PLAY';
-    let playbackMethodClass = 'badge-success';
+    let playbackMethodClass = 'badge-info';
     let codecDetails = '';
 
     if (stream.TranscodeSession) {
@@ -1399,7 +1425,7 @@ function renderActiveSessions(sessions) {
       
       if (isVideoTranscode || isAudioTranscode) {
         playbackMethod = 'TRANSCODING';
-        playbackMethodClass = 'badge-warning';
+        playbackMethodClass = 'badge-info';
         
         let details = [];
         if (isVideoTranscode) {
@@ -1418,7 +1444,7 @@ function renderActiveSessions(sessions) {
           details.push(`Audio: Direct Stream (${stream.Media?.[0]?.audioCodec?.toUpperCase() || ''})`);
         }
         if (ts.speed) {
-          details.push(`Speed: ${parseFloat(ts.speed).toFixed(1)}x`);
+          details.push(`Transcode Speed: ${parseFloat(ts.speed).toFixed(1)}x`);
         }
         codecDetails = details.join(' | ');
       } else {
@@ -1445,17 +1471,6 @@ function renderActiveSessions(sessions) {
 
     return `
       <div class="session-card">
-        <!-- User Info Bar -->
-        <div class="session-user-bar">
-          <div class="user-avatar" style="background-color: ${getAvatarColor(username)};">
-            ${userThumb ? `<img src="${userThumb}" alt="${username}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.style.display='none'; this.parentElement.textContent='${username.charAt(0)}';">` : username.charAt(0)}
-          </div>
-          <div class="session-user-info">
-            <div class="session-username" title="${username}">${username}</div>
-            <div class="session-device" title="${playerDevice}">${playerDevice}</div>
-          </div>
-        </div>
-
         <!-- Media Cover image -->
         <div class="session-media-thumb-container">
           ${transcodedThumb ? `
@@ -1475,8 +1490,8 @@ function renderActiveSessions(sessions) {
             </div>
           `}
           <div class="session-progress-overlay">
-            <span>${currentStr} / ${durationStr}</span>
-            <span class="stats-num">${progressPct}%</span>
+            <span class="session-progress-text" data-session-key="${stream.sessionKey || stream.ratingKey}">${currentStr} / ${durationStr}</span>
+            <span class="stats-num session-progress-pct" data-session-key="${stream.sessionKey || stream.ratingKey}">${progressPct}%</span>
           </div>
         </div>
         
@@ -1493,7 +1508,7 @@ function renderActiveSessions(sessions) {
 
           <div class="session-badges">
             <span class="badge badge-info">${mediaType}</span>
-            <span class="badge ${stateClass}">${state}</span>
+            <span class="badge ${stateClass} session-state-badge" data-session-key="${stream.sessionKey || stream.ratingKey}">${state}</span>
             <span class="badge ${playbackMethodClass}">${playbackMethod}</span>
           </div>
 
@@ -1502,7 +1517,18 @@ function renderActiveSessions(sessions) {
           </div>
 
           <div class="session-stats">
-            <span>Bandwidth: <strong class="stats-num" style="color: var(--text-primary);">${bwMbps} Mbps</strong></span>
+            <span>Bandwidth: <strong class="stats-num text-primary">${bwMbps} Mbps</strong></span>
+          </div>
+        </div>
+
+        <!-- User Info Bar (Footer) -->
+        <div class="session-user-bar">
+          <div class="user-avatar" style="background-color: ${getAvatarColor(username)};">
+            ${userThumb ? `<img src="${userThumb}" alt="${username}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.parentElement.textContent='${username.charAt(0)}';">` : username.charAt(0)}
+          </div>
+          <div class="session-user-info">
+            <div class="session-username" title="${username}">${username}</div>
+            <div class="session-device" title="${playerDevice}">${playerDevice}</div>
           </div>
         </div>
       </div>
@@ -1519,7 +1545,7 @@ async function fetchLibraries(force = false) {
   const grid = DOM.librariesGrid;
   // Show Skeleton layout
   grid.innerHTML = Array(3).fill(0).map(() => `
-    <div class="library-card skeleton-pulse" style="height: 160px; border: 1px solid var(--border);"></div>
+    <div class="library-card skeleton-pulse h-160" style="border: 1px solid var(--border);"></div>
   `).join('');
 
   try {
@@ -1581,7 +1607,7 @@ async function fetchLibraries(force = false) {
       cardsHtml += `
         <div class="library-card" id="lib-card-all">
           <div class="library-card-header">
-            <div class="library-icon" style="color: var(--accent);">📚</div>
+            <div class="library-icon text-accent">📚</div>
             <div class="library-card-info">
               <div class="library-name" title="All Libraries">All Libraries</div>
               <div class="library-type">Total: ${libraries.length} Libraries</div>
@@ -1612,7 +1638,7 @@ async function fetchLibraries(force = false) {
   } catch (err) {
     console.error('Fetch libraries failed:', err);
     grid.innerHTML = `
-      <div class="empty-state" style="grid-column: 1 / -1;">
+      <div class="empty-state col-span-full">
         <span>Failed to load libraries. Server unreachable.</span>
       </div>
     `;
@@ -1806,7 +1832,7 @@ function renderLibraryChart() {
 
   const isLight = document.body.classList.contains('light-theme');
   const gridColor = isLight ? 'rgba(0, 0, 0, 0.05)' : 'rgba(255, 255, 255, 0.05)';
-  const labelColor = isLight ? '#666666' : '#888888';
+  const labelColor = getComputedStyle(document.body).getPropertyValue('--text-muted').trim() || '#888888';
 
   // Gather labels and data
   const chartLabels = [];
@@ -1839,7 +1865,7 @@ function renderLibraryChart() {
       datasets: [{
         label: 'Total Items',
         data: chartData,
-        backgroundColor: '#e5a00d', // Plex Gold
+        backgroundColor: getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#e5a00d', // Plex Gold
         borderWidth: 0,
         borderRadius: 4
       }]
@@ -2007,7 +2033,7 @@ async function fetchHistory() {
     console.error('Fetch watch history failed:', err);
     tbody.innerHTML = `
       <tr>
-        <td colspan="6" style="text-align: center; color: var(--error); padding: 30px;">
+        <td colspan="6" class="text-center text-error p-30">
           Failed to load watch history. Check connection.
         </td>
       </tr>
@@ -2057,7 +2083,7 @@ function applyHistoryFiltersAndRender() {
   if (filteredHistory.length === 0) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 40px;">
+        <td colspan="5" class="text-center text-muted p-40">
           No watch history records match the criteria.
         </td>
       </tr>
@@ -2104,7 +2130,7 @@ function applyHistoryFiltersAndRender() {
         <td>
           <div class="history-thumb-cell">
             ${transcodedThumb ? `<img src="${transcodedThumb}" class="history-thumb" alt="Cover">` : `
-              <div style="background-color: var(--bg-surface-elevated); width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;">🎬</div>
+              <div class="bg-surface-elevated w-full h-full flex-col items-center justify-center">🎬</div>
             `}
           </div>
         </td>
@@ -2402,7 +2428,7 @@ function renderStatsCharts() {
 
   const isLight     = document.body.classList.contains('light-theme');
   const gridColor   = isLight ? 'rgba(0,0,0,0.05)'   : 'rgba(255,255,255,0.05)';
-  const labelColor  = isLight ? '#666666' : '#888888';
+  const labelColor  = getComputedStyle(document.body).getPropertyValue('--text-muted').trim() || '#888888';
   const chartFont   = { family: "'Geist', 'Inter', sans-serif" };
 
   // --- Plays Over Time (bar chart) ---
@@ -2461,7 +2487,13 @@ function renderStatsCharts() {
     if (statsContentTypeChartInstance) { statsContentTypeChartInstance.destroy(); statsContentTypeChartInstance = null; }
     const rawTypeLabels = ['Movies', 'TV Episodes', 'Music', 'Other'];
     const rawTypeData   = [contentType.movie, contentType.episode, contentType.track, contentType.other];
-    const rawTypeColors = ['#e5a00d', '#4caf7d', '#9c6fe4', '#888888'];
+    const cs = getComputedStyle(document.body);
+    const rawTypeColors = [
+      cs.getPropertyValue('--accent').trim() || '#e5a00d',
+      cs.getPropertyValue('--success-fg').trim() || '#4caf7d',
+      '#9c6fe4',
+      cs.getPropertyValue('--text-muted').trim() || '#888888'
+    ];
     // Filter out zero entries for cleaner donut
     const typeLabels = [], typeData = [], typeColors = [];
     rawTypeLabels.forEach((l, i) => {
@@ -2504,7 +2536,7 @@ function renderStatsCharts() {
           <div class="stats-legend-item">
             <span class="stats-legend-dot" style="background:${typeColors[i]}"></span>
             <span class="stats-legend-label">${lbl}</span>
-            <span class="stats-legend-val">${val} <span style="color:var(--text-muted);font-weight:400">(${pct}%)</span></span>
+            <span class="stats-legend-val">${val} <span class="text-muted" style="font-weight:400">(${pct}%)</span></span>
           </div>
         `;
       }).join('');
@@ -2559,7 +2591,15 @@ function renderStatsCharts() {
   const platCtx = document.getElementById('statsPlatformChart');
   if (platCtx && topPlatforms.length > 0) {
     if (statsPlatformChartInstance) { statsPlatformChartInstance.destroy(); statsPlatformChartInstance = null; }
-    const platPalette = ['#e5a00d','#4caf7d','#9c6fe4','#e05252','#3b9dd2','#f0a500'];
+    const csPlat = getComputedStyle(document.body);
+    const platPalette = [
+      csPlat.getPropertyValue('--accent').trim() || '#e5a00d',
+      csPlat.getPropertyValue('--success-fg').trim() || '#4caf7d',
+      '#9c6fe4',
+      csPlat.getPropertyValue('--error-fg').trim() || '#e05252',
+      '#3b9dd2',
+      '#f0a500'
+    ];
     const platLabels = topPlatforms.map(([p]) => p);
     const platData   = topPlatforms.map(([, c]) => c);
     const platColors = platLabels.map((_, i) => platPalette[i % platPalette.length]);
@@ -2594,7 +2634,7 @@ function renderStatsCharts() {
           <div class="stats-legend-item">
             <span class="stats-legend-dot" style="background:${platColors[i]}"></span>
             <span class="stats-legend-label">${lbl}</span>
-            <span class="stats-legend-val">${val} <span style="color:var(--text-muted);font-weight:400">(${pct}%)</span></span>
+            <span class="stats-legend-val">${val} <span class="text-muted" style="font-weight:400">(${pct}%)</span></span>
           </div>`;
       }).join('');
     }
