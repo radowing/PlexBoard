@@ -173,7 +173,12 @@
           <span class="server-version" id="topBarServerVersion">v0.0.0</span>
         </div>
         <div class="top-bar-actions">
-          <span class="last-updated" id="lastUpdatedText">Updated 0s ago</span>
+          <div class="theme-toggle" style="cursor: default;" title="Next Refresh">
+            <svg viewBox="0 0 24 24" width="18" height="18" style="transform: rotate(-90deg);">
+              <circle cx="12" cy="12" r="8" fill="none" stroke="var(--border)" stroke-width="2"></circle>
+              <circle id="refreshCircle" cx="12" cy="12" r="8" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="50.265" stroke-dashoffset="50.265" stroke-linecap="round" style="transition: stroke-dashoffset 0.1s linear;"></circle>
+            </svg>
+          </div>
           <button class="theme-toggle" id="themeToggleBtn" onclick="toggleTheme()" title="Toggle Light/Dark Mode">
             <!-- SVG Moon Icon -->
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

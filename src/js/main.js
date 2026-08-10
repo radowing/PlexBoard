@@ -166,7 +166,7 @@ function initDOMCache() {
   DOM.kpiTranscoding     = document.getElementById('kpiTranscoding');
   DOM.kpiLibraries       = document.getElementById('kpiLibraries');
   DOM.kpiServerVersion   = document.getElementById('kpiServerVersion');
-  DOM.lastUpdatedText    = document.getElementById('lastUpdatedText');
+  DOM.refreshCircle      = document.getElementById('refreshCircle');
   DOM.statusDot          = document.getElementById('statusDot');
   DOM.globalCorsWarning  = document.getElementById('globalCorsWarning');
   DOM.sessionsGrid       = document.getElementById('sessionsGrid');
@@ -926,18 +926,24 @@ function startTimers() {
   stopTimers();
   if (connectionStatus !== 'connected') return;
   
-  secondsSinceUpdate = 0;
-  DOM.lastUpdatedText.textContent = 'Updated 0s ago';
-
-  // Single interval that both increments the counter and fires data polls at the right cadence
+  let progressMs = 0;
+  // Use a 100ms interval for smooth progress bar animation
   counterTimer = setInterval(() => {
-    secondsSinceUpdate++;
-    DOM.lastUpdatedText.textContent = `Updated ${secondsSinceUpdate}s ago`;
-
-    if (pollingInterval > 0 && autoRefreshActive && secondsSinceUpdate % Math.round(pollingInterval / 1000) === 0) {
-      fetchLatestStats();
+    progressMs += 100;
+    
+    if (pollingInterval > 0 && autoRefreshActive) {
+      const percent = Math.min(progressMs / pollingInterval, 1);
+      const offset = 50.265 - (50.265 * percent);
+      if (DOM.refreshCircle) {
+        DOM.refreshCircle.style.strokeDashoffset = offset;
+      }
+      
+      if (progressMs >= pollingInterval) {
+        progressMs = 0;
+        fetchLatestStats();
+      }
     }
-  }, 1000);
+  }, 100);
 }
 
 function stopTimers() {
@@ -1175,7 +1181,7 @@ async function fetchLatestStats() {
     
     // Reset count-up timer
     secondsSinceUpdate = 0;
-    DOM.lastUpdatedText.textContent = 'Updated 0s ago';
+    // Reset is handled by the counterTimer loop now
 
   } catch (err) {
     console.error('Fetch stats failed:', err);
