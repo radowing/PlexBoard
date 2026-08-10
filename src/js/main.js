@@ -33,7 +33,6 @@ let pollingInterval = 2000; // ms
 let statusPollTimer = null;
 let secondsSinceUpdate = 0;
 let counterTimer = null;
-let autoRefreshActive = true;
 
 // Bandwidth History (up to 60 points)
 const MAX_CHART_POINTS = 60;
@@ -69,6 +68,16 @@ try {
   _durationCache = JSON.parse(localStorage.getItem(DURATION_CACHE_KEY)) || {};
 } catch (_) {
   _durationCache = {};
+}
+
+function setFeedbackMessage(element, message, type = 'error') {
+  if (!element) return;
+  const iconSvg = type === 'success'
+    ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>'
+    : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>';
+  element.className = `feedback-message ${type}`;
+  element.innerHTML = `${iconSvg} <span>${message}</span>`;
+  element.style.display = 'flex';
 }
 
 function saveDurationCache() {
@@ -142,9 +151,6 @@ const HISTORY_LIMIT = 20;
 let historyTotalCount = 0;
 let historyUsersSet = new Set();
 let currentHistoryUserFilter = '';
-
-// Session search filter term
-let sessionSearchTerm = '';
 
 // All sessions from last fetch (unfiltered)
 let _allSessions = [];
@@ -371,9 +377,7 @@ async function loginWithPlex() {
 
   } catch (err) {
     console.error('Error starting Plex auth:', err);
-    feedback.textContent = 'Failed to initiate Plex authentication. Try again or connect manually.';
-    feedback.className = 'feedback-message error';
-    feedback.style.display = 'block';
+    setFeedbackMessage(feedback, 'Failed to initiate Plex authentication. Try again or connect manually.', 'error');
     progressDiv.style.display = 'none';
     btnPlexLogin.disabled = false;
   }
@@ -407,9 +411,7 @@ async function discoverAndSelectServer(userToken) {
     discoveredServers = resources.filter(res => res.provides && res.provides.split(',').includes('server'));
 
     if (discoveredServers.length === 0) {
-      feedback.textContent = 'No Plex Media Servers found on your account. Verify your server is online.';
-      feedback.className = 'feedback-message error';
-      feedback.style.display = 'block';
+      setFeedbackMessage(feedback, 'No Plex Media Servers found on your account. Verify your server is online.', 'error');
       progressDiv.style.display = 'none';
       btnPlexLogin.disabled = false;
       return;
@@ -435,9 +437,7 @@ async function discoverAndSelectServer(userToken) {
 
   } catch (err) {
     console.error('Error discovering servers:', err);
-    feedback.textContent = 'Failed to load servers. Check connection and try again.';
-    feedback.className = 'feedback-message error';
-    feedback.style.display = 'block';
+    setFeedbackMessage(feedback, 'Failed to load servers. Check connection and try again.', 'error');
     progressDiv.style.display = 'none';
     btnPlexLogin.disabled = false;
   }
@@ -466,9 +466,7 @@ async function attemptConnectToServer(server) {
   const btnPlexLogin = document.getElementById('btnPlexLogin');
 
   if (!server.connections || server.connections.length === 0) {
-    feedback.textContent = `No network connections found for server "${server.name}".`;
-    feedback.className = 'feedback-message error';
-    feedback.style.display = 'block';
+    setFeedbackMessage(feedback, `No network connections found for server "${server.name}".`, 'error');
     progressDiv.style.display = 'none';
     if (discoveredServers.length > 1) serverSelectorSection.style.display = 'flex';
     else btnPlexLogin.disabled = false;
@@ -518,9 +516,7 @@ async function attemptConnectToServer(server) {
 
   } catch (err) {
     console.error('Failed to connect:', err);
-    feedback.textContent = `Could not reach "${server.name}". Check network or configure Allowed Origins in Plex Settings.`;
-    feedback.className = 'feedback-message error';
-    feedback.style.display = 'block';
+    setFeedbackMessage(feedback, `Could not reach "${server.name}". Check network or configure Allowed Origins in Plex Settings.`, 'error');
     progressDiv.style.display = 'none';
     
     if (discoveredServers.length > 1) {
@@ -596,9 +592,7 @@ async function autoConnect(url, token) {
   // Pre-fill fields in the modal
   
   const feedback = document.getElementById('setupFeedback');
-  feedback.style.display = 'block';
-  feedback.className = 'feedback-message success';
-  feedback.textContent = 'Auto-connecting to server...';
+  setFeedbackMessage(feedback, 'Auto-connecting to server...', 'success');
   
   const splashSub = document.getElementById('splashSubtitle');
   if (splashSub) {
@@ -649,7 +643,7 @@ async function autoConnect(url, token) {
     const serverId = localStorage.getItem('plexServerId');
     
     if (userToken && serverId) {
-      feedback.textContent = 'Reconnecting to Plex Server...';
+      setFeedbackMessage(feedback, 'Reconnecting to Plex Server...', 'success');
       const splashSub = document.getElementById('splashSubtitle');
       if (splashSub) {
         splashSub.textContent = 'Reconnecting to Plex Server...';
@@ -713,8 +707,7 @@ async function autoConnect(url, token) {
     }
     
     console.error('Auto connection failed completely:', err);
-    feedback.className = 'feedback-message error';
-    feedback.textContent = 'Auto-connect failed. Verify credentials below.';
+    setFeedbackMessage(feedback, 'Auto-connect failed. Verify credentials below.', 'error');
     showSetupModal();
   }
 }
@@ -944,7 +937,7 @@ function startTimers() {
   counterTimer = setInterval(() => {
     progressMs += 100;
     
-    if (pollingInterval > 0 && autoRefreshActive) {
+    if (pollingInterval > 0) {
       const percent = Math.min(progressMs / pollingInterval, 1);
       
       // Continuously decrease the offset by C each cycle.
@@ -977,18 +970,10 @@ function stopTimers() {
   }
 }
 
-function toggleAutoRefresh(checked) {
-  autoRefreshActive = checked;
-  if (checked) {
-    startTimers();
-  } else {
-    stopTimers();
-  }
-}
 
 function handlePollingIntervalChange(value) {
   pollingInterval = parseInt(value);
-  if (connectionStatus === 'connected' && autoRefreshActive) {
+  if (connectionStatus === 'connected') {
     startTimers();
   }
 }
@@ -1193,7 +1178,7 @@ async function fetchLatestStats() {
 
     // 3. Render Session views
     _allSessions = sessions;
-    renderActiveSessions(filterSessions(sessions));
+    renderActiveSessions(sessions);
 
     // Start live progress interpolation for playing sessions
     startProgressInterpolation(sessions);
@@ -1241,21 +1226,6 @@ function retryConnection() {
 }
 
 // ── SESSIONS TAB ─────────────────────────────────────────────────────────────
-function filterSessions(sessions) {
-  if (!sessionSearchTerm) return sessions;
-  const term = sessionSearchTerm.toLowerCase();
-  return sessions.filter(s => {
-    const user = resolveSessionUsername(s).toLowerCase();
-    const device = (s.Player ? s.Player.title : '').toLowerCase();
-    const title = (s.grandparentTitle || s.title || '').toLowerCase();
-    return user.includes(term) || device.includes(term) || title.includes(term);
-  });
-}
-
-function handleSessionSearch(value) {
-  sessionSearchTerm = value.trim();
-  renderActiveSessions(filterSessions(_allSessions));
-}
 
 // Live progress interpolation between API polls
 function startProgressInterpolation(sessions) {
@@ -2052,8 +2022,11 @@ async function fetchHistory() {
     console.error('Fetch watch history failed:', err);
     tbody.innerHTML = `
       <tr>
-        <td colspan="6" class="text-center text-error p-30">
-          Failed to load watch history. Check connection.
+        <td colspan="6" class="text-center text-muted p-30">
+          <div style="display:flex; flex-direction:column; align-items:center; gap:8px;">
+            <svg width="24" height="24" class="text-error" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+            <span class="text-error">Failed to load watch history. Check connection.</span>
+          </div>
         </td>
       </tr>
     `;
@@ -2747,8 +2720,6 @@ window.switchTab                  = switchTab;
 window.toggleTheme                = toggleTheme;
 window.togglePasswordVisibility   = togglePasswordVisibility;
 window.retryConnection            = retryConnection;
-window.handleSessionSearch        = handleSessionSearch;
-window.toggleAutoRefresh          = toggleAutoRefresh;
 window.handleHistoryUserFilter    = handleHistoryUserFilter;
 window.changeHistoryPage          = changeHistoryPage;
 window.exportHistoryCSV           = exportHistoryCSV;

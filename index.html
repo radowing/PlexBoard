@@ -15,7 +15,7 @@
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#0e0e0e">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="PlexBoard">
   <link rel="apple-touch-icon" href="/icons/icon-180.png">
   
@@ -96,13 +96,20 @@
 
       <!-- Connection Help & CORS Notice -->
       <div id="setupCorsNotice" class="warning-banner" style="display: none;">
-        <h4>⚠️ Connection Blocked (CORS)</h4>
-        <p>Your browser blocked requests to the Plex Server. To resolve this:</p>
-        <ul>
-          <li>Go to your **Plex Settings > Server > Network > Allowed Origins** and enter <code>*</code> (or your server domain), save, and retry.</li>
-          <li>Or install a browser extension such as <i>Allow CORS: Access-Control-Allow-Origin</i> and enable it.</li>
-          <li>Or ensure you are connecting via HTTP if your server does not have SSL enabled.</li>
-        </ul>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <div class="warning-content">
+          <h4>Connection Blocked (CORS)</h4>
+          <p>Your browser blocked requests to the Plex Server. To resolve this:</p>
+          <ul>
+            <li>Go to your **Plex Settings > Server > Network > Allowed Origins** and enter <code>*</code> (or your server domain), save, and retry.</li>
+            <li>Or install a browser extension such as <i>Allow CORS: Access-Control-Allow-Origin</i> and enable it.</li>
+            <li>Or ensure you are connecting via HTTP if your server does not have SSL enabled.</li>
+          </ul>
+        </div>
       </div>
     </div>
   </div>
@@ -198,16 +205,23 @@
 
       <!-- Global CORS Warning Banner inside dashboard if calls fail -->
       <div id="globalCorsWarning" class="warning-banner" style="display: none;">
-        <h4>⚠️ Plex Server Unreachable / CORS Block</h4>
-        <p>
-          Could not communicate with your Plex server. Please sign out and sign back in if the issue persists.
-          If credentials are correct, this is likely a CORS block. Ensure you have added this page's origin to your Plex <strong>Allowed Origins</strong> config, or enabled a CORS extension.
-        </p>
-        <div class="retry-bar mt-12">
-          <button class="btn-secondary py-6 px-14" id="btnRetryConnection" onclick="retryConnection()">
-            Retry Now
-          </button>
-          <span class="retry-countdown" id="retryCountdown"></span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <div class="warning-content">
+          <h4>Connection Lost</h4>
+          <p>
+            Could not communicate with your Plex server. Please check your network connection and verify the server is online.
+            If credentials are correct, this could be a CORS block. Ensure you have added this page's origin to your Plex <strong>Allowed Origins</strong> config.
+          </p>
+          <div class="retry-bar mt-12">
+            <button class="btn-secondary py-6 px-14" id="btnRetryConnection" onclick="retryConnection()">
+              Retry Now
+            </button>
+            <span class="retry-countdown" id="retryCountdown"></span>
+          </div>
         </div>
       </div>
 
@@ -272,18 +286,6 @@
               <h2>Active Playbacks</h2>
               <span class="badge badge-info stats-num" id="sessionsCountBadge">0 Active</span>
             </div>
-            <div class="header-actions">
-              <label class="toggle-switch">
-                <input type="checkbox" id="sessionsAutoRefreshToggle" checked onchange="toggleAutoRefresh(this.checked)">
-                <span class="toggle-slider"></span>
-              </label>
-              <span class="toggle-label">Auto Refresh (5s)</span>
-            </div>
-          </div>
-
-          <!-- Session search/filter bar -->
-          <div class="sessions-search-bar">
-            <input type="search" id="sessionsSearchInput" placeholder="Filter by user, title, or device..." oninput="handleSessionSearch(this.value)">
           </div>
 
           <div class="sessions-grid" id="sessionsGrid">
@@ -457,8 +459,15 @@
             <span>Loading stats…</span>
           </div>
           <div id="statsErrorBanner" class="warning-banner" style="display:none;">
-            <h4>⚠️ Could not load stats</h4>
-            <p>Failed to fetch history data. Check your connection and try again.</p>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+            <div class="warning-content">
+              <h4>Could not load stats</h4>
+              <p>Failed to fetch history data. Check your connection to the Plex server and try again.</p>
+            </div>
           </div>
         </section>
 
