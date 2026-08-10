@@ -1041,13 +1041,7 @@ function initBandwidthChart() {
           }
         },
         tooltip: {
-          mode: 'index',
-          intersect: false,
-          callbacks: {
-            label: function(context) {
-              return `${context.dataset.label}: ${context.raw.toFixed(2)} Mbps`;
-            }
-          }
+          enabled: false
         }
       },
       scales: {
