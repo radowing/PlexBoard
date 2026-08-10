@@ -928,7 +928,7 @@ function startTimers() {
   if (connectionStatus !== 'connected') return;
   
   let progressMs = 0;
-  let isErasing = false;
+  let currentCycle = 0;
   const C = 50.265;
   
   if (DOM.refreshCircle && DOM.refreshCircleTrack) {
@@ -936,7 +936,7 @@ function startTimers() {
     DOM.refreshCircle.style.strokeDashoffset = C;
     DOM.refreshCircleTrack.setAttribute('stroke', 'var(--border)');
     DOM.refreshCircle.setAttribute('stroke', 'currentColor');
-    void DOM.refreshCircle.offsetWidth;
+    void DOM.refreshCircle.getBoundingClientRect(); // Safer reflow for SVGs
     DOM.refreshCircle.style.transition = 'stroke-dashoffset 0.1s linear';
   }
 
@@ -947,14 +947,10 @@ function startTimers() {
     if (pollingInterval > 0 && autoRefreshActive) {
       const percent = Math.min(progressMs / pollingInterval, 1);
       
-      let offset;
-      if (!isErasing) {
-        // Filling: C down to 0
-        offset = C - (C * percent);
-      } else {
-        // Erasing: 0 down to -C
-        offset = 0 - (C * percent);
-      }
+      // Continuously decrease the offset by C each cycle.
+      // C -> 0 (Fills CW), 0 -> -C (Erases CW), -C -> -2C (Fills CW), etc.
+      const startOffset = C - (currentCycle * C);
+      const offset = startOffset - (C * percent);
       
       if (DOM.refreshCircle) {
         DOM.refreshCircle.style.strokeDashoffset = offset;
@@ -962,16 +958,7 @@ function startTimers() {
       
       if (progressMs >= pollingInterval) {
         progressMs = 0;
-        isErasing = !isErasing;
-        
-        if (!isErasing && DOM.refreshCircle) {
-          // Finished erasing (-C), instantly reset to C before next filling cycle
-          DOM.refreshCircle.style.transition = 'none';
-          DOM.refreshCircle.style.strokeDashoffset = C;
-          void DOM.refreshCircle.offsetWidth;
-          DOM.refreshCircle.style.transition = 'stroke-dashoffset 0.1s linear';
-        }
-
+        currentCycle++;
         fetchLatestStats();
       }
     }
