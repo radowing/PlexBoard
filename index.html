@@ -90,36 +90,7 @@
           <button type="button" class="btn-primary btn-full-width" id="btnConnectSelectedServer" onclick="connectToChosenServer()">Connect Server</button>
         </div>
 
-        <div style="text-align: center; margin-top: 10px;">
-          <button type="button" class="text-link" id="btnToggleManual" onclick="toggleManualConnection(true)" style="font-size: var(--font-sm);">Or configure connection manually</button>
-        </div>
       </div>
-      
-      <!-- Manual Connection Form (Hidden by default) -->
-      <form id="setupForm" onsubmit="handleSetupSubmit(event)" style="display: none; flex-direction: column; gap: 16px;">
-        <div class="form-group">
-          <label for="setupPlexUrl">Plex Server URL</label>
-          <input type="url" id="setupPlexUrl" placeholder="e.g. http://192.168.1.100:32400">
-          <span class="help-text">Local IP address/port or custom domain (no trailing slash).</span>
-        </div>
-        
-        <div class="form-group">
-          <label for="setupPlexToken">X-Plex-Token</label>
-          <div class="password-input-wrapper">
-            <input type="password" id="setupPlexToken" placeholder="Paste token here">
-            <button type="button" class="btn-toggle-password" onclick="togglePasswordVisibility('setupPlexToken', this)">Show</button>
-          </div>
-          <span class="help-text">
-            For instructions, see the <a href="https://support.plex.tv/articles/204059436-finding-an-authentication-token-x-plex-token/" target="_blank" rel="noopener">Plex Guide</a>.
-          </span>
-        </div>
-        
-        <button type="submit" class="btn-primary btn-full-width" id="btnSetupConnect">Connect Server</button>
-        
-        <div style="text-align: center; margin-top: 10px;">
-          <button type="button" class="text-link" onclick="toggleManualConnection(false)" style="font-size: var(--font-sm);">Back to Sign in with Plex</button>
-        </div>
-      </form>
 
       <div id="setupFeedback" class="feedback-message" style="display: none;"></div>
 
@@ -189,13 +160,6 @@
           <span>Stats</span>
         </button>
         
-        <button class="sidebar-nav-item" data-tab="settings" onclick="switchTab('settings')">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="3"></circle>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-          </svg>
-          <span>Settings</span>
-        </button>
       </nav>
     </aside>
 
@@ -216,6 +180,14 @@
               <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
             </svg>
           </button>
+          <button class="theme-toggle" id="logoutBtn" onclick="disconnectServer()" title="Sign Out">
+            <!-- SVG Log-out icon -->
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+          </button>
         </div>
       </header>
 
@@ -223,8 +195,8 @@
       <div id="globalCorsWarning" class="warning-banner" style="display: none;">
         <h4>⚠️ Plex Server Unreachable / CORS Block</h4>
         <p>
-          Could not communicate with your Plex server. Please verify your server URL and token in **Settings**.
-          If the credentials are correct, this is likely a CORS block. Ensure you have added this page's origin to your Plex **Allowed Origins** config, or enabled a CORS extension.
+          Could not communicate with your Plex server. Please sign out and sign back in if the issue persists.
+          If credentials are correct, this is likely a CORS block. Ensure you have added this page's origin to your Plex <strong>Allowed Origins</strong> config, or enabled a CORS extension.
         </p>
         <div class="retry-bar" style="margin-top: 12px;">
           <button class="btn-secondary" id="btnRetryConnection" onclick="retryConnection()" style="padding: 6px 14px; font-size: var(--font-xs);">
@@ -486,49 +458,7 @@
           </div>
         </section>
 
-        <!-- SECTION 6: SETTINGS -->
-        <section id="view-settings" class="tab-view">
-          <h2 style="margin-bottom: 20px;">Dashboard Settings</h2>
-          
-          <div class="settings-card">
-            <h3>Connection Config</h3>
-            <form onsubmit="handleSettingsSave(event)">
-              <div class="form-group">
-                <label for="settingsPlexUrl">Plex Server URL</label>
-                <input type="url" id="settingsPlexUrl" required placeholder="e.g. http://192.168.1.100:32400">
-                <span class="help-text">URL to your server (must specify port, e.g. 32400). Do not include a trailing slash.</span>
-              </div>
-              
-              <div class="form-group">
-                <label for="settingsPlexToken">X-Plex-Token</label>
-                <div class="password-input-wrapper">
-                  <input type="password" id="settingsPlexToken" required placeholder="X-Plex-Token">
-                  <button type="button" class="btn-toggle-password" onclick="togglePasswordVisibility('settingsPlexToken', this)">Show</button>
-                </div>
-                <span class="help-text">Masked token for authorizing Plex API requests.</span>
-              </div>
-              
-              <div class="form-group">
-                <label for="settingsPollingInterval">Auto Polling Interval</label>
-                <select id="settingsPollingInterval" onchange="handlePollingIntervalChange(this.value)">
-                  <option value="5000">5 seconds (Default)</option>
-                  <option value="10000">10 seconds</option>
-                  <option value="30000">30 seconds</option>
-                  <option value="0">Manual / Paused</option>
-                </select>
-                <span class="help-text">Controls how frequently sessions and stats update while PlexBoard is open.</span>
-              </div>
 
-              <div class="settings-actions">
-                <button type="button" class="btn-secondary" onclick="testSettingsConnection()">Test Connection</button>
-                <button type="submit" class="btn-primary">Save Configuration</button>
-                <button type="button" class="btn-danger" onclick="disconnectServer()">Disconnect Server</button>
-              </div>
-
-              <div id="settingsFeedback" class="feedback-message"></div>
-            </form>
-          </div>
-        </section>
 
       </div>
     </main>

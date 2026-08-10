@@ -253,13 +253,6 @@ window.addEventListener('DOMContentLoaded', () => {
   }
 });
 
-// After successful connect, restore the last active tab
-function restoreLastTab() {
-  const savedTab = localStorage.getItem('plexboardTab');
-  if (savedTab && savedTab !== 'overview') {
-    switchTab(savedTab);
-  }
-}
 
 // ── MODAL / SETUP HELPERS ────────────────────────────────────────────────────
 function showSetupModal() {
@@ -287,21 +280,6 @@ function getOrCreateClientIdentifier() {
   return clientId;
 }
 
-function toggleManualConnection(showManual) {
-  const authSection = document.getElementById('plexAuthSection');
-  const manualForm = document.getElementById('setupForm');
-  const feedback = document.getElementById('setupFeedback');
-  
-  feedback.style.display = 'none';
-  
-  if (showManual) {
-    authSection.style.display = 'none';
-    manualForm.style.display = 'flex';
-  } else {
-    authSection.style.display = 'flex';
-    manualForm.style.display = 'none';
-  }
-}
 
 // ── AUTH — PLEX OAUTH ────────────────────────────────────────────────────────
 // Opens a popup to app.plex.tv, generates a PIN, polls until the user
@@ -547,7 +525,6 @@ async function attemptConnectToServer(server) {
 
     fetchLatestStats();
     fetchLibraries();
-    restoreLastTab();
 
   } catch (err) {
     console.error('Failed to connect:', err);
@@ -627,8 +604,6 @@ async function testServerConnections(connections, token) {
 // ── AUTH — AUTO-CONNECT (saved credentials) ─────────────────────────────────
 async function autoConnect(url, token) {
   // Pre-fill fields in the modal
-  document.getElementById('setupPlexUrl').value = url;
-  document.getElementById('setupPlexToken').value = token;
   
   const feedback = document.getElementById('setupFeedback');
   feedback.style.display = 'block';
@@ -676,7 +651,6 @@ async function autoConnect(url, token) {
     fetchLatestStats();
     // Load library details
     fetchLibraries();
-    restoreLastTab();
     
   } catch (err) {
     console.warn('Direct connection failed. Attempting connection recovery via Plex.tv...', err);
@@ -738,7 +712,6 @@ async function autoConnect(url, token) {
                 feedback.style.display = 'none';
                 fetchLatestStats();
                 fetchLibraries();
-                restoreLastTab();
                 return; // Successfully recovered!
               }
             }
@@ -797,14 +770,7 @@ function switchTab(tabId) {
   } else if (tabId === 'stats') {
     // Lazy-load stats once; subsequent visits use cached render
     fetchStatsTab(false);
-  } else if (tabId === 'settings') {
-    // Populating settings fields with current in-memory configs
-    document.getElementById('settingsPlexUrl').value = plexUrl;
-    document.getElementById('settingsPlexToken').value = plexToken;
-    document.getElementById('settingsPollingInterval').value = pollingInterval;
   }
-  // Persist last active tab
-  localStorage.setItem('plexboardTab', tabId);
 }
 
 // ── THEME ────────────────────────────────────────────────────────────────────
@@ -914,155 +880,6 @@ async function fetchDevices() {
   }
 }
 
-// ── AUTH — MANUAL SETUP FORM ────────────────────────────────────────────────
-async function handleSetupSubmit(e) {
-  e.preventDefault();
-  
-  const urlInput = document.getElementById('setupPlexUrl').value.trim();
-  const tokenInput = document.getElementById('setupPlexToken').value.trim();
-  const feedback = document.getElementById('setupFeedback');
-  const corsNotice = document.getElementById('setupCorsNotice');
-  const connectBtn = document.getElementById('btnSetupConnect');
-
-  feedback.className = 'feedback-message';
-  feedback.style.display = 'none';
-  corsNotice.style.display = 'none';
-  connectBtn.disabled = true;
-  connectBtn.textContent = 'Connecting...';
-
-  // Trim trailing slash on URL
-  let formattedUrl = urlInput;
-  if (formattedUrl.endsWith('/')) {
-    formattedUrl = formattedUrl.slice(0, -1);
-  }
-
-  try {
-    const testRes = await fetch(`${formattedUrl}/?X-Plex-Token=${tokenInput}`, {
-      method: 'GET',
-      headers: { 'Accept': 'application/json' }
-    });
-
-    if (testRes.status === 401) {
-      throw new Error('401');
-    } else if (!testRes.ok) {
-      throw new Error('HTTP_ERROR');
-    }
-
-    const data = await testRes.json();
-    
-    // Save to localStorage
-    localStorage.setItem('plexUrl', formattedUrl);
-    localStorage.setItem('plexToken', tokenInput);
-
-    // Setup successful: load configs
-    plexUrl = formattedUrl;
-    plexToken = tokenInput;
-    serverName = data.MediaContainer.friendlyName || data.MediaContainer.title || 'Plex Server';
-    serverVersion = data.MediaContainer.version || '0.0.0';
-    connectionStatus = 'connected';
-
-    // Update top bar details
-    document.getElementById('topBarServerName').textContent = serverName;
-    document.getElementById('topBarServerVersion').textContent = `v${serverVersion}`;
-    document.getElementById('statusDot').className = 'status-dot green';
-    document.getElementById('globalCorsWarning').style.display = 'none';
-
-    hideSetupModal();
-    
-    // Trigger first fetch
-    fetchLatestStats();
-    // Load library details
-    fetchLibraries();
-    
-  } catch (err) {
-    console.error('Connection test failed:', err);
-    feedback.style.display = 'block';
-    feedback.classList.add('error');
-    
-    if (err.message === '401') {
-      feedback.textContent = 'Invalid token. Please check and try again.';
-    } else {
-      feedback.textContent = 'Could not reach server. Verify URL/port & server state.';
-      corsNotice.style.display = 'block';
-    }
-  } finally {
-    connectBtn.disabled = false;
-    connectBtn.textContent = 'Connect Server';
-  }
-}
-
-// Testing configuration in Settings Tab
-async function testSettingsConnection() {
-  const urlInput = document.getElementById('settingsPlexUrl').value.trim();
-  const tokenInput = document.getElementById('settingsPlexToken').value.trim();
-  const feedback = document.getElementById('settingsFeedback');
-  
-  feedback.className = 'feedback-message';
-  feedback.style.display = 'none';
-
-  let formattedUrl = urlInput;
-  if (formattedUrl.endsWith('/')) {
-    formattedUrl = formattedUrl.slice(0, -1);
-  }
-
-  try {
-    const testRes = await fetch(`${formattedUrl}/?X-Plex-Token=${tokenInput}`, {
-      method: 'GET',
-      headers: { 'Accept': 'application/json' }
-    });
-
-    if (testRes.status === 401) {
-      throw new Error('401');
-    } else if (!testRes.ok) {
-      throw new Error('HTTP_ERROR');
-    }
-
-    const data = await testRes.json();
-    
-    feedback.style.display = 'block';
-    feedback.classList.add('success');
-    feedback.textContent = `✓ Connected to ${data.MediaContainer.friendlyName || 'Plex'} (v${data.MediaContainer.version})`;
-
-  } catch (err) {
-    feedback.style.display = 'block';
-    feedback.classList.add('error');
-    if (err.message === '401') {
-      feedback.textContent = 'Connection test failed: Invalid Plex Token.';
-    } else {
-      feedback.textContent = 'Connection test failed: Server unreachable or CORS blocked.';
-    }
-  }
-}
-
-// Saving configurations in Settings Tab
-function handleSettingsSave(e) {
-  e.preventDefault();
-  
-  const urlInput = document.getElementById('settingsPlexUrl').value.trim();
-  const tokenInput = document.getElementById('settingsPlexToken').value.trim();
-  const feedback = document.getElementById('settingsFeedback');
-
-  let formattedUrl = urlInput;
-  if (formattedUrl.endsWith('/')) {
-    formattedUrl = formattedUrl.slice(0, -1);
-  }
-
-  plexUrl = formattedUrl;
-  plexToken = tokenInput;
-
-  // Save to localStorage
-  localStorage.setItem('plexUrl', formattedUrl);
-  localStorage.setItem('plexToken', tokenInput);
-
-  feedback.className = 'feedback-message success';
-  feedback.style.display = 'block';
-  feedback.textContent = 'Settings updated successfully.';
-
-  // Perform a fresh poll
-  fetchLatestStats();
-  fetchLibraries();
-}
-
 // ── DISCONNECT ───────────────────────────────────────────────────────────────
 function disconnectServer() {
   // Clear localStorage
@@ -1105,7 +922,6 @@ function disconnectServer() {
   document.getElementById('authManualLink').style.display = 'none';
   document.getElementById('serverSelectorSection').style.display = 'none';
   document.getElementById('plexAuthSection').style.display = 'flex';
-  document.getElementById('setupForm').style.display = 'none';
   document.getElementById('setupFeedback').style.display = 'none';
   document.getElementById('setupFeedback').textContent = '';
 
@@ -2874,8 +2690,6 @@ window.addEventListener('pageshow', function (e) {
 // (Long-term: replace inline handlers with addEventListener in a future pass.)
 window.loginWithPlex              = loginWithPlex;
 window.connectToChosenServer      = connectToChosenServer;
-window.toggleManualConnection     = toggleManualConnection;
-window.handleSetupSubmit          = handleSetupSubmit;
 window.switchTab                  = switchTab;
 window.toggleTheme                = toggleTheme;
 window.togglePasswordVisibility   = togglePasswordVisibility;
@@ -2886,8 +2700,8 @@ window.handleHistoryUserFilter    = handleHistoryUserFilter;
 window.changeHistoryPage          = changeHistoryPage;
 window.exportHistoryCSV           = exportHistoryCSV;
 window.fetchStatsTab              = fetchStatsTab;
-window.handleSettingsSave         = handleSettingsSave;
 window.handlePollingIntervalChange = handlePollingIntervalChange;
-window.testSettingsConnection     = testSettingsConnection;
 window.disconnectServer           = disconnectServer;
+window.scanLibrary                = scanLibrary;
+window.scanAllLibraries           = scanAllLibraries;
 
