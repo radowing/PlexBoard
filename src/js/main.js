@@ -183,7 +183,6 @@ function initDOMCache() {
   DOM.historyPagLabel    = document.getElementById('historyPaginationLabel');
   DOM.btnPrevHistory     = document.getElementById('btnPrevHistory');
   DOM.btnNextHistory     = document.getElementById('btnNextHistory');
-  DOM.sessionsSearchInput = document.getElementById('sessionsSearchInput');
   DOM.retryCountdown     = document.getElementById('retryCountdown');
   DOM.btnRetryConnection = document.getElementById('btnRetryConnection');
 }

@@ -1049,38 +1049,6 @@ h3 {
   text-decoration: underline;
 }
 
-/* Session search bar */
-.sessions-search-bar {
-  width: 100%;
-  margin-bottom: 18px;
-}
-
-.sessions-search-bar input {
-  width: 100%;
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 9px 14px 9px 38px;
-  color: var(--text-primary);
-  font-family: inherit;
-  font-size: var(--font-sm);
-  outline: none;
-  transition:
-    border-color var(--duration-fast) var(--ease-out),
-    box-shadow var(--duration-fast) var(--ease-out);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23737373' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cline x1='21' y1='21' x2='16.65' y2='16.65'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: 12px center;
-}
-
-.sessions-search-bar input:focus {
-  border-color: var(--border-focus);
-  box-shadow: 0 0 0 3px var(--accent-ring);
-}
-
-.sessions-search-bar input::placeholder {
-  color: var(--text-faint);
-}
 
 /* Settings card */
 .settings-card {
@@ -2423,9 +2391,6 @@ body.light-theme #authCodeDisplay {
   background-color: var(--bg-surface-elevated);
 }
 
-body.light-theme .sessions-search-bar input {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2371717a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cline x1='21' y1='21' x2='16.65' y2='16.65'/%3E%3C/svg%3E");
-}
 
 
 /* ─────────────────────────────────────────────────────────────────────────── */
