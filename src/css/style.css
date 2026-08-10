@@ -1344,6 +1344,103 @@ h3 {
   gap: 16px;
 }
 
+.overview-layout-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.library-composition-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.library-composition-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.library-composition-title {
+  font-size: var(--font-sm);
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.library-composition-bar {
+  display: flex;
+  height: 12px;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  background-color: var(--bg-surface-elevated);
+}
+
+.library-composition-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: var(--font-xs);
+  margin-top: 4px;
+}
+
+.library-composition-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.library-composition-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.library-composition-legend-label {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.library-composition-legend-value {
+  color: var(--text-muted);
+}
+
+.overview-library-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.overview-library-summary-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.overview-library-summary-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.overview-library-summary-title {
+  font-weight: 600;
+  font-size: var(--font-md);
+}
+
+.overview-library-summary-subtitle {
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+}
+
+.overview-library-summary-stats {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--font-sm);
+  color: var(--text-muted);
+}
+
 .mini-sessions-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border);
@@ -3412,10 +3509,15 @@ html.auth-precheck .splash-loader {
 .py-6  { padding-top: 6px; padding-bottom: 6px; }
 .px-14 { padding-left: 14px; padding-right: 14px; }
 
+.flex { display: flex; }
+.flex-1 { flex: 1; }
 .flex-col { display: flex; flex-direction: column; }
 .flex-row { display: flex; flex-direction: row; }
 .items-center { align-items: center; }
 .justify-center { justify-content: center; }
+.justify-between { justify-content: space-between; }
+.overflow-hidden { overflow: hidden; }
+.overflow-y-auto { overflow-y: auto; }
 .gap-8  { gap: 8px; }
 .gap-12 { gap: 12px; }
 .gap-16 { gap: 16px; }

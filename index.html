@@ -143,13 +143,6 @@
           <span>Sessions</span>
         </button>
         
-        <button class="sidebar-nav-item" data-tab="libraries" onclick="switchTab('libraries')">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
-          </svg>
-          <span>Libraries</span>
-        </button>
-        
         <button class="sidebar-nav-item" data-tab="history" onclick="switchTab('history')">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="10"></circle>
@@ -253,29 +246,71 @@
 
           <!-- Chart & Mini sessions layout -->
           <div class="overview-layout">
-            <!-- Bandwidth Chart Card -->
-            <div class="chart-card">
-              <h3>Live Bandwidth Usage (LAN & WAN)</h3>
-              <div class="chart-wrapper">
-                <canvas id="bandwidthChart"></canvas>
+            
+            <!-- LEFT COLUMN -->
+            <div class="overview-layout-col">
+              <!-- Bandwidth Chart Card -->
+              <div class="chart-card flex-col flex-1">
+                <h3>Live Bandwidth Usage (LAN & WAN)</h3>
+                <div class="chart-wrapper flex-1" style="min-height: 215px;">
+                  <canvas id="bandwidthChart"></canvas>
+                </div>
               </div>
-            </div>
 
-            <!-- Active Sessions Quick View -->
-            <div class="mini-sessions-card">
-              <div class="mini-sessions-header">
-                <h3>Active Streams</h3>
-                <button class="text-link" onclick="switchTab('sessions')">View All</button>
-              </div>
-              <div class="mini-sessions-list" id="overviewMiniSessionsList">
-                <div class="empty-state">
-                  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <polygon points="5 3 19 12 5 21 5 3"></polygon>
-                  </svg>
-                  <span>No active streams</span>
+              <!-- Library Composition Box -->
+              <div class="card library-composition-card">
+                <div class="library-composition-header">
+                  <h3 class="library-composition-title">Library Composition</h3>
+                  <span id="lib-composition-total" class="stats-num text-faint" style="font-size: var(--font-xs);"></span>
+                </div>
+                
+                <div id="lib-composition-bar" class="library-composition-bar">
+                  <!-- Loaded via JS -->
+                </div>
+                
+                <div id="lib-composition-legend" class="library-composition-legend">
+                  <!-- Loaded via JS -->
                 </div>
               </div>
             </div>
+
+            <!-- RIGHT COLUMN -->
+            <div class="overview-layout-col">
+              <!-- Active Sessions Quick View -->
+              <div class="mini-sessions-card flex-col flex-1">
+                <div class="mini-sessions-header">
+                  <h3>Active Streams</h3>
+                  <button class="text-link" onclick="switchTab('sessions')">View All</button>
+                </div>
+                <div class="mini-sessions-list flex-1 overflow-y-auto" id="overviewMiniSessionsList">
+                  <div class="empty-state">
+                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                    </svg>
+                    <span>No active streams</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- All Libraries Summary Card -->
+              <div class="card overview-library-summary" id="overview-library-summary">
+                <div class="overview-library-summary-header">
+                  <div class="library-icon text-accent" style="font-size: 24px;">📚</div>
+                  <div class="overview-library-summary-info">
+                    <div class="overview-library-summary-title">All Libraries</div>
+                    <div class="overview-library-summary-subtitle">Total: <span id="lib-total-count">0</span> Libraries</div>
+                  </div>
+                </div>
+                <div class="overview-library-summary-stats">
+                  <span>Items: <strong id="lib-count-all" class="stats-num text-primary">Loading...</strong></span>
+                  <span>Last Scanned: <strong id="lib-scanned-all" class="stats-num text-primary">Never</strong></span>
+                </div>
+                <button class="btn-secondary w-full mt-8" id="btn-scan-all" onclick="scanAllLibraries()">
+                  Scan All Libraries
+                </button>
+              </div>
+            </div>
+            
           </div>
         </section>
 
@@ -299,23 +334,7 @@
           </div>
         </section>
 
-        <!-- SECTION 3: LIBRARIES -->
-        <section id="view-libraries" class="tab-view">
-          <h2 class="mb-20">Media Libraries</h2>
-          
-          <div class="libraries-grid" id="librariesGrid">
-            <!-- Loaded via JS -->
-          </div>
-
-          <div class="chart-card mt-24">
-            <h3>Library Items Breakdown</h3>
-            <div class="chart-wrapper">
-              <canvas id="libraryChart"></canvas>
-            </div>
-          </div>
-        </section>
-
-        <!-- SECTION 4: HISTORY -->
+        <!-- SECTION 3: HISTORY -->
         <section id="view-history" class="tab-view">
           <div class="history-header">
             <h2>Watch History</h2>
@@ -354,7 +373,7 @@
           </div>
         </section>
 
-        <!-- SECTION 5: STATS -->
+        <!-- SECTION 4: STATS -->
         <section id="view-stats" class="tab-view">
           <div class="stats-header">
             <h2>Statistics <span class="stats-sub-label">— last 30 days</span></h2>

@@ -44,7 +44,6 @@ const bandwidthData = {
 let bandwidthChartInstance = null;
 
 // Library breakdown details
-let libraryChartInstance = null;
 let librariesCache = [];
 
 // Stats Tab state
@@ -184,7 +183,6 @@ function initDOMCache() {
   DOM.historyPagLabel    = document.getElementById('historyPaginationLabel');
   DOM.btnPrevHistory     = document.getElementById('btnPrevHistory');
   DOM.btnNextHistory     = document.getElementById('btnNextHistory');
-  DOM.librariesGrid      = document.getElementById('librariesGrid');
   DOM.sessionsSearchInput = document.getElementById('sessionsSearchInput');
   DOM.retryCountdown     = document.getElementById('retryCountdown');
   DOM.btnRetryConnection = document.getElementById('btnRetryConnection');
@@ -726,7 +724,7 @@ function togglePasswordVisibility(id, btn) {
 
 // ── TAB NAVIGATION ───────────────────────────────────────────────────────────
 function switchTab(tabId) {
-  if (activeTab === tabId && tabId !== 'libraries' && tabId !== 'history') return; // Skip no-op switches
+  if (activeTab === tabId && tabId !== 'history') return; // Skip no-op switches
   activeTab = tabId;
   
   // Update Sidebar Items — use cached querySelectorAll result
@@ -745,9 +743,6 @@ function switchTab(tabId) {
     if (!bandwidthChartInstance) {
       initBandwidthChart();
     }
-  } else if (tabId === 'libraries') {
-    // Only re-fetch if not loaded yet; use force=true for manual refresh
-    fetchLibraries(false);
   } else if (tabId === 'history') {
     fetchHistory();
   } else if (tabId === 'stats') {
@@ -774,10 +769,6 @@ function toggleTheme() {
     bandwidthChartInstance.destroy();
     bandwidthChartInstance = null;
     initBandwidthChart();
-  }
-  if (libraryChartInstance) {
-    // Rebuild library chart
-    renderLibraryChart();
   }
   // Rebuild stats charts if they exist
   if (_statsLoaded) {
@@ -1525,17 +1516,11 @@ function renderActiveSessions(sessions) {
   }).join('');
 }
 
-// ── LIBRARIES TAB ────────────────────────────────────────────────────────────
+// ── LIBRARIES ────────────────────────────────────────────────────────────
 // force=true bypasses the cache and always re-fetches from server
 async function fetchLibraries(force = false) {
   if (connectionStatus !== 'connected') return;
   if (!force && _librariesLoaded) return; // Skip if already loaded and not forced
-
-  const grid = DOM.librariesGrid;
-  // Show Skeleton layout
-  grid.innerHTML = Array(3).fill(0).map(() => `
-    <div class="library-card skeleton-pulse h-160" style="border: 1px solid var(--border);"></div>
-  `).join('');
 
   try {
     const res = await fetch(`${plexUrl}/library/sections?X-Plex-Token=${plexToken}`, {
@@ -1552,197 +1537,95 @@ async function fetchLibraries(force = false) {
     // Update general overview count
     DOM.kpiLibraries.textContent = libraries.length;
 
-    // Render library cards
-    let cardsHtml = libraries.map(lib => {
-      let emoji = '📁';
-      if (lib.type === 'movie') emoji = '🎬';
-      if (lib.type === 'show') emoji = '📺';
-      if (lib.type === 'artist') emoji = '🎵';
-      if (lib.type === 'photo') emoji = '📷';
+    // Update new library summary card
+    const countAllSpan = document.getElementById('lib-count-all');
+    const scannedAllSpan = document.getElementById('lib-scanned-all');
+    const totalCountSpan = document.getElementById('lib-total-count');
+    
+    if (totalCountSpan) totalCountSpan.textContent = libraries.length;
+    
+    let totalItems = 0;
+    let latestScannedAt = 0;
 
-      const scannedText = formatRelativeTime(lib.scannedAt);
-
-      return `
-        <div class="library-card" id="lib-card-${lib.key}">
-          <div class="library-card-header">
-            <div class="library-icon">${emoji}</div>
-            <div class="library-card-info">
-              <div class="library-name" title="${lib.title}">${lib.title}</div>
-              <div class="library-type">${lib.type} Library</div>
-            </div>
-          </div>
-          <div class="library-card-stats">
-            <span>Items: <strong id="lib-count-${lib.key}" class="stats-num">Loading...</strong></span>
-            <span>Last Scanned: <strong class="stats-num">${scannedText}</strong></span>
-          </div>
-          <div class="library-card-actions">
-            <button class="btn-secondary btn-full-width" id="btn-scan-${lib.key}" onclick="scanLibrary('${lib.key}')">
-              Scan Library
-            </button>
-          </div>
-        </div>
-      `;
-    }).join('');
-
-    if (libraries.length > 0) {
-      let latestScannedAt = 0;
-      libraries.forEach(lib => {
-        if (lib.scannedAt && lib.scannedAt > latestScannedAt) {
-          latestScannedAt = lib.scannedAt;
+    // Fetch size for each library and determine latest scan
+    const promises = libraries.map(async (lib) => {
+      if (lib.scannedAt && lib.scannedAt > latestScannedAt) {
+        latestScannedAt = lib.scannedAt;
+      }
+      try {
+        const sizeRes = await fetch(`${plexUrl}/library/sections/${lib.key}/all?X-Plex-Container-Start=0&X-Plex-Container-Size=0&X-Plex-Token=${plexToken}`, {
+          headers: getPlexHeaders()
+        });
+        if (sizeRes.ok) {
+          const sizeData = await sizeRes.json();
+          const count = sizeData.MediaContainer.totalSize || sizeData.MediaContainer.size || 0;
+          lib.itemCount = count;
+          totalItems += count;
         }
-      });
-      const allScannedText = latestScannedAt > 0 ? formatRelativeTime(latestScannedAt) : 'Never';
+      } catch (e) {
+        console.warn('Failed to fetch size for library:', lib.key, e);
+      }
+    });
 
-      cardsHtml += `
-        <div class="library-card" id="lib-card-all">
-          <div class="library-card-header">
-            <div class="library-icon text-accent">📚</div>
-            <div class="library-card-info">
-              <div class="library-name" title="All Libraries">All Libraries</div>
-              <div class="library-type">Total: ${libraries.length} Libraries</div>
-            </div>
-          </div>
-          <div class="library-card-stats">
-            <span>Items: <strong id="lib-count-all" class="stats-num">Loading...</strong></span>
-            <span>Last Scanned: <strong id="lib-scanned-all" class="stats-num">${allScannedText}</strong></span>
-          </div>
-          <div class="library-card-actions">
-            <button class="btn-primary btn-full-width" id="btn-scan-all" onclick="scanAllLibraries()">
-              Scan All Libraries
-            </button>
-          </div>
-        </div>
-      `;
+    await Promise.all(promises);
+
+    if (countAllSpan) {
+      countAllSpan.textContent = totalItems.toLocaleString();
+    }
+    
+    if (scannedAllSpan) {
+      scannedAllSpan.textContent = latestScannedAt > 0 ? formatRelativeTime(latestScannedAt) : 'Never';
     }
 
-    grid.innerHTML = cardsHtml;
+    // Render Composition Bar
+    const compBar = document.getElementById('lib-composition-bar');
+    const compLegend = document.getElementById('lib-composition-legend');
+    const compTotal = document.getElementById('lib-composition-total');
 
-    // Trigger item count query for each library asynchronously
-    // Track how many counts remain so we render the chart only once at the end
-    _pendingLibraryCounts = libraries.length;
-    libraries.forEach(lib => {
-      fetchLibraryCount(lib.key);
-    });
+    if (compBar && compLegend) {
+      if (totalItems === 0) {
+        compBar.innerHTML = '<div style="width: 100%; background: var(--bg-surface-elevated);"></div>';
+        compLegend.innerHTML = '<span>No items found</span>';
+        if (compTotal) compTotal.textContent = '';
+      } else {
+        if (compTotal) compTotal.textContent = totalItems.toLocaleString() + ' Items';
+
+        const sortedLibs = [...libraries].sort((a, b) => (b.itemCount || 0) - (a.itemCount || 0));
+        
+        const palette = [
+          '#e5a00d', '#16a34a', '#3b82f6', '#9333ea', 
+          '#ec4899', '#ef4444', '#06b6d4', '#f97316'
+        ];
+
+        let barHtml = '';
+        let legendHtml = '';
+        
+        sortedLibs.forEach((lib, idx) => {
+          const count = lib.itemCount || 0;
+          if (count === 0) return;
+          const pct = (count / totalItems) * 100;
+          const color = palette[idx % palette.length];
+          
+          barHtml += `<div style="width: ${pct}%; background-color: ${color}; transition: width 0.3s ease;" title="${lib.title}: ${count.toLocaleString()} (${pct.toFixed(1)}%)"></div>`;
+          
+          legendHtml += `
+            <div class="library-composition-legend-item">
+              <div class="library-composition-legend-dot" style="background-color: ${color};"></div>
+              <span class="library-composition-legend-label">${lib.title}</span>
+              <span class="stats-num library-composition-legend-value">${count.toLocaleString()}</span>
+            </div>
+          `;
+        });
+        
+        compBar.innerHTML = barHtml;
+        compLegend.innerHTML = legendHtml;
+      }
+    }
 
   } catch (err) {
     console.error('Fetch libraries failed:', err);
-    grid.innerHTML = `
-      <div class="empty-state col-span-full">
-        <span>Failed to load libraries. Server unreachable.</span>
-      </div>
-    `;
-  }
-}
-
-// Counter for pending library count fetches — used to render chart exactly once
-let _pendingLibraryCounts = 0;
-
-// Secondary fetch for item counts in each library section
-async function fetchLibraryCount(id) {
-  try {
-    const res = await fetch(`${plexUrl}/library/sections/${id}/all?X-Plex-Container-Start=0&X-Plex-Container-Size=0&X-Plex-Token=${plexToken}`, {
-      headers: getPlexHeaders()
-    });
-    if (!res.ok) throw new Error();
-    const data = await res.json();
-    
-    const totalItems = data.MediaContainer.totalSize || data.MediaContainer.size || 0;
-    const countSpan = document.getElementById(`lib-count-${id}`);
-    if (countSpan) {
-      countSpan.textContent = totalItems.toLocaleString();
-    }
-
-    // Cache count in library object for chart rendering
-    const libObj = librariesCache.find(l => l.key === id);
-    if (libObj) {
-      libObj.itemCount = totalItems;
-    }
-
-    updateAllLibrariesCount();
-
-    // Only render chart once all library counts have arrived
-    _pendingLibraryCounts = Math.max(0, _pendingLibraryCounts - 1);
-    if (_pendingLibraryCounts === 0) {
-      renderLibraryChart();
-    }
-
-  } catch (err) {
-    console.error(`Fetch library ${id} size failed:`, err);
-    const countSpan = document.getElementById(`lib-count-${id}`);
-    if (countSpan) countSpan.textContent = 'Error';
-    updateAllLibrariesCount();
-    _pendingLibraryCounts = Math.max(0, _pendingLibraryCounts - 1);
-    if (_pendingLibraryCounts === 0) {
-      renderLibraryChart();
-    }
-  }
-}
-
-// Update the total item count across all libraries
-function updateAllLibrariesCount() {
-  if (!librariesCache || librariesCache.length === 0) return;
-  
-  let total = 0;
-  let anyLoading = false;
-  let anyError = false;
-  
-  librariesCache.forEach(lib => {
-    if (lib.itemCount === undefined) {
-      const countSpan = document.getElementById(`lib-count-${lib.key}`);
-      if (countSpan && countSpan.textContent === 'Error') {
-        anyError = true;
-      } else {
-        anyLoading = true;
-      }
-    } else {
-      total += lib.itemCount;
-    }
-  });
-
-  const totalSpan = document.getElementById('lib-count-all');
-  if (totalSpan) {
-    if (anyLoading) {
-      totalSpan.textContent = total > 0 ? `${total.toLocaleString()}...` : 'Loading...';
-    } else if (anyError && total === 0) {
-      totalSpan.textContent = 'Error';
-    } else {
-      totalSpan.textContent = total.toLocaleString();
-    }
-  }
-}
-
-// Refresh Library scan trigger
-async function scanLibrary(id) {
-  const btn = document.getElementById(`btn-scan-${id}`);
-  const oldText = btn.textContent;
-  
-  btn.disabled = true;
-  btn.textContent = 'Scanning...';
-
-  try {
-    // Plex supports GET to /library/sections/{id}/refresh
-    const res = await fetch(`${plexUrl}/library/sections/${id}/refresh?X-Plex-Token=${plexToken}`, {
-      method: 'GET',
-      headers: getPlexHeaders()
-    });
-
-    if (!res.ok) throw new Error();
-
-    // Keep disabled for 4s as visual feedback
-    setTimeout(() => {
-      btn.disabled = false;
-      btn.textContent = oldText;
-      _librariesLoaded = false; // Invalidate cache so next visit re-fetches
-      fetchLibraries(true); // Force refresh state
-    }, 4000);
-
-  } catch (err) {
-    console.error('Scan library failed:', err);
-    btn.textContent = 'Failed';
-    setTimeout(() => {
-      btn.disabled = false;
-      btn.textContent = oldText;
-    }, 2000);
+    const countAllSpan = document.getElementById('lib-count-all');
+    if (countAllSpan) countAllSpan.textContent = 'Error';
   }
 }
 
@@ -1751,19 +1634,10 @@ async function scanAllLibraries() {
   if (!librariesCache || librariesCache.length === 0) return;
 
   const btn = document.getElementById('btn-scan-all');
-  const oldText = btn.textContent;
+  const oldContent = btn.innerHTML;
   
   btn.disabled = true;
-  btn.textContent = 'Scanning All...';
-
-  // Temporarily disable and update individual buttons for feedback
-  librariesCache.forEach(lib => {
-    const libBtn = document.getElementById(`btn-scan-${lib.key}`);
-    if (libBtn && !libBtn.disabled) {
-      libBtn.disabled = true;
-      libBtn.textContent = 'Scanning...';
-    }
-  });
+  btn.innerHTML = '<span style="font-size: var(--font-md); font-weight: 600; color: var(--text-primary);">Scanning All...</span>';
 
   try {
     // Fire scan requests for all libraries in parallel
@@ -1782,15 +1656,7 @@ async function scanAllLibraries() {
     // Keep disabled for 4s as visual feedback
     setTimeout(() => {
       btn.disabled = false;
-      btn.textContent = oldText;
-      
-      librariesCache.forEach(lib => {
-        const libBtn = document.getElementById(`btn-scan-${lib.key}`);
-        if (libBtn) {
-          libBtn.disabled = false;
-          libBtn.textContent = 'Scan Library';
-        }
-      });
+      btn.innerHTML = oldContent;
       
       _librariesLoaded = false; // Invalidate cache
       fetchLibraries(true); // Force refresh state to update scan times
@@ -1798,100 +1664,14 @@ async function scanAllLibraries() {
 
   } catch (err) {
     console.error('Scan all libraries failed:', err);
-    btn.textContent = 'Failed';
+    btn.innerHTML = '<span style="font-size: var(--font-md); font-weight: 600; color: var(--error-fg);">Failed</span>';
     setTimeout(() => {
       btn.disabled = false;
-      btn.textContent = oldText;
-      
-      librariesCache.forEach(lib => {
-        const libBtn = document.getElementById(`btn-scan-${lib.key}`);
-        if (libBtn) {
-          libBtn.disabled = false;
-          libBtn.textContent = 'Scan Library';
-        }
-      });
+      btn.innerHTML = oldContent;
     }, 2000);
   }
 }
 
-// RENDER: Library Chart (Bar Chart)
-function renderLibraryChart() {
-  const ctx = document.getElementById('libraryChart');
-  if (!ctx) return;
-
-  const isLight = document.body.classList.contains('light-theme');
-  const gridColor = isLight ? 'rgba(0, 0, 0, 0.05)' : 'rgba(255, 255, 255, 0.05)';
-  const labelColor = getComputedStyle(document.body).getPropertyValue('--text-muted').trim() || '#888888';
-
-  // Gather labels and data
-  const chartLabels = [];
-  const chartData = [];
-
-  librariesCache.forEach(lib => {
-    if (lib.itemCount !== undefined) {
-      chartLabels.push(lib.title);
-      chartData.push(lib.itemCount);
-    }
-  });
-
-  if (chartLabels.length === 0) return;
-
-  // Update chart in-place if it already exists (avoids a full destroy+recreate cycle)
-  if (libraryChartInstance) {
-    libraryChartInstance.data.labels = chartLabels;
-    libraryChartInstance.data.datasets[0].data = chartData;
-    libraryChartInstance.options.scales.x.grid.color = gridColor;
-    libraryChartInstance.options.scales.x.ticks.color = labelColor;
-    libraryChartInstance.options.scales.y.ticks.color = labelColor;
-    libraryChartInstance.update();
-    return;
-  }
-
-  libraryChartInstance = new Chart(ctx, {
-    type: 'bar',
-    data: {
-      labels: chartLabels,
-      datasets: [{
-        label: 'Total Items',
-        data: chartData,
-        backgroundColor: getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#e5a00d', // Plex Gold
-        borderWidth: 0,
-        borderRadius: 4
-      }]
-    },
-    options: {
-      indexAxis: 'y', // Horizontal bars
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          callbacks: {
-            label: function(context) {
-              return `Items: ${context.raw.toLocaleString()}`;
-            }
-          }
-        }
-      },
-      scales: {
-        x: {
-          grid: { color: gridColor },
-          ticks: {
-            color: labelColor,
-            font: { family: "'Geist', 'Inter', sans-serif", size: 10 }
-          }
-        },
-        y: {
-          grid: { display: false },
-          ticks: {
-            color: labelColor,
-            font: { family: "'Geist', 'Inter', sans-serif", size: 11 }
-          }
-        }
-      }
-    }
-  });
-}
 
 // ── HISTORY TAB ──────────────────────────────────────────────────────────────
 
@@ -2726,6 +2506,5 @@ window.exportHistoryCSV           = exportHistoryCSV;
 window.fetchStatsTab              = fetchStatsTab;
 window.handlePollingIntervalChange = handlePollingIntervalChange;
 window.disconnectServer           = disconnectServer;
-window.scanLibrary                = scanLibrary;
 window.scanAllLibraries           = scanAllLibraries;
 
