@@ -928,11 +928,12 @@ function startTimers() {
   if (connectionStatus !== 'connected') return;
   
   let progressMs = 0;
-  let isRefreshCircleInverted = false;
+  let isErasing = false;
+  const C = 50.265;
   
   if (DOM.refreshCircle && DOM.refreshCircleTrack) {
     DOM.refreshCircle.style.transition = 'none';
-    DOM.refreshCircle.style.strokeDashoffset = 50.265;
+    DOM.refreshCircle.style.strokeDashoffset = C;
     DOM.refreshCircleTrack.setAttribute('stroke', 'var(--border)');
     DOM.refreshCircle.setAttribute('stroke', 'currentColor');
     void DOM.refreshCircle.offsetWidth;
@@ -945,24 +946,28 @@ function startTimers() {
     
     if (pollingInterval > 0 && autoRefreshActive) {
       const percent = Math.min(progressMs / pollingInterval, 1);
-      const offset = 50.265 - (50.265 * percent);
+      
+      let offset;
+      if (!isErasing) {
+        // Filling: C down to 0
+        offset = C - (C * percent);
+      } else {
+        // Erasing: 0 down to -C
+        offset = 0 - (C * percent);
+      }
+      
       if (DOM.refreshCircle) {
         DOM.refreshCircle.style.strokeDashoffset = offset;
       }
       
       if (progressMs >= pollingInterval) {
         progressMs = 0;
+        isErasing = !isErasing;
         
-        if (DOM.refreshCircle && DOM.refreshCircleTrack) {
-          isRefreshCircleInverted = !isRefreshCircleInverted;
-          const bg = isRefreshCircleInverted ? 'currentColor' : 'var(--border)';
-          const fg = isRefreshCircleInverted ? 'var(--border)' : 'currentColor';
-          
+        if (!isErasing && DOM.refreshCircle) {
+          // Finished erasing (-C), instantly reset to C before next filling cycle
           DOM.refreshCircle.style.transition = 'none';
-          DOM.refreshCircle.style.strokeDashoffset = 50.265;
-          DOM.refreshCircleTrack.setAttribute('stroke', bg);
-          DOM.refreshCircle.setAttribute('stroke', fg);
-          
+          DOM.refreshCircle.style.strokeDashoffset = C;
           void DOM.refreshCircle.offsetWidth;
           DOM.refreshCircle.style.transition = 'stroke-dashoffset 0.1s linear';
         }
