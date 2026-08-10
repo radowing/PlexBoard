@@ -29,7 +29,7 @@ let activeTab = 'overview';
 let theme = 'dark';
 
 // Polling Intervals
-let pollingInterval = 5000; // ms
+let pollingInterval = 2000; // ms
 let statusPollTimer = null;
 let secondsSinceUpdate = 0;
 let counterTimer = null;
@@ -38,9 +38,9 @@ let autoRefreshActive = true;
 // Bandwidth History (up to 60 points)
 const MAX_CHART_POINTS = 60;
 const bandwidthData = {
-  labels: [],
-  lan: [],
-  wan: []
+  labels: Array(MAX_CHART_POINTS).fill(''),
+  lan: Array(MAX_CHART_POINTS).fill(null),
+  wan: Array(MAX_CHART_POINTS).fill(null)
 };
 let bandwidthChartInstance = null;
 
@@ -206,18 +206,7 @@ window.addEventListener('DOMContentLoaded', () => {
   initDOMCache();
 
   // Setup Initial empty chart points
-  const now = new Date();
-  for (let i = MAX_CHART_POINTS - 1; i >= 0; i--) {
-    const timeStr = new Date(now.getTime() - i * 5000).toLocaleTimeString(undefined, {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: false
-    });
-    bandwidthData.labels.push(timeStr);
-    bandwidthData.lan.push(0);
-    bandwidthData.wan.push(0);
-  }
+  // Points are now padded with nulls and inserted left-to-right when new data arrives.
   
   // Restore theme from localStorage, fall back to system preference
   const savedTheme = localStorage.getItem('plexboardTheme');
@@ -1152,15 +1141,20 @@ async function fetchLatestStats() {
     const lanMbps = parseFloat((totalLanBw / 1000).toFixed(2));
     const wanMbps = parseFloat((totalWanBw / 1000).toFixed(2));
 
-    bandwidthData.labels.push(nowLabel);
-    bandwidthData.lan.push(lanMbps);
-    bandwidthData.wan.push(wanMbps);
+    const nullIdx = bandwidthData.lan.indexOf(null);
+    if (nullIdx !== -1) {
+      bandwidthData.labels[nullIdx] = nowLabel;
+      bandwidthData.lan[nullIdx] = lanMbps;
+      bandwidthData.wan[nullIdx] = wanMbps;
+    } else {
+      bandwidthData.labels.push(nowLabel);
+      bandwidthData.lan.push(lanMbps);
+      bandwidthData.wan.push(wanMbps);
 
-    // Keep maximum points — splice is faster than 3 shifts for large arrays
-    if (bandwidthData.labels.length > MAX_CHART_POINTS) {
-      bandwidthData.labels.splice(0, bandwidthData.labels.length - MAX_CHART_POINTS);
-      bandwidthData.lan.splice(0, bandwidthData.lan.length - MAX_CHART_POINTS);
-      bandwidthData.wan.splice(0, bandwidthData.wan.length - MAX_CHART_POINTS);
+      // Keep maximum points
+      bandwidthData.labels.shift();
+      bandwidthData.lan.shift();
+      bandwidthData.wan.shift();
     }
 
     // Refresh Chart rendering — only when overview tab is visible
