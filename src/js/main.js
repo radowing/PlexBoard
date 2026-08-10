@@ -300,7 +300,6 @@ async function loginWithPlex() {
   const feedback = document.getElementById('setupFeedback');
   const progressDiv = document.getElementById('authProgress');
   const statusText = document.getElementById('authStatusText');
-  const codeDisplay = document.getElementById('authCodeDisplay');
   const manualLink = document.getElementById('authManualLink');
   const linkUrl = document.getElementById('authLinkUrl');
   const btnPlexLogin = document.getElementById('btnPlexLogin');
@@ -308,7 +307,6 @@ async function loginWithPlex() {
   feedback.style.display = 'none';
   progressDiv.style.display = 'flex';
   statusText.textContent = 'Generating sign-in code...';
-  codeDisplay.style.display = 'none';
   manualLink.style.display = 'none';
   btnPlexLogin.disabled = true;
 
@@ -332,9 +330,7 @@ async function loginWithPlex() {
     currentPinId = pinData.id;
     const code = pinData.code;
 
-    codeDisplay.textContent = code;
-    codeDisplay.style.display = 'block';
-    statusText.textContent = 'Authorize PlexBoard in the popup window. Code:';
+    statusText.textContent = 'Authorize PlexBoard in the popup window.';
 
     const authUrl = `https://app.plex.tv/auth#?clientID=${clientId}&code=${code}&context%5Bdevice%5D%5Bproduct%5D=PlexBoard`;
     linkUrl.href = authUrl;
@@ -376,7 +372,6 @@ async function loginWithPlex() {
             authPopup.close();
           }
 
-          codeDisplay.style.display = 'none';
           manualLink.style.display = 'none';
           progressDiv.style.display = 'none';
           localStorage.setItem('plexUserToken', pollData.authToken);
@@ -921,8 +916,6 @@ function disconnectServer() {
   // Reset Setup Modal UI to default
   document.getElementById('btnPlexLogin').disabled = false;
   document.getElementById('authProgress').style.display = 'none';
-  document.getElementById('authCodeDisplay').style.display = 'none';
-  document.getElementById('authCodeDisplay').textContent = '';
   document.getElementById('authManualLink').style.display = 'none';
   document.getElementById('serverSelectorSection').style.display = 'none';
   document.getElementById('plexAuthSection').style.display = 'flex';

@@ -3505,16 +3505,6 @@ html.fast-boot #app {
 .col-span-full { grid-column: 1 / -1; }
 .object-cover { object-fit: cover; }
 
-.auth-code-box {
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: 4px;
-  padding: 10px 20px;
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  color: var(--accent);
-}
 
 .text-error { color: var(--error); }
 .text-muted { color: var(--text-muted); }

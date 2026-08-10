@@ -79,7 +79,6 @@
         <div id="authProgress" class="flex-col items-center gap-12 mt-10 text-center" style="display: none;">
           <div class="spinner"></div>
           <p id="authStatusText" class="help-text">Waiting for authorization...</p>
-          <div id="authCodeDisplay" class="auth-code-box my-8" style="display: none;"></div>
           <p id="authManualLink" class="help-text" style="display: none;">Popup blocked? <a href="#" target="_blank" id="authLinkUrl" class="text-accent" style="text-decoration: underline;">Click here to authorize</a></p>
         </div>
 
@@ -297,7 +296,12 @@
               <!-- All Libraries Summary Card -->
               <div class="card overview-library-summary" id="overview-library-summary">
                 <div class="overview-library-summary-header">
-                  <div class="library-icon text-accent" style="font-size: 24px;">📚</div>
+                  <div class="library-icon text-accent">
+                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+                      <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+                    </svg>
+                  </div>
                   <div class="overview-library-summary-info">
                     <div class="overview-library-summary-title">All Libraries</div>
                     <div class="overview-library-summary-subtitle">Total: <span id="lib-total-count">0</span> Libraries</div>
