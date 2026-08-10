@@ -167,6 +167,7 @@ function initDOMCache() {
   DOM.kpiLibraries       = document.getElementById('kpiLibraries');
   DOM.kpiServerVersion   = document.getElementById('kpiServerVersion');
   DOM.refreshCircle      = document.getElementById('refreshCircle');
+  DOM.refreshCircleTrack = document.getElementById('refreshCircleTrack');
   DOM.statusDot          = document.getElementById('statusDot');
   DOM.globalCorsWarning  = document.getElementById('globalCorsWarning');
   DOM.sessionsGrid       = document.getElementById('sessionsGrid');
@@ -927,6 +928,17 @@ function startTimers() {
   if (connectionStatus !== 'connected') return;
   
   let progressMs = 0;
+  let isRefreshCircleInverted = false;
+  
+  if (DOM.refreshCircle && DOM.refreshCircleTrack) {
+    DOM.refreshCircle.style.transition = 'none';
+    DOM.refreshCircle.style.strokeDashoffset = 50.265;
+    DOM.refreshCircleTrack.setAttribute('stroke', 'var(--border)');
+    DOM.refreshCircle.setAttribute('stroke', 'currentColor');
+    void DOM.refreshCircle.offsetWidth;
+    DOM.refreshCircle.style.transition = 'stroke-dashoffset 0.1s linear';
+  }
+
   // Use a 100ms interval for smooth progress bar animation
   counterTimer = setInterval(() => {
     progressMs += 100;
@@ -940,6 +952,21 @@ function startTimers() {
       
       if (progressMs >= pollingInterval) {
         progressMs = 0;
+        
+        if (DOM.refreshCircle && DOM.refreshCircleTrack) {
+          isRefreshCircleInverted = !isRefreshCircleInverted;
+          const bg = isRefreshCircleInverted ? 'currentColor' : 'var(--border)';
+          const fg = isRefreshCircleInverted ? 'var(--border)' : 'currentColor';
+          
+          DOM.refreshCircle.style.transition = 'none';
+          DOM.refreshCircle.style.strokeDashoffset = 50.265;
+          DOM.refreshCircleTrack.setAttribute('stroke', bg);
+          DOM.refreshCircle.setAttribute('stroke', fg);
+          
+          void DOM.refreshCircle.offsetWidth;
+          DOM.refreshCircle.style.transition = 'stroke-dashoffset 0.1s linear';
+        }
+
         fetchLatestStats();
       }
     }
