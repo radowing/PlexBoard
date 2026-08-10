@@ -1,0 +1,96 @@
+// ── STATE MODULE ────────────────────────────────────────────────────────────
+// Replaces the flat state variables from the monolithic main.js.
+
+const MAX_CHART_POINTS = 60;
+export const STATS_DAYS = 30;
+export const HISTORY_LIMIT = 20;
+
+export const state = {
+  plexUrl: '',
+  plexToken: '',
+  serverName: 'Offline',
+  serverVersion: '0.0.0',
+  connectionStatus: 'disconnected', // 'connected' or 'disconnected'
+
+  // Plex OAuth & Discovery variables
+  discoveredServers: [],
+  currentPinId: null,
+  plexPollInterval: null,
+  authPopup: null,
+
+  activeTab: 'overview',
+  theme: 'dark',
+
+  // Polling Intervals
+  pollingInterval: 2000, // ms
+  statusPollTimer: null,
+  secondsSinceUpdate: 0,
+  counterTimer: null,
+
+  // Bandwidth History
+  bandwidthData: {
+    labels: Array(MAX_CHART_POINTS).fill(''),
+    lan: Array(MAX_CHART_POINTS).fill(null),
+    wan: Array(MAX_CHART_POINTS).fill(null)
+  },
+  bandwidthChartInstance: null,
+
+  // Library breakdown details
+  librariesCache: [],
+  librariesLoaded: false,
+
+  // Stats Tab state
+  statsLoaded: false,
+  statsAdminUsername: null,
+  accountsMap: {},
+  accountsMapPromise: null,
+  statsPlaysChartInstance: null,
+  statsPlaybackMethodChartInstance: null,
+  statsContentTypeChartInstance: null,
+  statsAvgDurationChartInstance: null,
+  statsPlatformChartInstance: null,
+  statsAggregated: null,
+
+  // Duration Cache (localStorage)
+  durationCache: {},
+
+  // History state
+  historyCached: [],
+  filteredHistory: [],
+  historyPage: 1,
+  historyTotalCount: 0,
+  historyUsersSet: new Set(),
+  currentHistoryUserFilter: '',
+
+  // Sessions state
+  allSessions: [],
+  progressTrackers: new Map(),
+  progressRafId: null,
+  lastRenderedSessionIds: '',
+
+  // Error retry state
+  retryCountdown: 0,
+  retryTimer: null,
+
+  // General caches
+  DOM: {},
+  avatarColorCache: new Map(),
+  devicesMap: {},
+  lastHistoryUserSetSize: -1,
+};
+
+// Load duration cache from localStorage
+const DURATION_CACHE_KEY = 'plexboard_duration_cache';
+try {
+  state.durationCache = JSON.parse(localStorage.getItem(DURATION_CACHE_KEY)) || {};
+} catch (_) {
+  state.durationCache = {};
+}
+
+export function saveDurationCache() {
+  try {
+    localStorage.setItem(DURATION_CACHE_KEY, JSON.stringify(state.durationCache));
+  } catch (err) {
+    console.warn('Failed to save duration cache to localStorage:', err);
+  }
+}

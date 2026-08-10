@@ -104,8 +104,18 @@ When you load PlexBoard for the first time, it will prompt you to connect:
 │   ├── css/            # Stylesheets
 │   │   └── style.css
 │   └── js/             # Application logic
-│       ├── main.js     # Main state, logic, and rendering
-│       └── utils.js    # Utility functions
+│       ├── main.js     # Application entrypoint
+│       ├── state.js    # Global application state
+│       ├── api.js      # Plex API fetch logic
+│       ├── auth.js     # Plex authentication & connection
+│       ├── utils.js    # Utility functions
+│       └── ui/         # Modular UI tabs and core DOM logic
+│           ├── core.js
+│           ├── overview.js
+│           ├── sessions.js
+│           ├── history.js
+│           ├── stats.js
+│           └── libraries.js
 ├── public/             # Static assets (icons, manifest)
 │   ├── manifest.json   # Web app manifest for PWA installability
 │   └── icons/          # PWA app icons
