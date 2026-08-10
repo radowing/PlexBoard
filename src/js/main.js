@@ -240,7 +240,25 @@ window.addEventListener('DOMContentLoaded', () => {
   const storedToken = localStorage.getItem('plexToken');
   
   if (storedUrl && storedToken) {
-    autoConnect(storedUrl, storedToken);
+    // Fast boot: optimistic connection to avoid splash loader flash
+    plexUrl = storedUrl;
+    plexToken = storedToken;
+    serverName = localStorage.getItem('plexServerName') || 'Connecting...';
+    serverVersion = localStorage.getItem('plexServerVersion') || '0.0.0';
+    connectionStatus = 'connected';
+    
+    document.getElementById('topBarServerName').textContent = serverName;
+    document.getElementById('topBarServerVersion').textContent = `v${serverVersion}`;
+    document.getElementById('statusDot').className = 'status-dot green';
+    document.getElementById('globalCorsWarning').style.display = 'none';
+
+    hideSetupModal();
+
+    fetchLatestStats();
+    fetchLibraries();
+    
+    // Background validation (handles token expiration / connection lost logic silently)
+    autoConnect(storedUrl, storedToken, true);
   } else {
     showSetupModal();
   }
@@ -250,6 +268,7 @@ window.addEventListener('DOMContentLoaded', () => {
 // ── MODAL / SETUP HELPERS ────────────────────────────────────────────────────
 function showSetupModal() {
   document.documentElement.classList.remove('auth-precheck');
+  document.documentElement.classList.remove('fast-boot');
   document.getElementById('setupModal').style.display = 'flex';
   document.getElementById('app').style.display = 'none';
   stopTimers();
@@ -492,10 +511,14 @@ async function attemptConnectToServer(server) {
     localStorage.setItem('plexToken', serverToken);
     localStorage.setItem('plexServerId', server.clientIdentifier);
     
-    plexUrl = workingUrl;
-    plexToken = serverToken;
     serverName = data.MediaContainer.friendlyName || data.MediaContainer.title || server.name;
     serverVersion = data.MediaContainer.version || '0.0.0';
+    
+    localStorage.setItem('plexServerName', serverName);
+    localStorage.setItem('plexServerVersion', serverVersion);
+    
+    plexUrl = workingUrl;
+    plexToken = serverToken;
     connectionStatus = 'connected';
 
     document.getElementById('topBarServerName').textContent = serverName;
@@ -585,15 +608,17 @@ async function testServerConnections(connections, token) {
 }
 
 // ── AUTH — AUTO-CONNECT (saved credentials) ─────────────────────────────────
-async function autoConnect(url, token) {
+async function autoConnect(url, token, silent = false) {
   // Pre-fill fields in the modal
   
   const feedback = document.getElementById('setupFeedback');
-  setFeedbackMessage(feedback, 'Auto-connecting to server...', 'success');
-  
-  const splashSub = document.getElementById('splashSubtitle');
-  if (splashSub) {
-    splashSub.textContent = 'Connecting to server...';
+  if (!silent) {
+    setFeedbackMessage(feedback, 'Auto-connecting to server...', 'success');
+    
+    const splashSub = document.getElementById('splashSubtitle');
+    if (splashSub) {
+      splashSub.textContent = 'Connecting to server...';
+    }
   }
 
   try {
@@ -625,13 +650,19 @@ async function autoConnect(url, token) {
     document.getElementById('topBarServerVersion').textContent = `v${serverVersion}`;
     document.getElementById('statusDot').className = 'status-dot green';
     document.getElementById('globalCorsWarning').style.display = 'none';
-    hideSetupModal();
-    feedback.style.display = 'none';
     
-    // Trigger first fetches
-    fetchLatestStats();
-    // Load library details
-    fetchLibraries();
+    // Save these for next fast boot
+    localStorage.setItem('plexServerName', serverName);
+    localStorage.setItem('plexServerVersion', serverVersion);
+    
+    if (!silent) {
+      hideSetupModal();
+      feedback.style.display = 'none';
+      // Trigger first fetches
+      fetchLatestStats();
+      // Load library details
+      fetchLibraries();
+    }
     
   } catch (err) {
     console.warn('Direct connection failed. Attempting connection recovery via Plex.tv...', err);

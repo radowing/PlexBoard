@@ -3109,6 +3109,14 @@ html.auth-precheck .splash-loader {
   display: flex;
 }
 
+html.fast-boot #setupModal {
+  display: none !important;
+}
+
+html.fast-boot #app {
+  display: flex !important;
+}
+
 .splash-logo {
   animation: pulse-icon 2s infinite ease-in-out;
   margin-bottom: 24px;
