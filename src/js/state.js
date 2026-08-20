@@ -54,6 +54,12 @@ export const state = {
   // Duration Cache (localStorage)
   durationCache: {},
 
+  // Thumbnail Cache — keyed by ratingKey (populated from full metadata fetches)
+  thumbCache: {},
+
+  // Year Cache — keyed by ratingKey (for movies/shows that omit year in history API)
+  yearCache: {},
+
   // History state
   historyCached: [],
   filteredHistory: [],

@@ -36,9 +36,15 @@ export async function fetchDevices() {
   }
 }
 
-export async function fetchMissingDurations(ratingKeys) {
+export async function fetchMissingDurations(ratingKeys, fetchMissingThumbs = false) {
   if (state.connectionStatus !== 'connected') return;
-  const missingKeys = [...new Set(ratingKeys)].filter(key => key && state.durationCache[key] === undefined);
+  const missingKeys = [...new Set(ratingKeys)].filter(key => 
+    key && (
+      state.durationCache[key] === undefined ||
+      (fetchMissingThumbs && state.thumbCache[key] === undefined) ||
+      state.yearCache[key] === undefined
+    )
+  );
   if (missingKeys.length === 0) return;
 
   const batchSize = 10;
@@ -52,10 +58,18 @@ export async function fetchMissingDurations(ratingKeys) {
         if (res.ok) {
           const data = await res.json();
           const metadata = data.MediaContainer?.Metadata?.[0];
-          if (metadata && metadata.duration) {
-            const durMs = parseInt(metadata.duration);
-            state.durationCache[key] = durMs > 100000 ? Math.floor(durMs / 1000) : Math.floor(durMs);
-            return;
+          if (metadata) {
+            if (metadata.duration) {
+              const durMs = parseInt(metadata.duration);
+              state.durationCache[key] = durMs > 100000 ? Math.floor(durMs / 1000) : Math.floor(durMs);
+            }
+            // Cache thumb from full metadata (history endpoint omits these fields)
+            const thumb = metadata.type === 'track'
+              ? (metadata.parentThumb || metadata.thumb || metadata.grandparentThumb)
+              : (metadata.thumb || metadata.parentThumb || metadata.grandparentThumb);
+            if (thumb) state.thumbCache[key] = thumb;
+            if (metadata.year) state.yearCache[key] = metadata.year;
+            if (metadata.duration) return;
           }
         }
       } catch (e) {

@@ -29,8 +29,15 @@ export async function fetchHistory() {
     
     state.historyTotalCount = parseInt(data.MediaContainer.totalSize || state.historyCached.length);
 
-    const ratingKeys = state.historyCached.map(h => h.ratingKey);
-    await fetchMissingDurations(ratingKeys);
+    const keysToFetch = state.historyCached
+      .filter(h => h.ratingKey && (
+        state.durationCache[h.ratingKey] === undefined || 
+        (!h.thumb && !h.parentThumb && !h.grandparentThumb && state.thumbCache[h.ratingKey] === undefined) ||
+        (h.type !== 'track' && !h.year && state.yearCache[h.ratingKey] === undefined)
+      ))
+      .map(h => h.ratingKey);
+
+    await fetchMissingDurations(keysToFetch, true);
 
     state.historyCached.forEach(h => {
       const name = resolveAccountName(h);
@@ -103,7 +110,9 @@ export function applyHistoryFiltersAndRender() {
   }
 
   tbody.innerHTML = state.filteredHistory.map(row => {
-    const thumbPath = row.thumb;
+    const thumbPath = row.type === 'track'
+      ? (row.parentThumb || row.thumb || row.grandparentThumb || state.thumbCache[row.ratingKey])
+      : (row.thumb || row.parentThumb || row.grandparentThumb || state.thumbCache[row.ratingKey]);
     let transcodedThumb = '';
     if (thumbPath) {
       transcodedThumb = `${state.plexUrl}/photo/:/transcode?url=${encodeURIComponent(thumbPath)}&width=100&height=60&minSize=1&X-Plex-Token=${state.plexToken}`;
@@ -113,13 +122,14 @@ export function applyHistoryFiltersAndRender() {
     let subTitle = '';
     if (row.type === 'episode') {
       mainTitle = row.grandparentTitle || 'TV Show';
-      subTitle = `S${String(row.parentIndex || '').padStart(2, '0')} · E${String(row.index || '').padStart(2, '0')} — ${row.title || ''}`;
+      subTitle = `S${String(row.parentIndex || '').padStart(2, '0')} · E${String(row.index || '').padStart(2, '0')} - ${row.title || ''}`;
     } else if (row.type === 'track') {
       mainTitle = row.title || 'Track';
-      subTitle = `${row.grandparentTitle || 'Artist'} — ${row.parentTitle || 'Album'}`;
+      subTitle = `${row.grandparentTitle || 'Artist'} - ${row.parentTitle || 'Album'}`;
     } else {
       mainTitle = row.title || 'Movie';
-      subTitle = row.year ? `Movie · ${row.year}` : 'Movie';
+      const movieYear = row.year || state.yearCache[row.ratingKey];
+      subTitle = movieYear ? `${movieYear} · Movie` : 'Movie';
     }
 
     const dateStr = formatRelativeTime(row.viewedAt);
