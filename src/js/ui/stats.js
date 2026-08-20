@@ -262,7 +262,7 @@ export function renderStatsCharts() {
       type: 'doughnut',
       data: {
         labels: typeLabels,
-        datasets: [{ data: typeData, backgroundColor: typeColors, borderWidth: 0, hoverOffset: 6 }]
+        datasets: [{ data: typeData, backgroundColor: typeColors, borderWidth: 0, hoverOffset: 0 }]
       },
       options: {
         responsive: true,
@@ -270,15 +270,7 @@ export function renderStatsCharts() {
         cutout: '70%',
         plugins: {
           legend: { display: false },
-          tooltip: {
-            callbacks: {
-              label: ctx => {
-                const val = ctx.raw;
-                const pct = totalPlays > 0 ? ((val / totalPlays) * 100).toFixed(1) : 0;
-                return `${ctx.label}: ${val} (${pct}%)`;
-              }
-            }
-          }
+          tooltip: { enabled: false }
         }
       }
     });
@@ -363,7 +355,7 @@ export function renderStatsCharts() {
       type: 'doughnut',
       data: {
         labels: platLabels,
-        datasets: [{ data: platData, backgroundColor: platColors, borderWidth: 0, hoverOffset: 6 }]
+        datasets: [{ data: platData, backgroundColor: platColors, borderWidth: 0, hoverOffset: 0 }]
       },
       options: {
         responsive: true,
@@ -371,15 +363,7 @@ export function renderStatsCharts() {
         cutout: '70%',
         plugins: {
           legend: { display: false },
-          tooltip: {
-            callbacks: {
-              label: ctx => {
-                const val = ctx.raw;
-                const pct = totalPlays > 0 ? ((val / totalPlays) * 100).toFixed(1) : 0;
-                return `${ctx.label}: ${val} (${pct}%)`;
-              }
-            }
-          }
+          tooltip: { enabled: false }
         }
       }
     });
