@@ -1,128 +1,130 @@
 # 🎬 PlexBoard
 
-A sleek, responsive, and lightweight real-time dashboard for monitoring your Plex Media Server. PlexBoard is built as a pure client-side **Progressive Web App (PWA)** that runs directly in your browser without requiring a backend server.
+A sleek, responsive, and lightweight real-time dashboard for monitoring your Plex Media Server. PlexBoard is a pure client-side **Progressive Web App (PWA)** that runs directly in your browser — no backend, no server, no fuss.
 
-🚀 **Live Demo**: [plexboard-app.vercel.app](https://plexboard-app.vercel.app/)
+🚀 **Live App**: [plexboard-app.vercel.app](https://plexboard-app.vercel.app/)
 
 ---
 
 ## ✨ Features
 
-- **🔒 Secure & Client-Side**: All authentication tokens and Plex URL endpoints are saved locally in your browser's `localStorage` and never transmitted to third parties.
-- **⚡ Official Plex Authentication**: Sign in securely using the official Plex PIN flow (Plex OAuth).
-- **📡 Auto-Discovery**: Automatically scans and lists all Plex Media Servers associated with your account.
-- **📊 Interactive Dashboard (Overview)**:
-  - Live LAN and WAN bandwidth tracking using interactive line charts (via **Chart.js**).
-  - Summary stats for active streams, transcode streams, total network bandwidth, and libraries.
-  - Quick-view panel for currently playing media.
-- **🎥 Active Sessions Monitor**:
-  - View detailed information on concurrent streams (User, Device, Player client, IP, and connection type).
-  - Real-time playback progress bar showing current time, remaining time, and play/pause status with **live progress interpolation** for smooth sub-second updates between API polls.
-  - Granular stream routing specs (e.g., Direct Play, Direct Stream, or Transcode detailing video and audio codec conversions).
-- **📈 Analytics & Stats (Last 30 Days)**:
-  - **KPI Summary Strip**: Instantly view total plays, total watch time, unique users, unique titles, and average daily plays.
-  - **Interactive Charts**:
-    - *Plays Over Time*: Bar chart tracking daily play frequencies.
-    - *Playback Method & Content Type*: Doughnut charts highlighting direct vs. transcode playback and media categories (Movies, TV Episodes, Music, etc.).
-    - *Daily Watch Time Trend*: Smooth line chart illustrating cumulative daily watch hours.
-    - *Platform Breakdown*: Platform breakdown chart (Web, iOS, Android, Plex Web, Apple TV, etc.).
-  - **Peak Hours Heatmap**: 24-hour play frequency grid using color intensity interpolation to pinpoint peak usage hours.
-  - **Top Played Titles**: Leaderboard aggregating plays by title.
-  - **Theme-Aware**: Charts dynamically update color palettes to match Light/Dark mode changes.
-- **📚 Library Explorer**:
-  - View all libraries (Movies, TV Shows, Music, etc.) on your server with item counts and visual composition charts.
-- **📜 Playback History**:
-  - View a paginated log of recently played media.
-  - Filter history entries by specific user.
-  - **CSV Export**: Export the current page or filtered watch history as a CSV spreadsheet.
-- **⚙️ Settings & Customization**:
-  - Seamless **Dark & Light Mode** support adapting to your system preferences or toggled manually.
-  - **Keyboard Shortcuts**: Swiftly navigate between tabs using keyboard hotkeys `1`–`6` (1: Overview, 2: Sessions, 3: Libraries, 4: History, 5: Stats, 6: Settings) or trigger manual refresh with `R`.
+- **🔒 Secure & Client-Side**: All tokens and server URLs are stored locally in your browser's `localStorage` and never sent to any third party.
+- **⚡ Official Plex Authentication**: Sign in securely using the official Plex PIN/OAuth flow.
+- **📡 Auto-Discovery**: Automatically discovers all Plex Media Servers linked to your account after sign-in.
+
+### 📊 Overview
+- Live **LAN & WAN bandwidth** tracking via interactive line charts (Chart.js).
+- KPI cards for active streams, transcoding sessions, library count, and server version.
+- **Active Streams quick-view** panel with a "View All" shortcut.
+- **Library Composition** bar showing the breakdown of your media types at a glance.
+- **All Libraries** summary card with total item count and a **Scan All Libraries** trigger.
+
+### 🎥 Sessions
+- View all concurrent active streams with rich detail: user, device, player client, IP, and connection type.
+- **Real-time playback progress bar** with live sub-second interpolation between API polls.
+- Granular stream routing info: Direct Play, Direct Stream, or Transcode (with codec conversion details).
+
+### 📜 History
+- Paginated log of recently played media with thumbnails.
+- **Filter by user** to isolate specific viewing history.
+- **CSV Export** — download the current filtered history page as a spreadsheet.
+
+### 📈 Statistics *(Last 30 Days)*
+- **KPI Strip**: total plays, total watch time, unique users, unique titles, and average daily plays.
+- **Interactive Charts**:
+  - *Plays Over Time* — bar chart of daily play counts.
+  - *Content Type* — doughnut chart (Movies, TV, Music, etc.).
+  - *Daily Watch Time Trend* — smooth line chart of cumulative daily hours.
+  - *Platform Breakdown* — doughnut chart (Web, iOS, Android, Apple TV, etc.).
+- **Peak Hours Heatmap** — 24-hour grid with color-intensity interpolation to identify peak usage.
+- **Top 10 Most Played Titles** — ranked leaderboard by play count.
+- Charts automatically re-theme when switching between Light and Dark mode.
+
+### ⚙️ General
+- **Dark & Light Mode** — follows system preference or toggle manually.
+- **Keyboard Shortcuts**: Press `1`–`4` to jump between tabs (Overview, Sessions, History, Stats), or `R` to manually refresh.
+- **Installable PWA** — add to your home screen on mobile or desktop.
 
 ---
 
-## 🛠️ Technology Stack
+## 🛠️ Tech Stack
 
-- **Core**: Vanilla HTML5, JavaScript (ES6+), and CSS.
-- **Build Tool**: [Vite](https://vitejs.dev/) for fast and optimized builds.
-- **Styling**: Modern CSS variables, responsive layouts, glassmorphism UI elements, and Geist/Inter typography.
-- **Charts**: [Chart.js](https://www.chartjs.org/) for dynamic data visualization.
-- **PWA**: Custom Service Worker with Network-First caching strategy.
+| Layer | Technology |
+|---|---|
+| Core | Vanilla HTML5, JavaScript (ES6+), CSS |
+| Build | [Vite](https://vitejs.dev/) |
+| Charts | [Chart.js](https://www.chartjs.org/) |
+| Fonts | Geist / Inter |
+| PWA | Custom Service Worker (Network-First) |
+| Hosting | [Vercel](https://vercel.com/) |
 
 ---
 
 ## 🚀 Getting Started
 
-### 1. Prerequisites
-Ensure you have [Node.js](https://nodejs.org/) installed on your machine.
+### Prerequisites
+Make sure you have [Node.js](https://nodejs.org/) installed.
 
-### 2. Installation and Running Locally
-
-Clone the repository and install dependencies:
+### Install & Run Locally
 
 ```bash
 npm install
-```
-
-Start the development server:
-
-```bash
 npm run dev
 ```
 
-Then open `http://localhost:5173` in your browser.
+Open `http://localhost:5173` in your browser.
 
-To build for production:
+### Build for Production
 
 ```bash
 npm run build
 ```
 
-### 3. Configure Plex Server CORS (Allowed Origins)
-To allow your browser to fetch API data directly from your Plex Media Server, you **must** whitelist your PlexBoard origin in Plex settings to avoid CORS blockages:
+### Configure Plex CORS (Required)
 
-1. Open your Plex Web App (`https://app.plex.tv` or your server's local URL).
-2. Go to **Settings** > **Network** (ensure "Show Advanced" is enabled).
-3. Scroll down to **Allowed Origins**.
-4. Add the URL of your PlexBoard instance (e.g., `http://localhost:5173` for local run).
-5. Click **Save Changes** at the bottom.
+PlexBoard fetches data directly from your Plex server in the browser. You **must** whitelist your PlexBoard origin in Plex to avoid CORS errors:
 
-### 4. Log In & Enjoy
-When you load PlexBoard for the first time, it will prompt you to connect:
-- Click **Sign In with Plex** to authorize via the official Plex OAuth pop-up.
-- Select your server from the list and connect!
+1. Open Plex Web App → **Settings** → **Network** (enable "Show Advanced").
+2. Find **Allowed Origins**.
+3. Add your PlexBoard URL (e.g. `https://plexboard-app.vercel.app` or `http://localhost:5173`).
+4. Click **Save Changes**.
+
+### Log In & Connect
+
+1. Click **Sign in with Plex** — an OAuth popup will open.
+2. Authorize PlexBoard.
+3. Select your server from the discovered list and hit **Connect**.
 
 ---
 
 ## 📂 Project Structure
 
 ```
-├── index.html          # Main single-page application and UI layouts
-├── package.json        # Project metadata and dependencies
-├── vite.config.js      # Vite configuration
+├── index.html            # Single-page app shell & all UI layouts
+├── package.json
+├── vite.config.js
 ├── src/
-│   ├── css/            # Stylesheets
-│   │   └── style.css
-│   └── js/             # Application logic
-│       ├── main.js     # Application entrypoint
-│       ├── state.js    # Global application state
-│       ├── api.js      # Plex API fetch logic
-│       ├── auth.js     # Plex authentication & connection
-│       ├── utils.js    # Utility functions
-│       └── ui/         # Modular UI tabs and core DOM logic
-│           ├── core.js
-│           ├── overview.js
-│           ├── sessions.js
-│           ├── history.js
-│           ├── stats.js
-│           └── libraries.js
-├── public/             # Static assets (icons, manifest)
-│   ├── manifest.json   # Web app manifest for PWA installability
-│   └── icons/          # PWA app icons
+│   ├── css/
+│   │   └── style.css     # All styles & CSS variables
+│   └── js/
+│       ├── main.js       # App entrypoint, timers, keyboard shortcuts
+│       ├── state.js      # Global reactive state
+│       ├── api.js        # Plex API calls
+│       ├── auth.js       # Plex OAuth & server connection
+│       ├── utils.js      # Shared utility functions
+│       └── ui/           # Modular tab renderers
+│           ├── core.js       # DOM cache, tab switching, theme
+│           ├── overview.js   # Overview tab
+│           ├── sessions.js   # Sessions tab
+│           ├── history.js    # History tab
+│           └── stats.js      # Statistics tab
+├── public/
+│   ├── manifest.json     # PWA manifest
+│   └── icons/            # PWA app icons
 ```
 
 ---
 
 ## 📝 License
 
-This project is open-source. Feel free to clone, customize, and share!
+MIT — see [LICENSE](./LICENSE) for details.
