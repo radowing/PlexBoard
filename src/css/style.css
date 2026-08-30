@@ -3512,3 +3512,16 @@ html.fast-boot #app {
 .text-primary { color: var(--text-primary); }
 .text-faint { color: var(--text-faint); }
 .bg-surface-elevated { background-color: var(--bg-surface-elevated); }
+
+/* ─────────────────────────────────────────────────────────────────────────── */
+/* 33. iOS PWA FIXES                                                           */
+/* ─────────────────────────────────────────────────────────────────────────── */
+
+@media all and (display-mode: standalone) {
+  @supports (-webkit-touch-callout: none) {
+    html, body, .app-container {
+      height: 100vh !important;
+      height: -webkit-fill-available !important;
+    }
+  }
+}
