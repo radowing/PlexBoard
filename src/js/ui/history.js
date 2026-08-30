@@ -5,10 +5,16 @@ import { formatRelativeTime, formatDuration } from '../utils.js';
 export async function fetchHistory() {
   if (state.connectionStatus !== 'connected') return;
 
+  const tbody = state.DOM.historyTableBody;
+
+  // If the background prefetch already loaded data, render immediately from cache.
+  if (state.historyCacheLoaded && state.historyPage === 1 && !state.currentHistoryUserFilter) {
+    applyHistoryFiltersAndRender();
+    return;
+  }
+
   await fetchDevices();
   await ensureAccountsMapLoaded();
-
-  const tbody = state.DOM.historyTableBody;
   
   tbody.innerHTML = Array(5).fill(0).map(() => `
     <tr>
@@ -59,6 +65,53 @@ export async function fetchHistory() {
         </td>
       </tr>
     `;
+  }
+}
+
+/**
+ * Fetches and caches history data in the background without touching the DOM.
+ * Called at app startup so the History tab opens instantly.
+ */
+export async function prefetchHistory() {
+  if (state.connectionStatus !== 'connected') return;
+  if (state.historyCacheLoaded) return; // already done
+
+  try {
+    await fetchDevices();
+    await ensureAccountsMapLoaded();
+
+    const res = await fetch(`${state.plexUrl}/status/sessions/history/all?sort=viewedAt:desc&X-Plex-Container-Start=0&X-Plex-Container-Size=${HISTORY_LIMIT}&X-Plex-Token=${state.plexToken}`, {
+      headers: getPlexHeaders()
+    });
+
+    if (!res.ok) return; // silently skip on error
+    const data = await res.json();
+
+    state.historyCached = data.MediaContainer.Metadata || [];
+    state.historyTotalCount = parseInt(data.MediaContainer.totalSize || state.historyCached.length);
+    state.historyPage = 1;
+
+    const keysToFetch = state.historyCached
+      .filter(h => h.ratingKey && (
+        state.durationCache[h.ratingKey] === undefined ||
+        (!h.thumb && !h.parentThumb && !h.grandparentThumb && state.thumbCache[h.ratingKey] === undefined) ||
+        (h.type !== 'track' && !h.year && state.yearCache[h.ratingKey] === undefined)
+      ))
+      .map(h => h.ratingKey);
+
+    await fetchMissingDurations(keysToFetch, true);
+
+    state.historyCached.forEach(h => {
+      const name = resolveAccountName(h);
+      state.historyUsersSet.add(name);
+    });
+    updateHistoryUserFilterOptions();
+
+    state.historyCacheLoaded = true;
+    console.log('[PlexBoard] History prefetch complete.');
+  } catch (err) {
+    // Non-fatal: tab will fall back to normal fetch on open
+    console.warn('[PlexBoard] History prefetch failed silently:', err);
   }
 }
 

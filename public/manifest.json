@@ -4,8 +4,8 @@
   "description": "A sleek, responsive dashboard for monitoring your Plex Media Server.",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#000000",
-  "theme_color": "#000000",
+  "background_color": "#0e0e0e",
+  "theme_color": "#0e0e0e",
   "orientation": "any",
   "icons": [
     {

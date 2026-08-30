@@ -4,7 +4,7 @@ import { fetchLatestStats } from './ui/overview.js';
 import { fetchLibraries, scanAllLibraries } from './ui/libraries.js';
 import { autoConnect, showSetupModal, hideSetupModal, loginWithPlex, connectToChosenServer, disconnectServer } from './auth.js';
 import { initDOMCache, switchTab, toggleTheme } from './ui/core.js';
-import { handleHistoryUserFilter, changeHistoryPage, exportHistoryCSV } from './ui/history.js';
+import { handleHistoryUserFilter, changeHistoryPage, exportHistoryCSV, prefetchHistory } from './ui/history.js';
 import { fetchStatsTab } from './ui/stats.js';
 import { retryConnection } from './ui/overview.js';
 
@@ -136,6 +136,13 @@ window.addEventListener('DOMContentLoaded', () => {
     fetchLibraries();
     
     autoConnect(storedUrl, storedToken, true);
+
+    // Pre-load history and stats in the background after a short delay so the
+    // initial overview fetch gets priority. Both are fire-and-forget.
+    setTimeout(() => {
+      prefetchHistory();
+      fetchStatsTab(false);
+    }, 1500);
   } else {
     showSetupModal();
   }

@@ -67,6 +67,7 @@ export const state = {
   historyTotalCount: 0,
   historyUsersSet: new Set(),
   currentHistoryUserFilter: '',
+  historyCacheLoaded: false, // true once background prefetch has completed
 
   // Sessions state
   allSessions: [],
