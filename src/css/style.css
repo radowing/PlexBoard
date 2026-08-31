@@ -3336,12 +3336,13 @@ html.fast-boot #app {
     display: none;
   }
 
-  /* Balanced KPI grid: 3 cards, hide 4th */
+  /* KPI grid: show only Active Streams + Transcoding; hide Libraries & Server Version */
   .overview-grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     gap: 10px;
   }
 
+  .overview-grid .kpi-card:nth-child(3),
   .overview-grid .kpi-card:nth-child(4) {
     display: none;
   }
@@ -3353,6 +3354,30 @@ html.fast-boot #app {
   .kpi-value {
     font-size: var(--font-xl);
   }
+
+  /* Overview reorder on mobile:
+     1. Active Streams mini-card
+     2. Bandwidth chart
+     3. Library Composition
+     4. All Libraries
+  */
+  .overview-layout {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Left col contains: bandwidth chart (1st) + library-composition (2nd) */
+  /* Right col contains: mini-sessions (1st) + all-libraries (2nd) */
+  /* We want order: mini-sessions, bandwidth, lib-composition, all-libraries */
+
+  .overview-layout-col {
+    display: contents; /* flatten the two cols so children can be freely ordered */
+  }
+
+  .mini-sessions-card      { order: 1; }
+  .chart-card.flex-1       { order: 2; }
+  .library-composition-card { order: 3; }
+  .overview-library-summary { order: 4; }
 
   /* History table: hide thumbnail & device on mobile */
   .history-table th:nth-child(1),
@@ -3392,11 +3417,12 @@ html.fast-boot #app {
     display: none;
   }
 
-  /* 2-column Overview KPI */
+  /* 2-column Overview KPI (already set in 768px block; keep 3rd+4th hidden) */
   .overview-grid {
     grid-template-columns: repeat(2, 1fr);
   }
 
+  .overview-grid .kpi-card:nth-child(3),
   .overview-grid .kpi-card:nth-child(4) {
     display: none;
   }
