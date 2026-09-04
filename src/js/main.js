@@ -25,10 +25,8 @@ import { startTimers, stopTimers, handlePollingIntervalChange } from './timers.j
 const TAB_KEY_MAP = {
   '1': 'overview',
   '2': 'sessions',
-  '3': 'libraries',
-  '4': 'history',
-  '5': 'stats',
-  '6': 'settings'
+  '3': 'history',
+  '4': 'stats'
 };
 
 /**
