@@ -1197,6 +1197,8 @@ h3 {
   color: var(--text-muted);
   gap: 12px;
   width: 100%;
+  max-width: 450px;
+  margin: 0 auto;
   font-size: var(--font-sm);
 }
 
@@ -1531,7 +1533,7 @@ h3 {
 
 /* ── Left: poster thumbnail strip ───────────────────────── */
 .session-thumb-col {
-  width: 109px;
+  width: 106px;
   flex-shrink: 0;
   position: relative;
   background-color: var(--bg-base);
