@@ -1531,7 +1531,7 @@ h3 {
 
 /* ── Left: poster thumbnail strip ───────────────────────── */
 .session-thumb-col {
-  width: 96px;
+  width: 109px;
   flex-shrink: 0;
   position: relative;
   background-color: var(--bg-base);
