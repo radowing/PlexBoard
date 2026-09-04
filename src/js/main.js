@@ -201,7 +201,8 @@ if (window.navigator.standalone) {
 // env() values (a known Safari iOS issue with safe-area-inset).
 window.addEventListener('pageshow', (e) => {
   if (e.persisted) {
-    console.log('[PWA] Page restored from bfcache — reloading to fix env() values.');
+    console.log('[PWA] Page restored from bfcache - reloading to fix env() values.');
     window.location.reload();
   }
 });
+

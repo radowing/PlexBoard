@@ -155,3 +155,4 @@ export async function loginWithPlex() {
     btnPlexLogin.disabled = false;
   }
 }
+

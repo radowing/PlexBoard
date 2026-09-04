@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>PlexBoard — Plex Media Server Dashboard</title>
+  <title>PlexBoard - Plex Media Server Dashboard</title>
   <meta name="description" content="PlexBoard is a sleek, real-time dashboard for monitoring active streams, watch history, and statistics on your Plex Media Server.">
 
   <!-- Vercel Analytics -->
@@ -20,12 +20,12 @@
   <meta name="apple-mobile-web-app-title" content="PlexBoard">
   <link rel="apple-touch-icon" href="/icons/icon-180.png">
 
-  <!-- Favicon — inline SVG of the stylized "P" (no external file required) -->
+  <!-- Favicon - inline SVG of the stylized "P" (no external file required) -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23e5a00d' d='M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M11,7V17H13.5C15.16,17 16.5,15.66 16.5,14C16.5,12.34 15.16,11 13.5,11H12.5V7H11M12.5,12H13.5C14.6,12 15.5,12.9 15.5,14C15.5,15.1 14.6,16 13.5,16H12.5V12Z' /%3E%3C/svg%3E">
 
-  <!-- Geist Font — preloaded to prevent layout shift on first render -->
+  <!-- Geist Font - preloaded to prevent layout shift on first render -->
   <link rel="preload" href="https://vercel.com/font/geist/geist.woff2" as="font" type="font/woff2" crossorigin="anonymous">
-  <!-- Inter — Google Fonts fallback if Geist fails to load -->
+  <!-- Inter - Google Fonts fallback if Geist fails to load -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -33,7 +33,7 @@
   <!-- Design System Stylesheet -->
   <link rel="stylesheet" href="/src/css/style.css">
 
-  <!-- Chart.js CDN — loaded as a classic script so it is available as a global
+  <!-- Chart.js CDN - loaded as a classic script so it is available as a global
        before any ES module code runs. Must remain above the module script. -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
@@ -53,7 +53,7 @@
   <!-- ─── Setup / Auth Modal ──────────────────────────────────────────────── -->
   <div id="setupModal" class="modal-overlay">
 
-    <!-- Splash Loader — only visible when the auth-precheck class is active -->
+    <!-- Splash Loader - only visible when the auth-precheck class is active -->
     <div id="splashLoader" class="splash-loader">
       <svg class="splash-logo" viewBox="0 0 24 24" width="48" height="48">
         <path fill="var(--accent)" d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M11,7V17H13.5C15.16,17 16.5,15.66 16.5,14C16.5,12.34 15.16,11 13.5,11H12.5V7H11M12.5,12H13.5C14.6,12 15.5,12.9 15.5,14C15.5,15.1 14.6,16 13.5,16H12.5V12Z" />
@@ -81,7 +81,7 @@
           Sign in with Plex
         </button>
 
-        <!-- Auth progress indicator — hidden until OAuth flow starts -->
+        <!-- Auth progress indicator - hidden until OAuth flow starts -->
         <div id="authProgress" class="flex-col items-center gap-12 mt-10 text-center hidden">
           <div class="spinner"></div>
           <p id="authStatusText" class="help-text">Waiting for authorization...</p>
@@ -91,7 +91,7 @@
           </p>
         </div>
 
-        <!-- Server picker — shown when the account has multiple servers -->
+        <!-- Server picker - shown when the account has multiple servers -->
         <div id="serverSelectorSection" class="flex-col gap-12 hidden">
           <label for="serverSelect" style="font-size: var(--font-sm); font-weight: 500;">Choose a Plex Server</label>
           <select id="serverSelect" class="select-dropdown">
@@ -221,7 +221,7 @@
           <p>
             Could not communicate with your Plex server. Please check your network connection
             and verify the server is online. If credentials are correct, this may be a CORS
-            block — add this page's origin to your Plex <strong>Allowed Origins</strong> config.
+            block - add this page's origin to your Plex <strong>Allowed Origins</strong> config.
           </p>
           <div class="retry-bar mt-12">
             <button class="btn-secondary py-6 px-14" id="btnRetryConnection">Retry Now</button>
@@ -378,7 +378,7 @@
         <!-- ── VIEW: STATS ────────────────────────────────────────────── -->
         <section id="view-stats" class="tab-view">
           <div class="stats-header">
-            <h2>Statistics <span class="stats-sub-label">— last 30 days</span></h2>
+            <h2>Statistics <span class="stats-sub-label">- last 30 days</span></h2>
             <button class="btn-icon" id="btnRefreshStats" title="Refresh stats">
               <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polyline points="23 4 23 10 17 10"/>
@@ -393,23 +393,23 @@
           <div class="stats-kpi-strip" id="statsKpiStrip">
             <div class="stats-kpi-card">
               <span class="kpi-label">Total Plays</span>
-              <span class="kpi-value stats-num" id="statsKpiPlays">—</span>
+              <span class="kpi-value stats-num" id="statsKpiPlays">-</span>
             </div>
             <div class="stats-kpi-card">
               <span class="kpi-label">Watch Time</span>
-              <span class="kpi-value stats-num" id="statsKpiWatchTime">—</span>
+              <span class="kpi-value stats-num" id="statsKpiWatchTime">-</span>
             </div>
             <div class="stats-kpi-card">
               <span class="kpi-label">Unique Users</span>
-              <span class="kpi-value stats-num" id="statsKpiUsers">—</span>
+              <span class="kpi-value stats-num" id="statsKpiUsers">-</span>
             </div>
             <div class="stats-kpi-card">
               <span class="kpi-label">Unique Titles</span>
-              <span class="kpi-value stats-num" id="statsKpiTitles">—</span>
+              <span class="kpi-value stats-num" id="statsKpiTitles">-</span>
             </div>
             <div class="stats-kpi-card">
               <span class="kpi-label">Avg Daily Plays</span>
-              <span class="kpi-value stats-num" id="statsKpiAvgDaily">—</span>
+              <span class="kpi-value stats-num" id="statsKpiAvgDaily">-</span>
             </div>
           </div>
 
@@ -502,3 +502,4 @@
   <script type="module" src="/src/js/main.js"></script>
 </body>
 </html>
+

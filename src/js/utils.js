@@ -150,3 +150,4 @@ export function normalizePlatform(platform, product, name) {
   // If nothing matched, capitalise the first letter of the raw value
   return p ? (p.charAt(0).toUpperCase() + p.slice(1)) : 'Unknown';
 }
+

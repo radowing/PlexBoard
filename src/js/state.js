@@ -1,7 +1,7 @@
 // ── STATE MODULE ────────────────────────────────────────────────────────────
 // Single source of truth for all runtime state shared across modules.
 // Import `state` (mutable reference) into any module that needs to read or
-// write app state. Never create local copies — always mutate the same object.
+// write app state. Never create local copies - always mutate the same object.
 
 const MAX_CHART_POINTS = 60;
 export const STATS_DAYS = 30;
@@ -56,10 +56,10 @@ export const state = {
   // Duration Cache (localStorage)
   durationCache: {},
 
-  // Thumbnail Cache — keyed by ratingKey (populated from full metadata fetches)
+  // Thumbnail Cache - keyed by ratingKey (populated from full metadata fetches)
   thumbCache: {},
 
-  // Year Cache — keyed by ratingKey (for movies/shows that omit year in history API)
+  // Year Cache - keyed by ratingKey (for movies/shows that omit year in history API)
   yearCache: {},
 
   // History state
@@ -105,3 +105,4 @@ export function saveDurationCache() {
     console.warn('Failed to save duration cache to localStorage:', err);
   }
 }
+

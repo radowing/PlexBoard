@@ -198,3 +198,4 @@ function _renderCompositionBar(libraries, totalItems) {
   compBar.innerHTML    = barHtml;
   compLegend.innerHTML = legendHtml;
 }
+

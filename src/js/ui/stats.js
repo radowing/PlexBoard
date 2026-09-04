@@ -13,6 +13,7 @@ import {
 } from '../api.js';
 import { formatStatsDuration, normalizePlatform } from '../utils.js';
 import { renderStatsCharts, rebuildStatsCharts, renderStatsHeatmap } from './charts.js';
+import { getContentIcon } from './icons.js';
 
 // Re-export so callers that imported rebuildStatsCharts from this file don't break.
 export { rebuildStatsCharts };
@@ -185,10 +186,9 @@ export async function fetchStatsTab(force = false) {
       tl.innerHTML = `<div class="empty-state"><span>No data</span></div>`;
     } else {
       const maxTitlePlays = topTitles[0].plays;
-      const typeIcon = { movie: '🎬', episode: '📺', track: '🎵', other: '📁' };
       tl.innerHTML = topTitles.map((t, i) => {
         const pct  = maxTitlePlays > 0 ? Math.round((t.plays / maxTitlePlays) * 100) : 0;
-        const icon = typeIcon[t.type] || '📁';
+        const icon = getContentIcon(t.type, 16, true);
         return `
           <div class="stats-title-row">
             <span class="stats-title-rank">${i + 1}</span>
@@ -212,3 +212,4 @@ export async function fetchStatsTab(force = false) {
     errBanner.style.display = 'block';
   }
 }
+

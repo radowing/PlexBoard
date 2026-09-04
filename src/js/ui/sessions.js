@@ -86,20 +86,20 @@ export function startProgressInterpolation(sessions) {
       const pauseChanged = existing.paused !== paused;
 
       if (!pauseChanged && !paused) {
-        // Still playing — check for drift before resetting the anchor.
+        // Still playing - check for drift before resetting the anchor.
         const elapsed     = now - existing.startTime;
         const interpolated = Math.min(existing.startOffset + elapsed, existing.duration);
         const drift = Math.abs(serverOffset - interpolated);
 
         if (drift < 5000) {
-          // Within 5 s — preserve anchor to avoid bar jitter; just refresh duration.
+          // Within 5 s - preserve anchor to avoid bar jitter; just refresh duration.
           state.progressTrackers.set(key, { ...existing, duration });
           continue;
         }
       }
 
       if (!pauseChanged && paused) {
-        // Still paused — sync offset silently.
+        // Still paused - sync offset silently.
         state.progressTrackers.set(key, { startOffset: serverOffset, startTime: now, duration, paused });
         continue;
       }
@@ -378,7 +378,7 @@ function _buildMediaTags(stream) {
       if (fromCodec) tags.push(fromCodec);
       if (audioTag)  tags.push(audioTag);
     } else {
-      // Direct stream — show native specs.
+      // Direct stream - show native specs.
       const vCodec = media?.videoCodec?.toUpperCase() || '';
       const vRes   = media?.videoResolution ? `${String(media.videoResolution).replace(/p$/i, '')}p` : '';
       const aCodec = media?.audioCodec?.toUpperCase() || '';
@@ -397,3 +397,4 @@ function _buildMediaTags(stream) {
 
   return tags;
 }
+

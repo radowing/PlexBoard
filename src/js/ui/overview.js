@@ -275,3 +275,4 @@ export function retryConnection() {
   state.DOM.globalCorsWarning.style.display = 'none';
   fetchLatestStats();
 }
+

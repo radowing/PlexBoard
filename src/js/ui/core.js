@@ -117,3 +117,4 @@ export function getAvatarColor(username) {
   state.avatarColorCache.set(username, color);
   return color;
 }
+

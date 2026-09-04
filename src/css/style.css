@@ -1,5 +1,5 @@
 /*
- * PlexBoard — Design System Stylesheet
+ * PlexBoard - Design System Stylesheet
  *
  * Architecture:
  *   1.  Fonts
@@ -28,9 +28,9 @@
  *  24.  Modal & Auth Screen
  *  25.  Splash Loader
  *  26.  Light Theme Overrides
- *  27.  Responsive — Tablet (≤1200px)
- *  28.  Responsive — Mobile (≤768px) — Bottom Nav
- *  29.  Responsive — Extra Small (≤480px)
+ *  27.  Responsive - Tablet (≤1200px)
+ *  28.  Responsive - Mobile (≤768px) - Bottom Nav
+ *  29.  Responsive - Extra Small (≤480px)
  *  30.  PWA Safe-Area Insets
  *  31.  Utility Classes
  *  32.  iOS PWA Fixes
@@ -55,7 +55,7 @@
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 :root {
-  /* ── Color — Dark (default) ── */
+  /* ── Color - Dark (default) ── */
   --bg-base:              #000000;
   --bg-surface:           #0a0a0a;
   --bg-surface-elevated:  #111111;
@@ -547,7 +547,7 @@ h3 {
   color: var(--text-primary);
 }
 
-/* Tabular numbers — applied to any element displaying numeric data */
+/* Tabular numbers - applied to any element displaying numeric data */
 .stats-num {
   font-variant-numeric: tabular-nums;
 }
@@ -623,7 +623,7 @@ h3 {
   transform: translateY(-1px);
 }
 
-/* Chart card — extends .card with flex column and overflow guard */
+/* Chart card - extends .card with flex column and overflow guard */
 .chart-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border);
@@ -731,7 +731,7 @@ h3 {
 .kpi-value.accented { color: var(--accent); }
 .kpi-value.warning  { color: var(--warning-fg); }
 
-/* Stats tab KPI strip — 5-column grid */
+/* Stats tab KPI strip - 5-column grid */
 .stats-kpi-strip {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -779,7 +779,7 @@ h3 {
   transform: scale(0.97);
 }
 
-/* Primary — white fill (Vercel style) */
+/* Primary - white fill (Vercel style) */
 .btn-primary {
   background-color: var(--text-primary);
   color: var(--bg-base);
@@ -801,7 +801,7 @@ h3 {
   box-shadow: none;
 }
 
-/* Secondary — subtle border */
+/* Secondary - subtle border */
 .btn-secondary {
   background-color: transparent;
   color: var(--text-secondary);
@@ -822,7 +822,7 @@ h3 {
   transform: none;
 }
 
-/* Ghost — no border, very subtle hover */
+/* Ghost - no border, very subtle hover */
 .btn-ghost {
   background-color: transparent;
   color: var(--text-muted);
@@ -848,7 +848,7 @@ h3 {
   border-color: var(--error);
 }
 
-/* Plex Gold — sign-in brand button */
+/* Plex Gold - sign-in brand button */
 .btn-plex {
   background-color: var(--accent);
   color: #000000;
@@ -1061,7 +1061,7 @@ h3 {
   text-decoration: underline;
 }
 
-/* Settings card — used for the connection/settings section */
+/* Settings card - used for the connection/settings section */
 .settings-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border);
@@ -2379,7 +2379,7 @@ body.light-theme #authCodeDisplay {
 
 
 /* ─────────────────────────────────────────────────────────────────────────── */
-/* 27. RESPONSIVE — TABLET (≤1200px)                                          */
+/* 27. RESPONSIVE - TABLET (≤1200px)                                          */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 @media (max-width: 1200px) {
@@ -2398,7 +2398,7 @@ body.light-theme #authCodeDisplay {
 
 
 /* ─────────────────────────────────────────────────────────────────────────── */
-/* 28. RESPONSIVE — MOBILE (≤768px) — BOTTOM NAV                              */
+/* 28. RESPONSIVE - MOBILE (≤768px) - BOTTOM NAV                              */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 @media (max-width: 768px) {
@@ -2579,7 +2579,7 @@ body.light-theme #authCodeDisplay {
 
 
 /* ─────────────────────────────────────────────────────────────────────────── */
-/* 29. RESPONSIVE — EXTRA SMALL (≤480px)                                      */
+/* 29. RESPONSIVE - EXTRA SMALL (≤480px)                                      */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 @media (max-width: 480px) {
@@ -2756,3 +2756,4 @@ body.light-theme #authCodeDisplay {
     }
   }
 }
+

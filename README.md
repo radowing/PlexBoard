@@ -1,6 +1,6 @@
 # 🎬 PlexBoard
 
-A sleek, responsive, and lightweight real-time dashboard for monitoring your Plex Media Server. PlexBoard is a pure client-side **Progressive Web App (PWA)** that runs directly in your browser — no backend, no server, no fuss.
+A sleek, responsive, and lightweight real-time dashboard for monitoring your Plex Media Server. PlexBoard is a pure client-side **Progressive Web App (PWA)** that runs directly in your browser - no backend, no server, no fuss.
 
 🚀 **Live App**: [plexboard-app.vercel.app](https://plexboard-app.vercel.app/)
 
@@ -27,23 +27,23 @@ A sleek, responsive, and lightweight real-time dashboard for monitoring your Ple
 ### 📜 History
 - Paginated log of recently played media with thumbnails.
 - **Filter by user** to isolate specific viewing history.
-- **CSV Export** — download the current filtered history page as a spreadsheet.
+- **CSV Export** - download the current filtered history page as a spreadsheet.
 
 ### 📈 Statistics *(Last 30 Days)*
 - **KPI Strip**: total plays, total watch time, unique users, unique titles, and average daily plays.
 - **Interactive Charts**:
-  - *Plays Over Time* — bar chart of daily play counts.
-  - *Content Type* — doughnut chart (Movies, TV, Music, etc.).
-  - *Daily Watch Time Trend* — smooth line chart of cumulative daily hours.
-  - *Platform Breakdown* — doughnut chart (Web, iOS, Android, Apple TV, etc.).
-- **Peak Hours Heatmap** — 24-hour grid with color-intensity interpolation to identify peak usage.
-- **Top 10 Most Played Titles** — ranked leaderboard by play count.
+  - *Plays Over Time* - bar chart of daily play counts.
+  - *Content Type* - doughnut chart with custom media SVG icons.
+  - *Daily Watch Time Trend* - smooth line chart of cumulative daily hours.
+  - *Platform Breakdown* - doughnut chart featuring official device and OS logos.
+- **Peak Hours Heatmap** - 24-hour grid with color-intensity interpolation to identify peak usage.
+- **Top 10 Most Played Titles** - ranked leaderboard by play count, enriched with media type icons.
 - Charts automatically re-theme when switching between Light and Dark mode.
 
 ### ⚙️ General
-- **Dark & Light Mode** — follows system preference or toggle manually.
+- **Dark & Light Mode** - follows system preference or toggle manually.
 - **Keyboard Shortcuts**: Press `1`–`4` to jump between tabs (Overview, Sessions, History, Stats), or `R` to manually refresh.
-- **Installable PWA** — add to your home screen on mobile or desktop.
+- **Installable PWA** - add to your home screen on mobile or desktop.
 
 ---
 
@@ -91,7 +91,7 @@ PlexBoard fetches data directly from your Plex server in the browser. You **must
 
 ### Log In & Connect
 
-1. Click **Sign in with Plex** — an OAuth popup will open.
+1. Click **Sign in with Plex** - an OAuth popup will open.
 2. Authorize PlexBoard.
 3. Select your server from the discovered list and hit **Connect**.
 
@@ -131,4 +131,5 @@ PlexBoard fetches data directly from your Plex server in the browser. You **must
 
 ## 📝 License
 
-MIT — see [LICENSE](./LICENSE) for details.
+MIT - see [LICENSE](./LICENSE) for details.
+

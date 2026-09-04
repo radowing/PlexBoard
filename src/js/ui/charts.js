@@ -7,6 +7,7 @@
 // the light/dark theme toggle automatically applies to every chart.
 
 import { state } from '../state.js';
+import { getPlatformIcon, getContentIcon } from './icons.js';
 
 // ── Shared helpers ────────────────────────────────────────────────────────────
 
@@ -111,7 +112,7 @@ function _destroyChart(key) {
   }
 }
 
-/** Plays Over Time — bar chart */
+/** Plays Over Time - bar chart */
 function _renderPlaysOverTime(dayLabels, dayCounts, gridColor, labelColor, chartFont) {
   const ctx = document.getElementById('statsPlaysChart');
   if (!ctx) return;
@@ -162,7 +163,7 @@ function _renderPlaysOverTime(dayLabels, dayCounts, gridColor, labelColor, chart
   });
 }
 
-/** Content Type — doughnut chart */
+/** Content Type - doughnut chart */
 function _renderContentTypeDonut(contentType, totalPlays) {
   const ctx = document.getElementById('statsContentTypeChart');
   if (!ctx) return;
@@ -178,16 +179,25 @@ function _renderContentTypeDonut(contentType, totalPlays) {
     cssVar('--text-muted')  || '#888888'
   ];
 
-  // Only include categories that have data.
-  const labels = [], data = [], colors = [];
+  // Only include categories that have data, then sort descending by value.
+  const combined = [];
   rawLabels.forEach((l, i) => {
     if (rawData[i] > 0) {
-      labels.push(l); data.push(rawData[i]); colors.push(rawColors[i]);
+      combined.push({ label: l, value: rawData[i], color: rawColors[i] });
     }
   });
 
-  if (data.length === 0) {
+  combined.sort((a, b) => b.value - a.value);
+
+  const labels = [], data = [], colors = [];
+  if (combined.length === 0) {
     labels.push('No data'); data.push(1); colors.push('var(--divider)');
+  } else {
+    combined.forEach(item => {
+      labels.push(item.label);
+      data.push(item.value);
+      colors.push(item.color);
+    });
   }
 
   state.statsContentTypeChartInstance = new Chart(ctx, {
@@ -215,7 +225,9 @@ function _renderContentTypeDonut(contentType, totalPlays) {
       const pct = totalPlays > 0 ? ((val / totalPlays) * 100).toFixed(1) : '0.0';
       return `
         <div class="stats-legend-item">
-          <span class="stats-legend-dot" style="background:${colors[i]}"></span>
+          <div style="color:${colors[i]}; display:flex; align-items:center; justify-content:center; width:14px; height:14px; flex-shrink:0;">
+            ${getContentIcon(lbl)}
+          </div>
           <span class="stats-legend-label">${lbl}</span>
           <span class="stats-legend-val">${val} <span class="text-muted" style="font-weight:400">(${pct}%)</span></span>
         </div>
@@ -224,7 +236,7 @@ function _renderContentTypeDonut(contentType, totalPlays) {
   }
 }
 
-/** Daily Watch Time — area line chart */
+/** Daily Watch Time - area line chart */
 function _renderDailyWatchTime(dayLabels, avgDurationPerDay, gridColor, labelColor, chartFont) {
   const ctx = document.getElementById('statsAvgDurationChart');
   if (!ctx) return;
@@ -275,7 +287,7 @@ function _renderDailyWatchTime(dayLabels, avgDurationPerDay, gridColor, labelCol
   });
 }
 
-/** Platform Breakdown — doughnut chart */
+/** Platform Breakdown - doughnut chart */
 function _renderPlatformDonut(topPlatforms, totalPlays) {
   const ctx = document.getElementById('statsPlatformChart');
 
@@ -327,7 +339,9 @@ function _renderPlatformDonut(topPlatforms, totalPlays) {
       const pct = totalPlays > 0 ? ((val / totalPlays) * 100).toFixed(1) : '0.0';
       return `
         <div class="stats-legend-item">
-          <span class="stats-legend-dot" style="background:${platColors[i]}"></span>
+          <div style="color:${platColors[i]}; display:flex; align-items:center; justify-content:center; width:14px; height:14px; flex-shrink:0;">
+            ${getPlatformIcon(lbl)}
+          </div>
           <span class="stats-legend-label">${lbl}</span>
           <span class="stats-legend-val">${val} <span class="text-muted" style="font-weight:400">(${pct}%)</span></span>
         </div>
@@ -335,3 +349,4 @@ function _renderPlatformDonut(topPlatforms, totalPlays) {
     }).join('');
   }
 }
+
