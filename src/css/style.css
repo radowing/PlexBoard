@@ -77,6 +77,8 @@
 
   --success:       #16a34a;
   --success-fg:    #4ade80;
+  /* RGB components of --success-fg; used for dynamic rgba() construction in JS. */
+  --success-rgb:   74, 222, 128;
   --success-light: rgba(22, 163, 74, 0.10);
 
   --warning:       #ca8a04;
