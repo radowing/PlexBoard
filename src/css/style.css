@@ -3310,6 +3310,19 @@ html.fast-boot #app {
     grid-template-columns: 1fr;
   }
 
+  .session-content {
+    padding: 10px 12px;
+    gap: 6px;
+  }
+
+  .session-meta-badges {
+    gap: 3px;
+  }
+
+  .session-progress-group {
+    gap: 3px;
+  }
+
   /* Hide duration on extra small */
   .history-table th:nth-child(4),
   .history-table td:nth-child(4) {
