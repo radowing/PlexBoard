@@ -1,6 +1,5 @@
 /*
  * PlexBoard — Design System Stylesheet
- * Part 1 of the Vercel-Oriented Visual Upgrade
  *
  * Architecture:
  *   1.  Fonts
@@ -15,7 +14,7 @@
  *  10.  Typography Utilities
  *  11.  Component: Cards
  *  12.  Component: KPI Grid & Cards
- *  13.  Component: Buttons System
+ *  13.  Component: Button System
  *  14.  Component: Badges
  *  15.  Component: Inputs & Form
  *  16.  Component: Toggle Switch
@@ -24,16 +23,17 @@
  *  19.  Component: Warning / Feedback Banners
  *  20.  Overview Tab
  *  21.  Sessions Tab
- *  22.  Libraries Tab
- *  23.  History Tab
- *  24.  Stats Tab (charts, heatmap, leaderboard, titles)
- *  25.  Modal & Auth Screen
- *  26.  Splash Loader
- *  27.  Light Theme Overrides
- *  28.  Responsive — Tablet (≤1024px)
- *  29.  Responsive — Mobile (≤768px) — Bottom Nav
- *  30.  Responsive — Extra Small (≤480px)
- *  31.  PWA Safe-Area Insets
+ *  22.  History Tab
+ *  23.  Stats Tab (charts, heatmap, titles)
+ *  24.  Modal & Auth Screen
+ *  25.  Splash Loader
+ *  26.  Light Theme Overrides
+ *  27.  Responsive — Tablet (≤1200px)
+ *  28.  Responsive — Mobile (≤768px) — Bottom Nav
+ *  29.  Responsive — Extra Small (≤480px)
+ *  30.  PWA Safe-Area Insets
+ *  31.  Utility Classes
+ *  32.  iOS PWA Fixes
  */
 
 
@@ -62,16 +62,18 @@
   --bg-surface-hover:     #1a1a1a;
   --bg-surface-active:    #222222;
 
-  --text-primary:  #ededed;
+  --text-primary:   #ededed;
   --text-secondary: #a1a1a1;
-  --text-muted:    #737373;
-  --text-faint:    #404040;
+  --text-muted:     #737373;
+  --text-faint:     #404040;
 
   --accent:        #e5a00d;
   --accent-hover:  #f5b82e;
   --accent-dim:    #c88b0b;
   --accent-light:  rgba(229, 160, 13, 0.10);
   --accent-ring:   rgba(229, 160, 13, 0.25);
+  /* RGB components of --accent; used for dynamic rgba() construction in JS. */
+  --accent-rgb:    229, 160, 13;
 
   --success:       #16a34a;
   --success-fg:    #4ade80;
@@ -95,41 +97,47 @@
   --shadow-lg:   0 12px 40px rgba(0, 0, 0, 0.80);
   --shadow-glow: 0 0 0 3px var(--accent-ring);
 
+  /* ── Chart-specific palette tokens ── */
+  /* These allow JS to read chart colors without hardcoding hex strings. */
+  --chart-purple:      #9c6fe4;
+  --chart-purple-fill: rgba(156, 111, 228, 0.08);
+  --chart-blue:        #3b9dd2;
+
   /* ── Radii ── */
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
+  --radius-xs:   4px;
+  --radius-sm:   6px;
+  --radius-md:   8px;
+  --radius-lg:   12px;
+  --radius-xl:   16px;
   --radius-pill: 999px;
 
   /* ── Typography ── */
-  --font-2xs: clamp(10px, 0.65rem, 11px);
-  --font-xs:  clamp(11px, 0.70rem, 12px);
-  --font-sm:  clamp(12px, 0.80rem, 13px);
+  --font-2xs:  clamp(10px, 0.65rem, 11px);
+  --font-xs:   clamp(11px, 0.70rem, 12px);
+  --font-sm:   clamp(12px, 0.80rem, 13px);
   --font-base: clamp(13px, 0.85rem, 14px);
-  --font-md:  clamp(14px, 0.90rem, 15px);
-  --font-lg:  clamp(15px, 1.00rem, 16px);
-  --font-xl:  clamp(18px, 1.25rem, 20px);
-  --font-2xl: clamp(22px, 1.60rem, 26px);
-  --font-3xl: clamp(28px, 2.00rem, 32px);
+  --font-md:   clamp(14px, 0.90rem, 15px);
+  --font-lg:   clamp(15px, 1.00rem, 16px);
+  --font-xl:   clamp(18px, 1.25rem, 20px);
+  --font-2xl:  clamp(22px, 1.60rem, 26px);
+  --font-3xl:  clamp(28px, 2.00rem, 32px);
 
   /* ── Animation ── */
   --ease-out:    cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --duration-fast:   120ms;
-  --duration-base:   180ms;
-  --duration-slow:   280ms;
-  --duration-xslow:  400ms;
+  --duration-fast:  120ms;
+  --duration-base:  180ms;
+  --duration-slow:  280ms;
+  --duration-xslow: 400ms;
 
-  /* Legacy aliases (JS/HTML refs) */
+  /* Legacy aliases kept for any JS/HTML that still references these names. */
   --transition-speed:  var(--duration-base);
   --transition-easing: var(--ease-out);
 
   /* ── Layout ── */
-  --sidebar-width:    216px;
-  --topbar-height:    52px;
+  --sidebar-width:     216px;
+  --topbar-height:     52px;
   --bottom-nav-height: 60px;
 }
 
@@ -239,9 +247,9 @@ body {
 }
 
 @keyframes border-glow {
-  0%   { box-shadow: 0 0 0 0 var(--accent-ring); }
-  70%  { box-shadow: 0 0 0 6px rgba(229, 160, 13, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(229, 160, 13, 0); }
+  0%   { box-shadow: 0 0 0 0   var(--accent-ring); }
+  70%  { box-shadow: 0 0 0 6px rgba(var(--accent-rgb), 0); }
+  100% { box-shadow: 0 0 0 0   rgba(var(--accent-rgb), 0); }
 }
 
 
@@ -271,8 +279,9 @@ body {
   z-index: 10;
   padding: 20px 0;
   flex-shrink: 0;
-  transition: background-color var(--duration-slow) var(--ease-out),
-              border-color var(--duration-slow) var(--ease-out);
+  transition:
+    background-color var(--duration-slow) var(--ease-out),
+    border-color     var(--duration-slow) var(--ease-out);
 }
 
 /* ── Brand / Logo area ── */
@@ -287,7 +296,7 @@ body {
 
 .sidebar-logo {
   flex-shrink: 0;
-  filter: drop-shadow(0 0 6px rgba(229, 160, 13, 0.35));
+  filter: drop-shadow(0 0 6px rgba(var(--accent-rgb), 0.35));
 }
 
 .sidebar-title {
@@ -379,7 +388,7 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Icon-only action buttons in top bar */
+/* Icon-only action buttons in the top bar (refresh ring, theme toggle, logout) */
 .theme-toggle {
   background: var(--bg-surface-elevated);
   border: 1px solid var(--border);
@@ -393,9 +402,9 @@ body {
   color: var(--text-muted);
   transition:
     background-color var(--duration-fast) var(--ease-out),
-    border-color var(--duration-fast) var(--ease-out),
-    color var(--duration-fast) var(--ease-out),
-    transform var(--duration-fast) var(--ease-spring);
+    border-color     var(--duration-fast) var(--ease-out),
+    color            var(--duration-fast) var(--ease-out),
+    transform        var(--duration-fast) var(--ease-spring);
 }
 
 .theme-toggle:hover {
@@ -442,10 +451,11 @@ body {
   outline: none;
   position: relative;
   transition:
-    color var(--duration-fast) var(--ease-out),
+    color            var(--duration-fast) var(--ease-out),
     background-color var(--duration-fast) var(--ease-out);
 }
 
+/* Left accent indicator bar */
 .sidebar-nav-item::before {
   content: '';
   position: absolute;
@@ -458,7 +468,7 @@ body {
   opacity: 0;
   transform: scaleY(0.5);
   transition:
-    opacity var(--duration-fast) var(--ease-out),
+    opacity   var(--duration-fast) var(--ease-out),
     transform var(--duration-fast) var(--ease-spring);
 }
 
@@ -492,7 +502,6 @@ body {
   color: var(--accent);
 }
 
-/* Label show/hide utility */
 .sidebar-nav-item span {
   display: block;
 }
@@ -536,6 +545,7 @@ h3 {
   color: var(--text-primary);
 }
 
+/* Tabular numbers — applied to any element displaying numeric data */
 .stats-num {
   font-variant-numeric: tabular-nums;
 }
@@ -546,6 +556,7 @@ h3 {
   color: var(--text-muted);
 }
 
+/* Bare text button (e.g. "View All" in mini sessions header) */
 .text-link {
   background: none;
   border: none;
@@ -597,7 +608,7 @@ h3 {
   box-shadow: var(--shadow-sm);
   transition:
     border-color var(--duration-fast) var(--ease-out),
-    box-shadow var(--duration-fast) var(--ease-out);
+    box-shadow   var(--duration-fast) var(--ease-out);
 }
 
 .card-interactive {
@@ -610,7 +621,7 @@ h3 {
   transform: translateY(-1px);
 }
 
-/* Chart card */
+/* Chart card — extends .card with flex column and overflow guard */
 .chart-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border);
@@ -655,11 +666,12 @@ h3 {
   margin-bottom: 20px;
 }
 
-.kpi-card {
+/* Shared base for both overview KPI cards and stats KPI strip cards */
+.kpi-card,
+.stats-kpi-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: 18px 20px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -668,11 +680,12 @@ h3 {
   overflow: hidden;
   transition:
     border-color var(--duration-fast) var(--ease-out),
-    transform var(--duration-fast) var(--ease-out);
+    transform    var(--duration-fast) var(--ease-out);
 }
 
-/* Subtle top accent line */
-.kpi-card::before {
+/* Subtle top gradient accent line */
+.kpi-card::before,
+.stats-kpi-card::before {
   content: '';
   position: absolute;
   top: 0; left: 0; right: 0;
@@ -680,9 +693,20 @@ h3 {
   background: linear-gradient(90deg, transparent, var(--border-hover), transparent);
 }
 
-.kpi-card:hover {
+.kpi-card:hover,
+.stats-kpi-card:hover {
   border-color: var(--border-hover);
   transform: translateY(-1px);
+}
+
+/* Overview KPI cards have slightly more padding */
+.kpi-card {
+  padding: 18px 20px;
+}
+
+/* Stats KPI strip cards are a touch more compact */
+.stats-kpi-card {
+  padding: 16px 18px;
 }
 
 .kpi-label {
@@ -705,7 +729,7 @@ h3 {
 .kpi-value.accented { color: var(--accent); }
 .kpi-value.warning  { color: var(--warning-fg); }
 
-/* Stats tab KPI strip */
+/* Stats tab KPI strip — 5-column grid */
 .stats-kpi-strip {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -713,41 +737,12 @@ h3 {
   margin-bottom: 20px;
 }
 
-.stats-kpi-card {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: 16px 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  box-shadow: var(--shadow-sm);
-  position: relative;
-  overflow: hidden;
-  transition:
-    border-color var(--duration-fast) var(--ease-out),
-    transform var(--duration-fast) var(--ease-out);
-}
-
-.stats-kpi-card::before {
-  content: '';
-  position: absolute;
-  top: 0; left: 0; right: 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--border-hover), transparent);
-}
-
-.stats-kpi-card:hover {
-  border-color: var(--border-hover);
-  transform: translateY(-1px);
-}
-
 
 /* ─────────────────────────────────────────────────────────────────────────── */
 /* 13. COMPONENT: BUTTON SYSTEM                                                */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
-/* Base button reset applied to all variants */
+/* Base button reset applied to all named variants */
 .btn-primary,
 .btn-secondary,
 .btn-ghost,
@@ -767,11 +762,11 @@ h3 {
   white-space: nowrap;
   transition:
     background-color var(--duration-fast) var(--ease-out),
-    border-color var(--duration-fast) var(--ease-out),
-    color var(--duration-fast) var(--ease-out),
-    box-shadow var(--duration-fast) var(--ease-out),
-    transform var(--duration-fast) var(--ease-spring),
-    opacity var(--duration-fast) var(--ease-out);
+    border-color     var(--duration-fast) var(--ease-out),
+    color            var(--duration-fast) var(--ease-out),
+    box-shadow       var(--duration-fast) var(--ease-out),
+    transform        var(--duration-fast) var(--ease-spring),
+    opacity          var(--duration-fast) var(--ease-out);
 }
 
 .btn-primary:active,
@@ -825,7 +820,7 @@ h3 {
   transform: none;
 }
 
-/* Ghost — no border, very subtle */
+/* Ghost — no border, very subtle hover */
 .btn-ghost {
   background-color: transparent;
   color: var(--text-muted);
@@ -859,12 +854,12 @@ h3 {
   font-weight: 700;
   font-size: var(--font-sm);
   width: 100%;
-  box-shadow: 0 1px 3px rgba(229, 160, 13, 0.30);
+  box-shadow: 0 1px 3px rgba(var(--accent-rgb), 0.30);
 }
 
 .btn-plex:hover {
   background-color: var(--accent-hover);
-  box-shadow: 0 4px 16px rgba(229, 160, 13, 0.30);
+  box-shadow: 0 4px 16px rgba(var(--accent-rgb), 0.30);
   transform: translateY(-1px);
 }
 
@@ -884,7 +879,7 @@ h3 {
   width: 100%;
 }
 
-/* Icon-text button (export, etc.) */
+/* Icon-text button (export, refresh, etc.) */
 .btn-icon {
   background: transparent;
   border: 1px solid var(--border);
@@ -899,10 +894,10 @@ h3 {
   font-size: var(--font-xs);
   font-weight: 500;
   transition:
-    color var(--duration-fast) var(--ease-out),
-    border-color var(--duration-fast) var(--ease-out),
+    color            var(--duration-fast) var(--ease-out),
+    border-color     var(--duration-fast) var(--ease-out),
     background-color var(--duration-fast) var(--ease-out),
-    transform var(--duration-fast) var(--ease-spring);
+    transform        var(--duration-fast) var(--ease-spring);
 }
 
 .btn-icon:hover {
@@ -933,6 +928,21 @@ h3 {
 
 .btn-toggle-password:hover {
   color: var(--text-primary);
+}
+
+/* Scan library buttons on dark card surface need elevated secondary style */
+.library-card-actions .btn-secondary {
+  background-color: var(--bg-surface-elevated);
+  border-color: var(--border-hover);
+  color: var(--text-secondary);
+  padding: 7px 14px;
+}
+
+.library-card-actions .btn-secondary:hover {
+  background-color: var(--bg-surface-hover);
+  border-color: var(--border-focus);
+  color: var(--text-primary);
+  transform: translateY(-1px);
 }
 
 
@@ -980,7 +990,7 @@ h3 {
 /* 15. COMPONENT: INPUTS & FORM                                                */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
-/* Base input + select */
+/* Base styles shared by select dropdowns and form inputs */
 .select-dropdown,
 .form-group input,
 .form-group select {
@@ -996,8 +1006,8 @@ h3 {
   cursor: pointer;
   appearance: none;
   transition:
-    border-color var(--duration-fast) var(--ease-out),
-    box-shadow var(--duration-fast) var(--ease-out),
+    border-color     var(--duration-fast) var(--ease-out),
+    box-shadow       var(--duration-fast) var(--ease-out),
     background-color var(--duration-fast) var(--ease-out);
 }
 
@@ -1014,7 +1024,7 @@ h3 {
   color: var(--text-primary);
 }
 
-/* Form layout */
+/* Form group layout */
 .form-group {
   display: flex;
   flex-direction: column;
@@ -1049,8 +1059,7 @@ h3 {
   text-decoration: underline;
 }
 
-
-/* Settings card */
+/* Settings card — used for the connection/settings section */
 .settings-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border);
@@ -1103,7 +1112,7 @@ h3 {
   border-radius: var(--radius-pill);
   transition:
     background-color var(--duration-base) var(--ease-out),
-    border-color var(--duration-base) var(--ease-out);
+    border-color     var(--duration-base) var(--ease-out);
 }
 
 .toggle-slider::before {
@@ -1116,8 +1125,8 @@ h3 {
   background-color: var(--text-faint);
   border-radius: 50%;
   transition:
-    transform var(--duration-base) var(--ease-spring),
-    background-color var(--duration-base) var(--ease-out);
+    transform         var(--duration-base) var(--ease-spring),
+    background-color  var(--duration-base) var(--ease-out);
 }
 
 .toggle-switch input:checked + .toggle-slider {
@@ -1152,6 +1161,7 @@ h3 {
   flex-shrink: 0;
 }
 
+/* Slightly larger variant used in the stats loading overlay */
 .stats-spinner {
   width: 26px;
   height: 26px;
@@ -1211,7 +1221,7 @@ h3 {
 /* 19. COMPONENT: WARNING / FEEDBACK BANNERS                                   */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
-/* Warning / CORS alert */
+/* Warning / CORS alert banner */
 .warning-banner {
   background-color: var(--error-light);
   border: 1px solid color-mix(in srgb, var(--error) 25%, transparent);
@@ -1258,7 +1268,7 @@ h3 {
   margin-bottom: 4px;
 }
 
-/* Inline feedback message (success/error) */
+/* Inline feedback message (success / error) shown beneath form actions */
 .feedback-message {
   margin-top: 14px;
   font-size: var(--font-sm);
@@ -1287,7 +1297,7 @@ h3 {
   display: flex;
 }
 
-/* CORS retry bar */
+/* CORS retry bar inside the global warning banner */
 .retry-bar {
   display: flex;
   align-items: center;
@@ -1319,6 +1329,7 @@ h3 {
   gap: 16px;
 }
 
+/* Library Composition card (inside left column) */
 .library-composition-card {
   display: flex;
   flex-direction: column;
@@ -1376,6 +1387,7 @@ h3 {
   color: var(--text-muted);
 }
 
+/* All Libraries summary card (inside right column) */
 .overview-library-summary {
   display: flex;
   flex-direction: column;
@@ -1410,6 +1422,7 @@ h3 {
   color: var(--text-muted);
 }
 
+/* Mini sessions card (inside right column) */
 .mini-sessions-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border);
@@ -1438,6 +1451,7 @@ h3 {
   gap: 10px;
 }
 
+/* Individual row inside the mini sessions list */
 .mini-session-row {
   display: flex;
   align-items: center;
@@ -1447,7 +1461,7 @@ h3 {
   background-color: var(--bg-surface-elevated);
   border: 1px solid var(--border);
   transition:
-    border-color var(--duration-fast) var(--ease-out),
+    border-color     var(--duration-fast) var(--ease-out),
     background-color var(--duration-fast) var(--ease-out);
 }
 
@@ -1491,12 +1505,14 @@ h3 {
   gap: 12px;
 }
 
+/* Reusable header row: title + badge, used in Sessions and History */
 .title-group {
   display: flex;
   align-items: center;
   gap: 10px;
 }
 
+/* Reusable action cluster: buttons / selects on the right of a header */
 .header-actions {
   display: flex;
   align-items: center;
@@ -1509,7 +1525,7 @@ h3 {
   gap: 16px;
 }
 
-/* ── Session Card ────────────────────────────────────────── */
+/* ── Session Card ──────────────────────────────────────────────────────────── */
 .session-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border);
@@ -1520,8 +1536,8 @@ h3 {
   min-height: 148px;
   transition:
     border-color var(--duration-fast) var(--ease-out),
-    box-shadow var(--duration-fast) var(--ease-out),
-    transform var(--duration-fast) var(--ease-out);
+    box-shadow   var(--duration-fast) var(--ease-out),
+    transform    var(--duration-fast) var(--ease-out);
 }
 
 .session-card:hover {
@@ -1530,7 +1546,7 @@ h3 {
   transform: translateY(-1px);
 }
 
-/* ── Left: poster thumbnail strip ───────────────────────── */
+/* Left: poster thumbnail strip */
 .session-thumb-col {
   width: 106px;
   flex-shrink: 0;
@@ -1561,8 +1577,7 @@ h3 {
   color: var(--text-faint);
 }
 
-
-/* ── Right: content column ──────────────────────────────── */
+/* Right: content column */
 .session-content {
   flex: 1;
   min-width: 0;
@@ -1574,7 +1589,6 @@ h3 {
   border-left: 1px solid var(--border);
 }
 
-/* Title row — no right-side badge any more, just the titles */
 .session-header {
   display: flex;
   flex-direction: column;
@@ -1606,7 +1620,7 @@ h3 {
   text-overflow: ellipsis;
 }
 
-/* Playback method + codec badges */
+/* Playback method + codec badges row */
 .session-meta-badges {
   display: flex;
   flex-wrap: wrap;
@@ -1620,7 +1634,7 @@ h3 {
   gap: 5px;
 }
 
-/* Icon + bar on one line */
+/* Play icon + bar on one line */
 .session-progress-row {
   display: flex;
   align-items: center;
@@ -1631,7 +1645,7 @@ h3 {
   flex: 1;
 }
 
-/* Minimal play / pause / buffering icon */
+/* Minimal play / pause / buffering state icon */
 .session-play-icon {
   display: flex;
   align-items: center;
@@ -1733,7 +1747,7 @@ h3 {
   flex-shrink: 0;
 }
 
-/* ── Shared: user avatar (kept canonical here) ──────────── */
+/* ── Shared: user avatar (canonical definition) ──────────────────────────── */
 .user-avatar {
   width: 30px;
   height: 30px;
@@ -1758,110 +1772,7 @@ h3 {
 
 
 /* ─────────────────────────────────────────────────────────────────────────── */
-/* 22. LIBRARIES TAB                                                           */
-/* ─────────────────────────────────────────────────────────────────────────── */
-
-.libraries-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: 14px;
-  margin-bottom: 20px;
-}
-
-.library-card {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: 18px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  box-shadow: var(--shadow-sm);
-  transition:
-    border-color var(--duration-fast) var(--ease-out),
-    transform var(--duration-fast) var(--ease-out),
-    box-shadow var(--duration-fast) var(--ease-out);
-}
-
-.library-card:hover {
-  border-color: var(--border-hover);
-  transform: translateY(-2px);
-  box-shadow: var(--shadow);
-}
-
-.library-card-header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.library-icon {
-  width: 38px;
-  height: 38px;
-  border-radius: var(--radius-md);
-  background-color: var(--accent-light);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--accent);
-  border: 1px solid rgba(229, 160, 13, 0.15);
-  font-size: 18px;
-  flex-shrink: 0;
-}
-
-.library-card-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.library-name {
-  font-size: var(--font-base);
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  letter-spacing: -0.01em;
-}
-
-.library-type {
-  font-size: var(--font-xs);
-  color: var(--text-muted);
-  text-transform: capitalize;
-}
-
-.library-card-stats {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: var(--font-xs);
-  color: var(--text-muted);
-  border-top: 1px solid var(--divider);
-  padding-top: 10px;
-}
-
-.library-card-actions {
-  margin-top: 4px;
-}
-
-/* Scan Library buttons — elevated secondary style so they read clearly
-   on the dark card surface rather than blending into the background */
-.library-card-actions .btn-secondary {
-  background-color: var(--bg-surface-elevated);
-  border-color: var(--border-hover);
-  color: var(--text-secondary);
-  padding: 7px 14px;
-}
-
-.library-card-actions .btn-secondary:hover {
-  background-color: var(--bg-surface-hover);
-  border-color: var(--border-focus);
-  color: var(--text-primary);
-  transform: translateY(-1px);
-}
-
-
-/* ─────────────────────────────────────────────────────────────────────────── */
-/* 23. HISTORY TAB                                                             */
+/* 22. HISTORY TAB                                                             */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 .history-header {
@@ -1871,23 +1782,6 @@ h3 {
   margin-bottom: 20px;
   flex-wrap: wrap;
   gap: 14px;
-}
-
-.history-filters select {
-  background-color: var(--bg-surface-elevated);
-  border: 1px solid var(--border);
-  color: var(--text-primary);
-  padding: 7px 12px;
-  border-radius: var(--radius-sm);
-  font-family: inherit;
-  font-size: var(--font-sm);
-  outline: none;
-  cursor: pointer;
-  transition: border-color var(--duration-fast) var(--ease-out);
-}
-
-.history-filters select:focus {
-  border-color: var(--border-focus);
 }
 
 .table-container {
@@ -1940,21 +1834,25 @@ h3 {
   background-color: var(--bg-surface-hover);
 }
 
+/* Thumbnail cell in history table */
 .history-thumb-cell {
-  position: relative;
-  width: 56px;
-  height: 36px;
-  background-color: var(--bg-surface-elevated);
+  width: 50px;
+  height: 34px;
   border-radius: var(--radius-xs);
   overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--bg-surface-elevated);
 }
 
-.history-thumb {
+.history-thumb-cell img {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
+/* Title cell with main + subtitle stacked */
 .history-title-cell {
   display: flex;
   flex-direction: column;
@@ -1962,12 +1860,20 @@ h3 {
 }
 
 .history-title-main {
-  font-weight: 600;
+  font-size: var(--font-sm);
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .history-title-sub {
   font-size: var(--font-xs);
   color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .pagination-controls {
@@ -1985,7 +1891,7 @@ h3 {
 
 
 /* ─────────────────────────────────────────────────────────────────────────── */
-/* 24. STATS TAB                                                               */
+/* 23. STATS TAB                                                               */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 .stats-header {
@@ -1993,6 +1899,8 @@ h3 {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 20px;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
 .stats-row {
@@ -2004,7 +1912,7 @@ h3 {
 .stats-row-main      { grid-template-columns: 2fr 1fr; }
 .stats-row-secondary { grid-template-columns: 1fr 1fr; }
 
-/* Donut charts */
+/* Donut chart card */
 .stats-donut-card {
   display: flex;
   flex-direction: column;
@@ -2026,6 +1934,7 @@ h3 {
   width: 100%;
 }
 
+/* Shared legend item for both donut charts */
 .stats-legend-item {
   display: flex;
   align-items: center;
@@ -2054,7 +1963,7 @@ h3 {
   color: var(--text-primary);
 }
 
-/* Loading overlay */
+/* Loading overlay shown while stats data is being fetched */
 .stats-loading-overlay {
   display: flex;
   flex-direction: column;
@@ -2114,10 +2023,87 @@ h3 {
   flex: 1;
   height: 6px;
   border-radius: var(--radius-pill);
+  /* Gradient uses CSS var so JS can compute it dynamically via --accent-rgb */
   background: linear-gradient(90deg, var(--bg-surface-elevated), var(--accent));
 }
 
-/* Leaderboard (users) */
+/* Most-played titles list */
+.stats-titles-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.stats-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background-color: var(--bg-surface-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  transition:
+    border-color     var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
+}
+
+.stats-title-row:hover {
+  border-color: var(--border-hover);
+  background-color: var(--bg-surface-hover);
+}
+
+.stats-title-rank {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-faint);
+  width: 16px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.stats-title-name {
+  flex: 1;
+  font-size: var(--font-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stats-title-type {
+  font-size: 10px;
+  color: var(--text-faint);
+  flex-shrink: 0;
+}
+
+.stats-title-bar-wrap {
+  width: 56px;
+  height: 3px;
+  background-color: var(--divider);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.stats-title-bar {
+  height: 100%;
+  background: rgba(var(--accent-rgb), 0.55);
+  border-radius: var(--radius-pill);
+}
+
+.stats-title-plays {
+  font-size: var(--font-xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  min-width: 26px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+/* Leaderboard rows (top users) */
 .stats-leaderboard {
   display: flex;
   flex-direction: column;
@@ -2134,7 +2120,7 @@ h3 {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   transition:
-    border-color var(--duration-fast) var(--ease-out),
+    border-color     var(--duration-fast) var(--ease-out),
     background-color var(--duration-fast) var(--ease-out);
 }
 
@@ -2201,114 +2187,36 @@ h3 {
   flex-shrink: 0;
 }
 
-/* Most played titles */
-.stats-titles-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 8px;
-}
-
-.stats-title-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  background-color: var(--bg-surface-elevated);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  transition:
-    border-color var(--duration-fast) var(--ease-out),
-    background-color var(--duration-fast) var(--ease-out);
-}
-
-.stats-title-row:hover {
-  border-color: var(--border-hover);
-  background-color: var(--bg-surface-hover);
-}
-
-.stats-title-rank {
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--text-faint);
-  width: 16px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-  flex-shrink: 0;
-}
-
-.stats-title-name {
-  flex: 1;
-  font-size: var(--font-sm);
-  font-weight: 500;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.stats-title-type {
-  font-size: 10px;
-  color: var(--text-faint);
-  flex-shrink: 0;
-}
-
-.stats-title-bar-wrap {
-  width: 56px;
-  height: 3px;
-  background-color: var(--divider);
-  border-radius: var(--radius-pill);
-  overflow: hidden;
-  flex-shrink: 0;
-}
-
-.stats-title-bar {
-  height: 100%;
-  background: rgba(229, 160, 13, 0.55);
-  border-radius: var(--radius-pill);
-}
-
-.stats-title-plays {
-  font-size: var(--font-xs);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-muted);
-  min-width: 26px;
-  text-align: right;
-  flex-shrink: 0;
-}
-
 
 /* ─────────────────────────────────────────────────────────────────────────── */
-/* 25. MODAL & AUTH SCREEN                                                     */
+/* 24. MODAL & AUTH SCREEN                                                     */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 .modal-overlay {
   position: fixed;
-  top: 0; left: 0;
-  width: 100vw;
-  height: 100vh;
-  background: rgba(0, 0, 0, 0.90);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  top: 0; left: 0; right: 0; bottom: 0;
+  background-color: rgba(0, 0, 0, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   display: flex;
-  justify-content: center;
   align-items: center;
-  z-index: 1000;
+  justify-content: center;
+  z-index: 9999;
   padding: 20px;
 }
 
 .modal-card {
-  background-color: var(--bg-surface-elevated);
+  background-color: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
+  padding: 32px;
   width: 100%;
-  max-width: 440px;
-  padding: 36px 32px;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.80);
+  max-width: 400px;
+  box-shadow: var(--shadow-lg);
   display: flex;
   flex-direction: column;
-  gap: 22px;
-  animation: slideUp var(--duration-slow) var(--ease-out) forwards;
+  gap: 24px;
+  animation: slideUp var(--duration-slow) var(--ease-spring) forwards;
 }
 
 .setup-header {
@@ -2316,12 +2224,11 @@ h3 {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 
 .setup-logo {
-  margin-bottom: 4px;
-  filter: drop-shadow(0 0 16px rgba(229, 160, 13, 0.50));
+  filter: drop-shadow(0 0 12px rgba(var(--accent-rgb), 0.3));
 }
 
 .setup-header h2 {
@@ -2358,7 +2265,7 @@ h3 {
 
 
 /* ─────────────────────────────────────────────────────────────────────────── */
-/* 26. SPLASH LOADER                                                           */
+/* 25. SPLASH LOADER                                                           */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 .splash-loader {
@@ -2366,27 +2273,34 @@ h3 {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  text-align: center;
-  gap: 18px;
-  padding: 48px;
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background-color: var(--bg-base);
+  z-index: 10000;
 }
 
-.splash-logo {
-  animation: pulse 2.2s ease-in-out infinite;
-  filter: drop-shadow(0 0 20px rgba(229, 160, 13, 0.55));
+/* Shown when auth credentials exist in localStorage (fast-boot path) */
+html.auth-precheck .splash-loader {
+  display: flex;
 }
 
-.auth-precheck #setupCard {
+html.fast-boot #setupModal {
   display: none !important;
 }
 
-.auth-precheck .splash-loader {
+html.fast-boot #app {
   display: flex !important;
+}
+
+.splash-logo {
+  animation: pulse-icon 2s infinite ease-in-out;
+  margin-bottom: 24px;
+  filter: drop-shadow(0 0 20px rgba(var(--accent-rgb), 0.55));
 }
 
 
 /* ─────────────────────────────────────────────────────────────────────────── */
-/* 27. LIGHT THEME OVERRIDES                                                   */
+/* 26. LIGHT THEME OVERRIDES                                                   */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 body.light-theme {
@@ -2406,6 +2320,7 @@ body.light-theme {
   --accent-dim:   #a87308;
   --accent-light: rgba(194, 138, 10, 0.08);
   --accent-ring:  rgba(194, 138, 10, 0.20);
+  --accent-rgb:   194, 138, 10;
 
   --success:       #15803d;
   --success-fg:    #16a34a;
@@ -2461,642 +2376,8 @@ body.light-theme #authCodeDisplay {
 }
 
 
-
 /* ─────────────────────────────────────────────────────────────────────────── */
-/* 20. OVERVIEW TAB & MINI SESSIONS                                            */
-/* ─────────────────────────────────────────────────────────────────────────── */
-
-.overview-layout {
-  display: grid;
-  grid-template-columns: 2fr 1fr;
-  gap: 16px;
-}
-
-.mini-sessions-card {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: 18px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  box-shadow: var(--shadow-sm);
-}
-
-.mini-sessions-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.mini-sessions-header h3 {
-  font-size: var(--font-sm);
-  font-weight: 600;
-}
-
-.mini-sessions-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.mini-session-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 10px;
-  border-radius: var(--radius-sm);
-  background-color: var(--bg-surface-elevated);
-  border: 1px solid var(--border);
-  transition:
-    border-color var(--duration-fast) var(--ease-out),
-    background-color var(--duration-fast) var(--ease-out);
-}
-
-.mini-session-row:hover {
-  border-color: var(--border-hover);
-  background-color: var(--bg-surface-hover);
-}
-
-.mini-avatar {
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-sm);
-  object-fit: cover;
-  flex-shrink: 0;
-}
-
-.mini-avatar.default {
-  background: linear-gradient(135deg, var(--accent), var(--accent-hover));
-}
-
-.mini-session-info {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
-}
-
-.mini-title {
-  font-size: var(--font-sm);
-  font-weight: 500;
-  color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.mini-user {
-  font-size: var(--font-xs);
-  color: var(--text-muted);
-}
-
-.mini-state {
-  color: var(--accent);
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-}
-
-
-/* ─────────────────────────────────────────────────────────────────────────── */
-/* 21. SESSIONS TAB                                                            */
-/* ─────────────────────────────────────────────────────────────────────────── */
-
-.sessions-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.title-group {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.sessions-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 16px;
-}
-
-
-/* ─────────────────────────────────────────────────────────────────────────── */
-/* 22. LIBRARIES TAB                                                           */
-/* ─────────────────────────────────────────────────────────────────────────── */
-
-.libraries-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 16px;
-  margin-bottom: 24px;
-}
-
-.library-card {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: 18px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  box-shadow: var(--shadow-sm);
-  transition:
-    border-color var(--duration-fast) var(--ease-out),
-    transform var(--duration-fast) var(--ease-out),
-    box-shadow var(--duration-fast) var(--ease-out);
-}
-
-.library-card:hover {
-  border-color: var(--border-hover);
-  transform: translateY(-2px);
-  box-shadow: var(--shadow);
-}
-
-.library-card-header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.library-icon {
-  width: 42px;
-  height: 42px;
-  border-radius: var(--radius-md);
-  background-color: var(--bg-surface-elevated);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-secondary);
-  border: 1px solid var(--border);
-  font-size: 18px;
-  flex-shrink: 0;
-}
-
-.library-card-info {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
-}
-
-.library-name {
-  font-size: var(--font-base);
-  font-weight: 600;
-  color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.library-type {
-  font-size: var(--font-xs);
-  color: var(--text-muted);
-}
-
-.library-card-stats {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: var(--font-sm);
-  color: var(--text-secondary);
-}
-
-.library-card-stats span {
-  display: flex;
-  justify-content: space-between;
-}
-
-.library-card-actions {
-  margin-top: auto;
-}
-
-
-/* ─────────────────────────────────────────────────────────────────────────── */
-/* 23. HISTORY TAB                                                             */
-/* ─────────────────────────────────────────────────────────────────────────── */
-
-.history-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.table-container {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  overflow-x: auto;
-  box-shadow: var(--shadow-sm);
-}
-
-.history-table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-}
-
-.history-table th {
-  background-color: var(--bg-surface-elevated);
-  color: var(--text-secondary);
-  font-weight: 500;
-  font-size: var(--font-xs);
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--divider);
-  white-space: nowrap;
-}
-
-.history-table td {
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--divider);
-  font-size: var(--font-sm);
-  color: var(--text-primary);
-  vertical-align: middle;
-}
-
-.history-table tr:last-child td {
-  border-bottom: none;
-}
-
-.history-table tbody tr {
-  transition: background-color var(--duration-fast) var(--ease-out);
-}
-
-.history-table tbody tr:hover {
-  background-color: var(--bg-surface-hover);
-}
-
-.history-thumb {
-  width: 50px;
-  height: 34px;
-  object-fit: cover;
-  border-radius: var(--radius-xs);
-  background-color: var(--bg-surface-elevated);
-}
-
-.pagination-controls {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 16px;
-  margin-top: 20px;
-}
-
-.pagination-label {
-  font-size: var(--font-sm);
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-
-/* ─────────────────────────────────────────────────────────────────────────── */
-/* 24. STATS TAB                                                               */
-/* ─────────────────────────────────────────────────────────────────────────── */
-
-.stats-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.stats-row {
-  display: grid;
-  gap: 16px;
-  margin-bottom: 16px;
-}
-
-.stats-row-main {
-  grid-template-columns: 2fr 1fr;
-}
-
-.stats-row-secondary {
-  grid-template-columns: 1fr 1fr;
-}
-
-.stats-donut-wrapper {
-  position: relative;
-  width: 100%;
-  height: 180px;
-  display: flex;
-  justify-content: center;
-  margin-bottom: 16px;
-}
-
-.stats-donut-legend {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.stats-donut-legend-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: var(--font-xs);
-}
-
-.stats-donut-legend-color {
-  width: 10px;
-  height: 10px;
-  border-radius: 2px;
-  margin-right: 8px;
-}
-
-.stats-donut-legend-label {
-  color: var(--text-secondary);
-  display: flex;
-  align-items: center;
-}
-
-.stats-donut-legend-value {
-  color: var(--text-primary);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.stats-heatmap-wrap {
-  width: 100%;
-  margin-top: 10px;
-}
-
-.stats-heatmap-labels {
-  display: flex;
-  justify-content: space-between;
-  font-size: 10px;
-  color: var(--text-muted);
-  margin-bottom: 4px;
-  padding: 0 4px;
-}
-
-.stats-heatmap {
-  display: flex;
-  height: 30px;
-  gap: 2px;
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-}
-
-.stats-heatmap-bar {
-  flex: 1;
-  background-color: var(--bg-surface-elevated);
-  transition: opacity 0.2s;
-}
-
-.stats-heatmap-bar:hover {
-  opacity: 0.8;
-}
-
-.stats-heatmap-legend {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 6px;
-  margin-top: 8px;
-  font-size: 10px;
-}
-
-.stats-heatmap-legend-scale {
-  width: 60px;
-  height: 8px;
-  background: linear-gradient(90deg, var(--bg-surface-elevated), var(--accent));
-  border-radius: 4px;
-}
-
-.stats-titles-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 10px;
-}
-
-.stats-title-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.stats-title-rank {
-  width: 20px;
-  font-size: var(--font-xs);
-  color: var(--text-faint);
-  font-weight: 600;
-  text-align: right;
-}
-
-.stats-title-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.stats-title-name {
-  font-size: var(--font-sm);
-  font-weight: 500;
-  color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.stats-title-plays {
-  font-size: var(--font-xs);
-  color: var(--text-muted);
-}
-
-.stats-title-bar-wrap {
-  width: 60px;
-  height: 6px;
-  background-color: var(--bg-surface-elevated);
-  border-radius: 3px;
-  overflow: hidden;
-}
-
-.stats-title-bar {
-  height: 100%;
-  background-color: var(--accent);
-}
-
-.stats-loading-overlay {
-  position: absolute;
-  top: 0; left: 0; right: 0; bottom: 0;
-  background-color: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(4px);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  border-radius: var(--radius-lg);
-  z-index: 10;
-  color: var(--text-primary);
-  font-size: var(--font-sm);
-}
-
-/* ─────────────────────────────────────────────────────────────────────────── */
-/* 25. MODAL & AUTH SCREEN                                                     */
-/* ─────────────────────────────────────────────────────────────────────────── */
-
-.modal-overlay {
-  position: fixed;
-  top: 0; left: 0; right: 0; bottom: 0;
-  background-color: rgba(0, 0, 0, 0.85);
-  backdrop-filter: blur(12px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 9999;
-  padding: 20px;
-}
-
-.modal-card {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-  padding: 32px;
-  width: 100%;
-  max-width: 400px;
-  box-shadow: var(--shadow-lg);
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  animation: slideUp var(--duration-slow) var(--ease-spring) forwards;
-}
-
-.setup-header {
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-}
-
-.setup-logo {
-  filter: drop-shadow(0 0 12px rgba(229, 160, 13, 0.3));
-}
-
-.setup-header h2 {
-  font-size: var(--font-xl);
-}
-
-
-/* ─────────────────────────────────────────────────────────────────────────── */
-/* 26. SPLASH LOADER                                                           */
-/* ─────────────────────────────────────────────────────────────────────────── */
-
-.splash-loader {
-  display: none;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  position: absolute;
-  top: 0; left: 0; right: 0; bottom: 0;
-  background-color: var(--bg-base);
-  z-index: 10000;
-}
-
-html.auth-precheck .splash-loader {
-  display: flex;
-}
-
-html.fast-boot #setupModal {
-  display: none !important;
-}
-
-html.fast-boot #app {
-  display: flex !important;
-}
-
-.splash-logo {
-  animation: pulse-icon 2s infinite ease-in-out;
-  margin-bottom: 24px;
-}
-
-.history-thumb-cell {
-  width: 50px;
-  height: 34px;
-  border-radius: var(--radius-xs);
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: var(--bg-surface-elevated);
-}
-.history-thumb-cell img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.history-title-cell {
-  display: flex;
-  flex-direction: column;
-}
-.history-title-main {
-  font-size: var(--font-sm);
-  font-weight: 500;
-  color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.history-title-sub {
-  font-size: var(--font-xs);
-  color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-/* 28. RESPONSIVE
-
-.history-thumb-cell {
-  width: 50px;
-  height: 34px;
-  border-radius: var(--radius-xs);
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: var(--bg-surface-elevated);
-}
-.history-thumb-cell img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.history-title-cell {
-  display: flex;
-  flex-direction: column;
-}
-.history-title-main {
-  font-size: var(--font-sm);
-  font-weight: 500;
-  color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.history-title-sub {
-  font-size: var(--font-xs);
-  color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-/* 28. RESPONSIVE — TABLET (≤1200px)                                          */
+/* 27. RESPONSIVE — TABLET (≤1200px)                                          */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 @media (max-width: 1200px) {
@@ -3115,7 +2396,7 @@ html.fast-boot #app {
 
 
 /* ─────────────────────────────────────────────────────────────────────────── */
-/* 29. RESPONSIVE — MOBILE (≤768px) — BOTTOM NAV                              */
+/* 28. RESPONSIVE — MOBILE (≤768px) — BOTTOM NAV                              */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 @media (max-width: 768px) {
@@ -3177,12 +2458,11 @@ html.fast-boot #app {
     letter-spacing: 0;
   }
 
-  /* Remove desktop accent bar */
+  /* Remove desktop left accent bar on mobile */
   .sidebar-nav-item::before {
     display: none;
   }
 
-  /* Accent: active dot above icon */
   .sidebar-nav-item.active {
     color: var(--accent);
     background-color: transparent;
@@ -3232,15 +2512,12 @@ html.fast-boot #app {
     font-size: var(--font-sm);
   }
 
-  .server-version {
-    display: none;
-  }
-
+  .server-version,
   .last-updated {
     display: none;
   }
 
-  /* KPI grid: show only Active Streams + Transcoding; hide Libraries & Server Version */
+  /* KPI grid: show only Active Streams + Transcoding on mobile */
   .overview-grid {
     grid-template-columns: repeat(2, 1fr);
     gap: 10px;
@@ -3259,31 +2536,28 @@ html.fast-boot #app {
     font-size: var(--font-xl);
   }
 
-  /* Overview reorder on mobile:
+  /* Overview reorder on mobile using CSS order:
      1. Active Streams mini-card
      2. Bandwidth chart
      3. Library Composition
-     4. All Libraries
+     4. All Libraries summary
   */
   .overview-layout {
     display: flex;
     flex-direction: column;
   }
 
-  /* Left col contains: bandwidth chart (1st) + library-composition (2nd) */
-  /* Right col contains: mini-sessions (1st) + all-libraries (2nd) */
-  /* We want order: mini-sessions, bandwidth, lib-composition, all-libraries */
-
+  /* Flatten the two grid columns so children can be freely ordered */
   .overview-layout-col {
-    display: contents; /* flatten the two cols so children can be freely ordered */
+    display: contents;
   }
 
-  .mini-sessions-card      { order: 1; }
-  .chart-card.flex-1       { order: 2; }
+  .mini-sessions-card       { order: 1; }
+  .chart-card.flex-1        { order: 2; }
   .library-composition-card { order: 3; }
   .overview-library-summary { order: 4; }
 
-  /* History table: hide thumbnail & device on mobile */
+  /* History table: hide thumbnail & device columns on mobile */
   .history-table th:nth-child(1),
   .history-table td:nth-child(1),
   .history-table th:nth-child(6),
@@ -3303,7 +2577,7 @@ html.fast-boot #app {
 
 
 /* ─────────────────────────────────────────────────────────────────────────── */
-/* 30. RESPONSIVE — EXTRA SMALL (≤480px)                                      */
+/* 29. RESPONSIVE — EXTRA SMALL (≤480px)                                      */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 @media (max-width: 480px) {
@@ -3334,13 +2608,13 @@ html.fast-boot #app {
     gap: 3px;
   }
 
-  /* Hide duration on extra small */
+  /* Hide Duration Watched column on extra small */
   .history-table th:nth-child(4),
   .history-table td:nth-child(4) {
     display: none;
   }
 
-  /* 2-column Overview KPI (already set in 768px block; keep 3rd+4th hidden) */
+  /* 2-column Overview KPI (3rd + 4th still hidden from 768px block) */
   .overview-grid {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -3360,22 +2634,21 @@ html.fast-boot #app {
     padding: 12px 14px;
   }
 
+  /* First KPI card (Total Plays) spans both columns */
   .stats-kpi-strip .stats-kpi-card:nth-child(1) {
     grid-column: span 2;
   }
 
-  /* Micro-optimize heatmap */
   .stats-heatmap {
     gap: 2px;
   }
 
-  /* Hide progress bars on very small screens */
+  /* Hide progress bars on very small screens to save space */
   .stats-leader-bar-wrap,
   .stats-title-bar-wrap {
     display: none;
   }
 
-  /* Stack settings actions */
   .settings-actions {
     flex-direction: column;
     gap: 8px;
@@ -3402,7 +2675,7 @@ html.fast-boot #app {
 
 
 /* ─────────────────────────────────────────────────────────────────────────── */
-/* 31. PWA SAFE-AREA INSETS                                                    */
+/* 30. PWA SAFE-AREA INSETS                                                    */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 @supports (padding-bottom: env(safe-area-inset-bottom)) {
@@ -3413,57 +2686,64 @@ html.fast-boot #app {
   }
 }
 
+
 /* ─────────────────────────────────────────────────────────────────────────── */
-/* 32. UTILITY CLASSES                                                         */
+/* 31. UTILITY CLASSES                                                         */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
-.mt-8  { margin-top: 8px; }
-.mt-10 { margin-top: 10px; }
-.mt-12 { margin-top: 12px; }
-.mt-20 { margin-top: 20px; }
-.mt-24 { margin-top: 24px; }
-.mb-18 { margin-bottom: 18px; }
-.mb-20 { margin-bottom: 20px; }
-.my-8  { margin-top: 8px; margin-bottom: 8px; }
-
-.p-30  { padding: 30px; }
-.p-40  { padding: 40px; }
-.py-6  { padding-top: 6px; padding-bottom: 6px; }
-.px-14 { padding-left: 14px; padding-right: 14px; }
-
-.flex { display: flex; }
-.flex-1 { flex: 1; }
-.flex-col { display: flex; flex-direction: column; }
-.flex-row { display: flex; flex-direction: row; }
-.items-center { align-items: center; }
-.justify-center { justify-content: center; }
+/* Display */
+.hidden          { display: none !important; }
+.flex            { display: flex; }
+.flex-1          { flex: 1; }
+.flex-col        { display: flex; flex-direction: column; }
+.flex-row        { display: flex; flex-direction: row; }
+.items-center    { align-items: center; }
+.justify-center  { justify-content: center; }
 .justify-between { justify-content: space-between; }
 .overflow-hidden { overflow: hidden; }
 .overflow-y-auto { overflow-y: auto; }
+
+/* Spacing */
 .gap-8  { gap: 8px; }
 .gap-12 { gap: 12px; }
 .gap-16 { gap: 16px; }
+.mt-8   { margin-top: 8px; }
+.mt-10  { margin-top: 10px; }
+.mt-12  { margin-top: 12px; }
+.mt-20  { margin-top: 20px; }
+.mt-24  { margin-top: 24px; }
+.mb-18  { margin-bottom: 18px; }
+.mb-20  { margin-bottom: 20px; }
+.my-8   { margin-top: 8px; margin-bottom: 8px; }
+.p-30   { padding: 30px; }
+.p-40   { padding: 40px; }
+.py-6   { padding-top: 6px; padding-bottom: 6px; }
+.px-14  { padding-left: 14px; padding-right: 14px; }
 
-.text-center { text-align: center; }
-.w-70  { width: 70px; }
+/* Sizing */
+.w-70   { width: 70px; }
 .w-full { width: 100%; }
 .h-full { height: 100%; }
-.h-160 { height: 160px; }
-.h-200 { height: 200px; }
-.h-220 { height: 220px; }
+.h-160  { height: 160px; }
+.h-200  { height: 200px; }
+.h-220  { height: 220px; }
 .col-span-full { grid-column: 1 / -1; }
-.object-cover { object-fit: cover; }
+.object-cover  { object-fit: cover; }
 
-
-.text-error { color: var(--error); }
-.text-muted { color: var(--text-muted); }
-.text-accent { color: var(--accent); }
+/* Typography */
+.text-center  { text-align: center; }
+.text-error   { color: var(--error); }
+.text-muted   { color: var(--text-muted); }
+.text-accent  { color: var(--accent); }
 .text-primary { color: var(--text-primary); }
-.text-faint { color: var(--text-faint); }
+.text-faint   { color: var(--text-faint); }
+
+/* Background */
 .bg-surface-elevated { background-color: var(--bg-surface-elevated); }
 
+
 /* ─────────────────────────────────────────────────────────────────────────── */
-/* 33. iOS PWA FIXES                                                           */
+/* 32. iOS PWA FIXES                                                           */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 @media all and (display-mode: standalone) {

@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>PlexBoard</title>
+  <title>PlexBoard — Plex Media Server Dashboard</title>
+  <meta name="description" content="PlexBoard is a sleek, real-time dashboard for monitoring active streams, watch history, and statistics on your Plex Media Server.">
 
   <!-- Vercel Analytics -->
   <script>
@@ -18,25 +19,28 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="PlexBoard">
   <link rel="apple-touch-icon" href="/icons/icon-180.png">
-  
-  <!-- Favicon using inline SVG of the stylized "P" -->
+
+  <!-- Favicon — inline SVG of the stylized "P" (no external file required) -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23e5a00d' d='M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M11,7V17H13.5C15.16,17 16.5,15.66 16.5,14C16.5,12.34 15.16,11 13.5,11H12.5V7H11M12.5,12H13.5C14.6,12 15.5,12.9 15.5,14C15.5,15.1 14.6,16 13.5,16H12.5V12Z' /%3E%3C/svg%3E">
-  <!-- Geist Font Preload (prevents dimension flickering) -->
+
+  <!-- Geist Font — preloaded to prevent layout shift on first render -->
   <link rel="preload" href="https://vercel.com/font/geist/geist.woff2" as="font" type="font/woff2" crossorigin="anonymous">
-  <!-- Geist Font (with Inter Google Fonts fallback) -->
+  <!-- Inter — Google Fonts fallback if Geist fails to load -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
 
-  <!-- Stylesheet (extracted from inline <style> blocks) -->
+  <!-- Design System Stylesheet -->
   <link rel="stylesheet" href="/src/css/style.css">
 
-  <!-- Chart.js CDN (provides global Chart — loaded before module script) -->
+  <!-- Chart.js CDN — loaded as a classic script so it is available as a global
+       before any ES module code runs. Must remain above the module script. -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
-  <!-- Auth pre-check: must run synchronously before body content renders.
-       Kept as an inline non-module script so it fires before the ES module loads. -->
+  <!-- Auth pre-check: synchronous inline script that runs before the ES module.
+       Sets fast-boot / auth-precheck classes so the splash loader is visible
+       during the initial connection attempt if credentials are stored. -->
   <script>
     (function() {
       if (localStorage.getItem('plexUrl') && localStorage.getItem('plexToken')) {
@@ -46,9 +50,10 @@
     })();
   </script>
 
-  <!-- Setup Connection Modal (Visible initially) -->
+  <!-- ─── Setup / Auth Modal ──────────────────────────────────────────────── -->
   <div id="setupModal" class="modal-overlay">
-    <!-- Splash Loader (shown only when auth-precheck class is active) -->
+
+    <!-- Splash Loader — only visible when the auth-precheck class is active -->
     <div id="splashLoader" class="splash-loader">
       <svg class="splash-logo" viewBox="0 0 24 24" width="48" height="48">
         <path fill="var(--accent)" d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M11,7V17H13.5C15.16,17 16.5,15.66 16.5,14C16.5,12.34 15.16,11 13.5,11H12.5V7H11M12.5,12H13.5C14.6,12 15.5,12.9 15.5,14C15.5,15.1 14.6,16 13.5,16H12.5V12Z" />
@@ -67,36 +72,39 @@
         <p class="subtitle" id="setupSubtitle">Select connection mode to load PlexBoard</p>
       </div>
 
-      <!-- OAuth Login Section (Default) -->
-      <div id="plexAuthSection" class="flex-col gap-16" style="display: flex;">
-        <button type="button" class="btn-plex" id="btnPlexLogin" onclick="loginWithPlex()">
+      <!-- OAuth Login Section -->
+      <div id="plexAuthSection" class="flex-col gap-16">
+        <button type="button" class="btn-plex" id="btnPlexLogin">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
             <path d="M12 2A10 10 0 0 0 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2m0 2a8 8 0 0 1 8 8 8 8 0 0 1-8 8 8 8 0 0 1-8-8 8 8 0 0 1 8-8m-1 3v10h2.5c1.66 0 3-1.34 3-3c0-1.66-1.34-3-3-3H12.5V7H11m1.5 5h1c1.1 0 2 .9 2 2s-.9 2-2 2h-1v-4z"/>
           </svg>
           Sign in with Plex
         </button>
 
-        <div id="authProgress" class="flex-col items-center gap-12 mt-10 text-center" style="display: none;">
+        <!-- Auth progress indicator — hidden until OAuth flow starts -->
+        <div id="authProgress" class="flex-col items-center gap-12 mt-10 text-center hidden">
           <div class="spinner"></div>
           <p id="authStatusText" class="help-text">Waiting for authorization...</p>
-          <p id="authManualLink" class="help-text" style="display: none;">Popup blocked? <a href="#" target="_blank" id="authLinkUrl" class="text-accent" style="text-decoration: underline;">Click here to authorize</a></p>
+          <p id="authManualLink" class="help-text hidden">
+            Popup blocked?
+            <a href="#" target="_blank" id="authLinkUrl" class="text-accent" style="text-decoration: underline;">Click here to authorize</a>
+          </p>
         </div>
 
-        <!-- Server Selector Section (Hidden by default) -->
-        <div id="serverSelectorSection" class="flex-col gap-12" style="display: none;">
+        <!-- Server picker — shown when the account has multiple servers -->
+        <div id="serverSelectorSection" class="flex-col gap-12 hidden">
           <label for="serverSelect" style="font-size: var(--font-sm); font-weight: 500;">Choose a Plex Server</label>
           <select id="serverSelect" class="select-dropdown">
-            <!-- Populated dynamically -->
+            <!-- Populated dynamically by connection.js -->
           </select>
-          <button type="button" class="btn-primary btn-full-width" id="btnConnectSelectedServer" onclick="connectToChosenServer()">Connect Server</button>
+          <button type="button" class="btn-primary btn-full-width" id="btnConnectServer">Connect Server</button>
         </div>
-
       </div>
 
-      <div id="setupFeedback" class="feedback-message" style="display: none;"></div>
+      <div id="setupFeedback" class="feedback-message hidden"></div>
 
-      <!-- Connection Help & CORS Notice -->
-      <div id="setupCorsNotice" class="warning-banner" style="display: none;">
+      <!-- CORS / connection help notice -->
+      <div id="setupCorsNotice" class="warning-banner hidden">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="10"></circle>
           <line x1="12" y1="8" x2="12" y2="12"></line>
@@ -106,8 +114,8 @@
           <h4>Connection Blocked (CORS)</h4>
           <p>Your browser blocked requests to the Plex Server. To resolve this:</p>
           <ul>
-            <li>Go to your **Plex Settings > Server > Network > Allowed Origins** and enter <code>*</code> (or your server domain), save, and retry.</li>
-            <li>Or install a browser extension such as <i>Allow CORS: Access-Control-Allow-Origin</i> and enable it.</li>
+            <li>Go to <strong>Plex Settings → Server → Network → Allowed Origins</strong> and enter <code>*</code> (or your server domain), save, and retry.</li>
+            <li>Or install a browser extension such as <em>Allow CORS: Access-Control-Allow-Origin</em> and enable it.</li>
             <li>Or ensure you are connecting via HTTP if your server does not have SSL enabled.</li>
           </ul>
         </div>
@@ -115,9 +123,10 @@
     </div>
   </div>
 
-  <!-- App Shell -->
-  <div id="app" class="app-container" style="display: none;">
-    <!-- Left Navigation Sidebar -->
+  <!-- ─── App Shell ────────────────────────────────────────────────────────── -->
+  <div id="app" class="app-container hidden">
+
+    <!-- Left Navigation Sidebar (collapses to bottom tab bar on mobile) -->
     <aside class="sidebar">
       <div class="sidebar-brand">
         <svg class="sidebar-logo" viewBox="0 0 24 24" width="22" height="22">
@@ -125,10 +134,10 @@
         </svg>
         <span class="sidebar-title">PlexBoard</span>
       </div>
-      
-      <nav class="sidebar-nav">
-        <button class="sidebar-nav-item active" data-tab="overview" onclick="switchTab('overview')">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+
+      <nav class="sidebar-nav" aria-label="Main navigation">
+        <button class="sidebar-nav-item active" data-tab="overview" title="Overview (1)">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="3" y="3" width="7" height="7" rx="1"></rect>
             <rect x="14" y="3" width="7" height="7" rx="1"></rect>
             <rect x="14" y="14" width="7" height="7" rx="1"></rect>
@@ -136,59 +145,62 @@
           </svg>
           <span>Overview</span>
         </button>
-        
-        <button class="sidebar-nav-item" data-tab="sessions" onclick="switchTab('sessions')">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+
+        <button class="sidebar-nav-item" data-tab="sessions" title="Sessions (2)">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polygon points="5 3 19 12 5 21 5 3"></polygon>
           </svg>
           <span>Sessions</span>
         </button>
-        
-        <button class="sidebar-nav-item" data-tab="history" onclick="switchTab('history')">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+
+        <button class="sidebar-nav-item" data-tab="history" title="History (4)">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="10"></circle>
             <polyline points="12 6 12 12 16 14"></polyline>
           </svg>
           <span>History</span>
         </button>
-        
-        <button class="sidebar-nav-item" data-tab="stats" onclick="switchTab('stats')">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+
+        <button class="sidebar-nav-item" data-tab="stats" title="Stats (5)">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <line x1="18" y1="20" x2="18" y2="10"></line>
             <line x1="12" y1="20" x2="12" y2="4"></line>
             <line x1="6" y1="20" x2="6" y2="14"></line>
           </svg>
           <span>Stats</span>
         </button>
-        
       </nav>
     </aside>
 
-    <!-- Main Views Container -->
+    <!-- Main Content Area -->
     <main class="main-content">
+
       <!-- Status Top Bar -->
       <header class="top-bar">
         <div class="top-bar-server">
           <span class="status-dot green" id="statusDot"></span>
-          <span class="server-name" id="topBarServerName">Server Name</span>
-          <span class="server-version" id="topBarServerVersion">v0.0.0</span>
+          <span class="server-name" id="topBarServerName"></span>
+          <span class="server-version" id="topBarServerVersion"></span>
         </div>
         <div class="top-bar-actions">
+          <!-- Refresh countdown ring (non-interactive) -->
           <div class="theme-toggle" style="cursor: default;" title="Next Refresh">
             <svg viewBox="0 0 24 24" width="18" height="18" style="transform: rotate(-90deg);">
               <circle id="refreshCircleTrack" cx="12" cy="12" r="8" fill="none" stroke="var(--border)" stroke-width="2"></circle>
-              <circle id="refreshCircle" cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="50.265" stroke-dashoffset="50.265" stroke-linecap="round" style="transition: stroke-dashoffset 0.1s linear;"></circle>
+              <circle id="refreshCircle" cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-dasharray="50.265" stroke-dashoffset="50.265" stroke-linecap="round"
+                style="transition: stroke-dashoffset 0.1s linear;"></circle>
             </svg>
           </div>
-          <button class="theme-toggle" id="themeToggleBtn" onclick="toggleTheme()" title="Toggle Light/Dark Mode">
-            <!-- SVG Moon Icon -->
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <!-- Theme toggle -->
+          <button class="theme-toggle" id="themeToggleBtn" title="Toggle Light/Dark Mode" aria-label="Toggle theme">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
             </svg>
           </button>
-          <button class="theme-toggle" id="logoutBtn" onclick="disconnectServer()" title="Sign Out">
-            <!-- SVG Log-out icon -->
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <!-- Sign out -->
+          <button class="theme-toggle" id="btnSignOut" title="Sign Out" aria-label="Sign out">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
               <polyline points="16 17 21 12 16 7"></polyline>
               <line x1="21" y1="12" x2="9" y2="12"></line>
@@ -197,9 +209,9 @@
         </div>
       </header>
 
-      <!-- Global CORS Warning Banner inside dashboard if calls fail -->
-      <div id="globalCorsWarning" class="warning-banner" style="display: none;">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Global CORS / connection error banner -->
+      <div id="globalCorsWarning" class="warning-banner hidden">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="10"></circle>
           <line x1="12" y1="8" x2="12" y2="12"></line>
           <line x1="12" y1="16" x2="12.01" y2="16"></line>
@@ -207,26 +219,25 @@
         <div class="warning-content">
           <h4>Connection Lost</h4>
           <p>
-            Could not communicate with your Plex server. Please check your network connection and verify the server is online.
-            If credentials are correct, this could be a CORS block. Ensure you have added this page's origin to your Plex <strong>Allowed Origins</strong> config.
+            Could not communicate with your Plex server. Please check your network connection
+            and verify the server is online. If credentials are correct, this may be a CORS
+            block — add this page's origin to your Plex <strong>Allowed Origins</strong> config.
           </p>
           <div class="retry-bar mt-12">
-            <button class="btn-secondary py-6 px-14" id="btnRetryConnection" onclick="retryConnection()">
-              Retry Now
-            </button>
+            <button class="btn-secondary py-6 px-14" id="btnRetryConnection">Retry Now</button>
             <span class="retry-countdown" id="retryCountdown"></span>
           </div>
         </div>
       </div>
 
-      <!-- Views Section -->
+      <!-- Content Views -->
       <div class="content-views">
-        
-        <!-- SECTION 1: OVERVIEW -->
+
+        <!-- ── VIEW: OVERVIEW ─────────────────────────────────────────── -->
         <section id="view-overview" class="tab-view active">
-          <!-- KPI Stats -->
+
+          <!-- KPI Grid -->
           <div class="overview-grid" id="overviewKpiGrid">
-            <!-- KPIs loaded via template / JS -->
             <div class="kpi-card">
               <span class="kpi-label">Active Streams</span>
               <span class="kpi-value stats-num" id="kpiActiveStreams">0</span>
@@ -245,59 +256,48 @@
             </div>
           </div>
 
-          <!-- Chart & Mini sessions layout -->
+          <!-- Two-column layout: bandwidth chart + mini session list -->
           <div class="overview-layout">
-            
+
             <!-- LEFT COLUMN -->
             <div class="overview-layout-col">
-              <!-- Bandwidth Chart Card -->
+              <!-- Live Bandwidth Chart -->
               <div class="chart-card flex-col flex-1">
-                <h3>Live Bandwidth Usage (LAN & WAN)</h3>
+                <h3>Live Bandwidth Usage (LAN &amp; WAN)</h3>
                 <div class="chart-wrapper flex-1" style="min-height: 215px;">
                   <canvas id="bandwidthChart"></canvas>
                 </div>
               </div>
 
-              <!-- Library Composition Box -->
+              <!-- Library Composition Bar -->
               <div class="card library-composition-card">
                 <div class="library-composition-header">
                   <h3 class="library-composition-title">Library Composition</h3>
                   <span id="lib-composition-total" class="stats-num text-faint" style="font-size: var(--font-xs);"></span>
                 </div>
-                
-                <div id="lib-composition-bar" class="library-composition-bar">
-                  <!-- Loaded via JS -->
-                </div>
-                
-                <div id="lib-composition-legend" class="library-composition-legend">
-                  <!-- Loaded via JS -->
-                </div>
+                <div id="lib-composition-bar" class="library-composition-bar"></div>
+                <div id="lib-composition-legend" class="library-composition-legend"></div>
               </div>
             </div>
 
             <!-- RIGHT COLUMN -->
             <div class="overview-layout-col">
-              <!-- Active Sessions Quick View -->
+              <!-- Mini Active Sessions card -->
               <div class="mini-sessions-card flex-col flex-1">
                 <div class="mini-sessions-header">
                   <h3>Active Streams</h3>
-                  <button class="text-link" onclick="switchTab('sessions')">View All</button>
+                  <button class="text-link" data-tab="sessions">View All</button>
                 </div>
                 <div class="mini-sessions-list flex-1 overflow-y-auto" id="overviewMiniSessionsList">
-                  <div class="empty-state">
-                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <polygon points="5 3 19 12 5 21 5 3"></polygon>
-                    </svg>
-                    <span>No active streams</span>
-                  </div>
+                  <!-- Populated by sessions.js -->
                 </div>
               </div>
 
-              <!-- All Libraries Summary Card -->
+              <!-- All Libraries Summary -->
               <div class="card overview-library-summary" id="overview-library-summary">
                 <div class="overview-library-summary-header">
                   <div class="library-icon text-accent">
-                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
                       <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
                     </svg>
@@ -311,16 +311,14 @@
                   <span>Items: <strong id="lib-count-all" class="stats-num text-primary">Loading...</strong></span>
                   <span>Last Scanned: <strong id="lib-scanned-all" class="stats-num text-primary">Never</strong></span>
                 </div>
-                <button class="btn-secondary w-full mt-8" id="btn-scan-all" onclick="scanAllLibraries()">
-                  Scan All Libraries
-                </button>
+                <button class="btn-secondary w-full mt-8" id="btn-scan-all">Scan All Libraries</button>
               </div>
             </div>
-            
+
           </div>
         </section>
 
-        <!-- SECTION 2: SESSIONS -->
+        <!-- ── VIEW: SESSIONS ─────────────────────────────────────────── -->
         <section id="view-sessions" class="tab-view">
           <div class="sessions-header">
             <div class="title-group">
@@ -328,27 +326,25 @@
               <span class="badge badge-info stats-num" id="sessionsCountBadge">0 Active</span>
             </div>
           </div>
-
           <div class="sessions-grid" id="sessionsGrid">
-            <!-- Cards loaded via JS -->
-            <div class="empty-state">
-              <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <polygon points="5 3 19 12 5 21 5 3"></polygon>
-              </svg>
-              <span>No active playback sessions found</span>
-            </div>
+            <!-- Session cards populated by sessions.js -->
           </div>
         </section>
 
-        <!-- SECTION 3: HISTORY -->
+        <!-- ── VIEW: HISTORY ──────────────────────────────────────────── -->
         <section id="view-history" class="tab-view">
           <div class="history-header">
             <h2>Watch History</h2>
             <div class="header-actions gap-8">
-              <select id="historyUserFilter" onchange="handleHistoryUserFilter(this.value)" class="select-dropdown" style="padding: 7px 12px; width: auto;">
+              <select id="historyUserFilter" class="select-dropdown" style="padding: 7px 12px; width: auto;" aria-label="Filter by user">
+                <!-- Options populated by history.js -->
               </select>
-              <button class="btn-icon" onclick="exportHistoryCSV()" title="Export history as CSV">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <button class="btn-icon" id="btnExportCSV" title="Export history as CSV">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="7 10 12 15 17 10"/>
+                  <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
                 Export CSV
               </button>
             </div>
@@ -362,29 +358,33 @@
                   <th>Title</th>
                   <th>User</th>
                   <th>Date Watched</th>
-                  <th>Duration Watched</th>
+                  <th>Duration</th>
                   <th>Device / Player</th>
                 </tr>
               </thead>
               <tbody id="historyTableBody">
-                <!-- Table rows or empty state loaded via JS -->
+                <!-- Rows populated by history.js -->
               </tbody>
             </table>
           </div>
 
           <div class="pagination-controls">
-            <button class="btn-secondary" id="btnPrevHistory" onclick="changeHistoryPage(-1)" disabled>Previous</button>
+            <button class="btn-secondary" id="btnPrevHistory" disabled>Previous</button>
             <span class="pagination-label" id="historyPaginationLabel">Page 1</span>
-            <button class="btn-secondary" id="btnNextHistory" onclick="changeHistoryPage(1)" disabled>Next</button>
+            <button class="btn-secondary" id="btnNextHistory" disabled>Next</button>
           </div>
         </section>
 
-        <!-- SECTION 4: STATS -->
+        <!-- ── VIEW: STATS ────────────────────────────────────────────── -->
         <section id="view-stats" class="tab-view">
           <div class="stats-header">
             <h2>Statistics <span class="stats-sub-label">— last 30 days</span></h2>
-            <button class="btn-icon" id="statsRefreshBtn" onclick="fetchStatsTab(true)" title="Refresh stats">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+            <button class="btn-icon" id="btnRefreshStats" title="Refresh stats">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="23 4 23 10 17 10"/>
+                <polyline points="1 20 1 14 7 14"/>
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+              </svg>
               Refresh
             </button>
           </div>
@@ -413,7 +413,7 @@
             </div>
           </div>
 
-          <!-- Row 1: Plays Over Time + Direct Play Donut -->
+          <!-- Row 1: Plays Over Time + Content Type Donut -->
           <div class="stats-row stats-row-main">
             <div class="chart-card stats-plays-chart">
               <h3>Plays Over Time</h3>
@@ -430,9 +430,7 @@
             </div>
           </div>
 
-
-
-          <!-- Row 3: Daily Watch Time Trend (full-width) -->
+          <!-- Row 2: Daily Watch Time Trend -->
           <div class="stats-row col-span-full">
             <div class="chart-card">
               <h3>Daily Watch Time <span class="stats-sub-label">per day (hours)</span></h3>
@@ -442,16 +440,16 @@
             </div>
           </div>
 
-          <!-- Row 4: Peak Hours Heatmap (full-width) -->
+          <!-- Row 3: Peak Viewing Hours Heatmap -->
           <div class="stats-row col-span-full">
             <div class="chart-card">
               <h3>Peak Viewing Hours <span class="stats-sub-label">plays by hour of day</span></h3>
               <div class="stats-heatmap-wrap">
-                <div class="stats-heatmap-labels">
+                <div class="stats-heatmap-labels" aria-hidden="true">
                   <span>12am</span><span>3am</span><span>6am</span><span>9am</span>
                   <span>12pm</span><span>3pm</span><span>6pm</span><span>9pm</span>
                 </div>
-                <div class="stats-heatmap" id="statsHeatmap"></div>
+                <div class="stats-heatmap" id="statsHeatmap" role="img" aria-label="Peak viewing hours heatmap"></div>
                 <div class="stats-heatmap-legend">
                   <span class="text-faint">Fewer</span>
                   <div class="stats-heatmap-legend-scale" id="statsHeatmapLegend"></div>
@@ -461,7 +459,7 @@
             </div>
           </div>
 
-          <!-- Row 5: Most Played Titles + Platform Breakdown -->
+          <!-- Row 4: Most Played Titles + Platform Breakdown -->
           <div class="stats-row stats-row-secondary">
             <div class="chart-card">
               <h3>Most Played Titles <span class="stats-sub-label">top 10</span></h3>
@@ -478,13 +476,13 @@
             </div>
           </div>
 
-          <!-- Loading / Error overlay -->
-          <div id="statsLoadingOverlay" class="stats-loading-overlay" style="display:none;">
+          <!-- Stats Loading / Error states -->
+          <div id="statsLoadingOverlay" class="stats-loading-overlay hidden">
             <div class="stats-spinner"></div>
             <span>Loading stats…</span>
           </div>
-          <div id="statsErrorBanner" class="warning-banner" style="display:none;">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <div id="statsErrorBanner" class="warning-banner hidden">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="10"></circle>
               <line x1="12" y1="8" x2="12" y2="12"></line>
               <line x1="12" y1="16" x2="12.01" y2="16"></line>
@@ -496,13 +494,11 @@
           </div>
         </section>
 
-
-
-      </div>
+      </div><!-- /content-views -->
     </main>
-  </div>
+  </div><!-- /app -->
 
-  <!-- App logic (ES module) -->
+  <!-- App entry point (ES module) -->
   <script type="module" src="/src/js/main.js"></script>
 </body>
 </html>

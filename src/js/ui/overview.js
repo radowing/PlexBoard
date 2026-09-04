@@ -1,26 +1,55 @@
+// ── OVERVIEW TAB MODULE ───────────────────────────────────────────────────────
+// Initialises and updates the bandwidth chart, fetches live session stats,
+// and manages the connection error / retry UI.
+
 import { state } from '../state.js';
 import { getPlexHeaders } from '../api.js';
 import { renderActiveSessions, startProgressInterpolation } from './sessions.js';
 import { showSetupModal } from '../auth.js';
 
+/** Font family applied to all Chart.js axes / legends in this module. */
+const CHART_FONT = "'Geist', 'Inter', sans-serif";
+
+// ── Internal helper ───────────────────────────────────────────────────────────
+
+/**
+ * Read a CSS custom property value from the document body.
+ * @param {string} prop - e.g. '--accent'
+ * @returns {string}
+ */
+function cssVar(prop) {
+  return getComputedStyle(document.body).getPropertyValue(prop).trim();
+}
+
+// ── Bandwidth Chart ───────────────────────────────────────────────────────────
+
+/**
+ * Initialise the LAN / WAN bandwidth line chart.
+ * If an instance already exists, only its theme-dependent colors are updated.
+ */
 export function initBandwidthChart() {
   const ctx = document.getElementById('bandwidthChart');
   if (!ctx) return;
 
-  const isLight = document.body.classList.contains('light-theme');
-  const gridColor = isLight ? 'rgba(0, 0, 0, 0.05)' : 'rgba(255, 255, 255, 0.05)';
-  const labelColor = getComputedStyle(document.body).getPropertyValue('--text-muted').trim() || '#888888';
+  const isLight    = document.body.classList.contains('light-theme');
+  const gridColor  = isLight ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.05)';
+  const labelColor = cssVar('--text-muted') || '#888888';
 
+  // On theme toggle only recolour without destroying/recreating the instance.
   if (state.bandwidthChartInstance) {
-    state.bandwidthChartInstance.options.scales.x.grid.color = gridColor;
-    state.bandwidthChartInstance.options.scales.y.grid.color = gridColor;
+    state.bandwidthChartInstance.options.scales.x.grid.color  = gridColor;
+    state.bandwidthChartInstance.options.scales.y.grid.color  = gridColor;
     state.bandwidthChartInstance.options.scales.x.ticks.color = labelColor;
     state.bandwidthChartInstance.options.scales.y.ticks.color = labelColor;
     state.bandwidthChartInstance.update();
     return;
   }
 
-  // NOTE: Chart is global from CDN
+  // Colors are read from CSS vars so light/dark toggle works automatically.
+  const lanColor = cssVar('--success-fg') || '#4ade80';
+  const wanColor = cssVar('--accent')     || '#e5a00d';
+
+  // NOTE: Chart is loaded from the CDN and is available as a global.
   state.bandwidthChartInstance = new Chart(ctx, {
     type: 'line',
     data: {
@@ -29,8 +58,8 @@ export function initBandwidthChart() {
         {
           label: 'LAN Bandwidth',
           data: state.bandwidthData.lan,
-          borderColor: getComputedStyle(document.body).getPropertyValue('--success-fg').trim() || '#4caf7d',
-          backgroundColor: 'rgba(76, 175, 125, 0.05)',
+          borderColor: lanColor,
+          backgroundColor: `rgba(${cssVar('--success-fg') || '74,222,128'}, 0.05)`,
           borderWidth: 2,
           tension: 0.3,
           fill: true,
@@ -40,8 +69,8 @@ export function initBandwidthChart() {
         {
           label: 'WAN Bandwidth',
           data: state.bandwidthData.wan,
-          borderColor: getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#e5a00d',
-          backgroundColor: 'rgba(229, 160, 13, 0.05)',
+          borderColor: wanColor,
+          backgroundColor: `rgba(${cssVar('--accent-rgb') || '229,160,13'}, 0.05)`,
           borderWidth: 2,
           tension: 0.3,
           fill: true,
@@ -59,12 +88,10 @@ export function initBandwidthChart() {
           display: true,
           labels: {
             color: labelColor,
-            font: { family: "'Geist', 'Inter', sans-serif", size: 11 }
+            font: { family: CHART_FONT, size: 11 }
           }
         },
-        tooltip: {
-          enabled: false
-        }
+        tooltip: { enabled: false }
       },
       scales: {
         x: {
@@ -74,20 +101,20 @@ export function initBandwidthChart() {
             maxRotation: 0,
             autoSkip: true,
             autoSkipPadding: 40,
-            font: { family: "'Geist', 'Inter', sans-serif", size: 10 }
+            font: { family: CHART_FONT, size: 10 }
           }
         },
         y: {
           grid: { color: gridColor },
           ticks: {
             color: labelColor,
-            font: { family: "'Geist', 'Inter', sans-serif", size: 10 }
+            font: { family: CHART_FONT, size: 10 }
           },
           title: {
             display: true,
             text: 'Mbps',
             color: labelColor,
-            font: { family: "'Geist', 'Inter', sans-serif", size: 10 }
+            font: { family: CHART_FONT, size: 10 }
           },
           beginAtZero: true
         }
@@ -96,6 +123,16 @@ export function initBandwidthChart() {
   });
 }
 
+// ── Live Stats Fetch ──────────────────────────────────────────────────────────
+
+/**
+ * Fetch the current playback sessions from Plex, update KPI cards,
+ * advance the bandwidth chart, and re-render session cards.
+ *
+ * Handles:
+ *  - 401 Unauthorized → disconnects and shows the setup modal.
+ *  - Other errors     → shows the CORS/connection warning banner.
+ */
 export async function fetchLatestStats() {
   if (state.connectionStatus !== 'connected') return;
 
@@ -123,19 +160,16 @@ export async function fetchLatestStats() {
 
     const sessions = data.MediaContainer.Metadata || [];
     const activeCount = sessions.length;
-    
+
     let transcodeCount = 0;
     let totalLanBw = 0;
     let totalWanBw = 0;
 
     for (const session of sessions) {
-      const bw = session.Session ? parseInt(session.Session.bandwidth || 0) : 0;
+      const bw      = session.Session ? parseInt(session.Session.bandwidth || 0, 10) : 0;
       const isLocal = session.Session && session.Session.location === 'lan';
-      if (isLocal) {
-        totalLanBw += bw;
-      } else {
-        totalWanBw += bw;
-      }
+      if (isLocal) totalLanBw += bw;
+      else          totalWanBw += bw;
 
       if (session.TranscodeSession) {
         const ts = session.TranscodeSession;
@@ -145,6 +179,7 @@ export async function fetchLatestStats() {
       }
     }
 
+    // Only write to the DOM when the displayed value actually changes.
     if (state.DOM.kpiActiveStreams.textContent !== String(activeCount)) {
       state.DOM.kpiActiveStreams.textContent = activeCount;
       state.DOM.kpiActiveStreams.classList.toggle('accented', activeCount > 0);
@@ -157,29 +192,25 @@ export async function fetchLatestStats() {
       state.DOM.kpiServerVersion.textContent = state.serverVersion;
     }
 
+    // Bandwidth ring-buffer.
     const nowLabel = new Date().toLocaleTimeString(undefined, {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: false
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
     });
-    
+
     const lanMbps = parseFloat((totalLanBw / 1000).toFixed(2));
     const wanMbps = parseFloat((totalWanBw / 1000).toFixed(2));
 
     const nullIdx = state.bandwidthData.lan.indexOf(null);
     if (nullIdx !== -1) {
+      // Still filling the initial null-padded buffer.
       state.bandwidthData.labels[nullIdx] = nowLabel;
-      state.bandwidthData.lan[nullIdx] = lanMbps;
-      state.bandwidthData.wan[nullIdx] = wanMbps;
+      state.bandwidthData.lan[nullIdx]    = lanMbps;
+      state.bandwidthData.wan[nullIdx]    = wanMbps;
     } else {
-      state.bandwidthData.labels.push(nowLabel);
-      state.bandwidthData.lan.push(lanMbps);
-      state.bandwidthData.wan.push(wanMbps);
-
-      state.bandwidthData.labels.shift();
-      state.bandwidthData.lan.shift();
-      state.bandwidthData.wan.shift();
+      // Shift the ring buffer forward.
+      state.bandwidthData.labels.push(nowLabel); state.bandwidthData.labels.shift();
+      state.bandwidthData.lan.push(lanMbps);     state.bandwidthData.lan.shift();
+      state.bandwidthData.wan.push(wanMbps);     state.bandwidthData.wan.shift();
     }
 
     if (state.activeTab === 'overview') {
@@ -193,7 +224,7 @@ export async function fetchLatestStats() {
     state.allSessions = sessions;
     renderActiveSessions(sessions);
     startProgressInterpolation(sessions);
-    
+
     state.secondsSinceUpdate = 0;
 
   } catch (err) {
@@ -204,9 +235,17 @@ export async function fetchLatestStats() {
   }
 }
 
+// ── Error Retry UI ────────────────────────────────────────────────────────────
+
+/**
+ * Start a countdown in the CORS warning banner showing when the next
+ * auto-retry will fire. Only starts one timer at a time.
+ */
 export function startRetryCountdown() {
   if (state.retryTimer) return;
-  state.retryCountdown = state.pollingInterval > 0 ? Math.round(state.pollingInterval / 1000) : 30;
+  state.retryCountdown = state.pollingInterval > 0
+    ? Math.round(state.pollingInterval / 1000)
+    : 30;
   updateRetryLabel();
   state.retryTimer = setInterval(() => {
     state.retryCountdown--;
@@ -219,14 +258,19 @@ export function startRetryCountdown() {
   }, 1000);
 }
 
+/** Refresh the retry countdown label in the DOM. */
 export function updateRetryLabel() {
   state.DOM.retryCountdown.textContent = state.retryCountdown > 0
     ? `Auto-retry in ${state.retryCountdown}s`
     : '';
 }
 
+/** Manually trigger a reconnection attempt from the CORS warning banner. */
 export function retryConnection() {
-  if (state.retryTimer) { clearInterval(state.retryTimer); state.retryTimer = null; }
+  if (state.retryTimer) {
+    clearInterval(state.retryTimer);
+    state.retryTimer = null;
+  }
   state.DOM.retryCountdown.textContent = '';
   state.DOM.globalCorsWarning.style.display = 'none';
   fetchLatestStats();

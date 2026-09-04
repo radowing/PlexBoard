@@ -1,5 +1,7 @@
 // ── STATE MODULE ────────────────────────────────────────────────────────────
-// Replaces the flat state variables from the monolithic main.js.
+// Single source of truth for all runtime state shared across modules.
+// Import `state` (mutable reference) into any module that needs to read or
+// write app state. Never create local copies — always mutate the same object.
 
 const MAX_CHART_POINTS = 60;
 export const STATS_DAYS = 30;
@@ -86,7 +88,9 @@ export const state = {
   lastHistoryUserSetSize: -1,
 };
 
-// Load duration cache from localStorage
+// ── Persistence: Duration Cache ──────────────────────────────────────────────
+// Persisted to localStorage so history and stats tabs don't re-fetch durations
+// for items already seen in previous sessions.
 const DURATION_CACHE_KEY = 'plexboard_duration_cache';
 try {
   state.durationCache = JSON.parse(localStorage.getItem(DURATION_CACHE_KEY)) || {};

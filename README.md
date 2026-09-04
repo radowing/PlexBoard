@@ -107,17 +107,21 @@ PlexBoard fetches data directly from your Plex server in the browser. You **must
 │   ├── css/
 │   │   └── style.css     # All styles & CSS variables
 │   └── js/
-│       ├── main.js       # App entrypoint, timers, keyboard shortcuts
+│       ├── main.js       # App entrypoint, event wiring, keyboard shortcuts
 │       ├── state.js      # Global reactive state
 │       ├── api.js        # Plex API calls
-│       ├── auth.js       # Plex OAuth & server connection
+│       ├── auth.js       # Plex OAuth flow & setup modal
+│       ├── connection.js # Server discovery, testing, & auto-connect
+│       ├── timers.js     # Polling interval and SVG countdown ring
 │       ├── utils.js      # Shared utility functions
-│       └── ui/           # Modular tab renderers
+│       └── ui/           # Modular tab and component renderers
 │           ├── core.js       # DOM cache, tab switching, theme
-│           ├── overview.js   # Overview tab
-│           ├── sessions.js   # Sessions tab
+│           ├── overview.js   # Overview tab (bandwidth, live stats)
+│           ├── sessions.js   # Sessions tab & progress interpolation
 │           ├── history.js    # History tab
-│           └── stats.js      # Statistics tab
+│           ├── stats.js      # Statistics tab data aggregation
+│           ├── charts.js     # Chart.js rendering & heatmap
+│           └── libraries.js  # Libraries composition & scanning
 ├── public/
 │   ├── manifest.json     # PWA manifest
 │   └── icons/            # PWA app icons
