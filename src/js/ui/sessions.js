@@ -10,6 +10,17 @@ export function resolveSessionUsername(session) {
   return session.User ? session.User.title : 'Local';
 }
 
+// Returns a minimal SVG string for the current playback state
+function getStateIcon(playerState) {
+  if (playerState === 'PAUSED') {
+    return `<svg viewBox="0 0 16 16" width="11" height="11" fill="currentColor" aria-hidden="true"><rect x="2.5" y="2" width="4" height="12" rx="1"/><rect x="9.5" y="2" width="4" height="12" rx="1"/></svg>`;
+  }
+  if (playerState === 'BUFFERING') {
+    return `<svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="5.5" stroke-dasharray="12 22"/></svg>`;
+  }
+  return `<svg viewBox="0 0 16 16" width="11" height="11" fill="currentColor" aria-hidden="true"><polygon points="3,2 13,8 3,14"/></svg>`;
+}
+
 export function startProgressInterpolation(sessions) {
   const now = performance.now();
   const activeKeys = new Set();
@@ -18,13 +29,38 @@ export function startProgressInterpolation(sessions) {
     const key = s.sessionKey || s.ratingKey;
     if (!key) continue;
     activeKeys.add(key);
+
     const paused = s.Player && s.Player.state === 'paused';
-    state.progressTrackers.set(key, {
-      startOffset: s.viewOffset || 0,
-      startTime: now,
-      duration: s.duration || 0,
-      paused
-    });
+    const serverOffset = s.viewOffset || 0;
+    const duration = s.duration || 0;
+    const existing = state.progressTrackers.get(key);
+
+    if (existing) {
+      const pauseChanged = existing.paused !== paused;
+
+      if (!pauseChanged && !paused) {
+        // Both were/are playing — check if server position is close to our interpolation
+        const elapsed = now - existing.startTime;
+        const interpolated = Math.min(existing.startOffset + elapsed, existing.duration);
+        const drift = Math.abs(serverOffset - interpolated);
+
+        if (drift < 5000) {
+          // Within 5 s — keep current anchor to avoid bar jitter, just refresh duration
+          state.progressTrackers.set(key, { ...existing, duration });
+          continue;
+        }
+      }
+
+      if (!pauseChanged && paused) {
+        // Still paused — sync offset silently (no animation anyway)
+        state.progressTrackers.set(key, { startOffset: serverOffset, startTime: now, duration, paused });
+        continue;
+      }
+      // pauseChanged OR large drift → fall through to reset below
+    }
+
+    // First sight, state change, or user seeked — reset anchor
+    state.progressTrackers.set(key, { startOffset: serverOffset, startTime: now, duration, paused });
   }
 
   for (const k of state.progressTrackers.keys()) {
@@ -51,7 +87,7 @@ export function startProgressInterpolation(sessions) {
 
       const currentStr = formatDuration(liveOffset, 'ms');
       const durationStr = formatDuration(tracker.duration, 'ms');
-      
+
       const textEl = document.querySelector(`.session-progress-text[data-session-key="${key}"]`);
       if (textEl) textEl.textContent = `${currentStr} / ${durationStr}`;
 
@@ -100,7 +136,7 @@ export function renderActiveSessions(sessions) {
       return `
         <div class="mini-session-row">
           <div class="user-avatar" style="background-color: ${getAvatarColor(user)}; font-size: 11px; width: 24px; height: 24px;">
-            ${userThumb ? `<img src="${userThumb}" alt="${user}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.parentElement.textContent='${user.charAt(0)}';">` : user.charAt(0)}
+            ${userThumb ? `<img src="${userThumb}" alt="${user}" onerror="this.style.display='none'; this.parentElement.textContent='${user.charAt(0)}';">` : user.charAt(0)}
           </div>
           <div class="mini-session-info">
             <div class="mini-session-title" title="${titleStr}">${titleStr}</div>
@@ -115,14 +151,13 @@ export function renderActiveSessions(sessions) {
     for (const stream of sessions) {
       const key = stream.sessionKey || stream.ratingKey;
       const playerState = (stream.Player ? stream.Player.state : 'playing').toUpperCase();
-      let stateClass = 'badge-info';
-      if (playerState === 'PAUSED') stateClass = 'badge-info';
-      if (playerState === 'BUFFERING') stateClass = 'badge-info';
+      const dotStateClass = playerState === 'PLAYING' ? 'is-playing' : playerState === 'PAUSED' ? 'is-paused' : 'is-buffering';
 
-      const stateBadge = document.querySelector(`.session-state-badge[data-session-key="${key}"]`);
-      if (stateBadge && stateBadge.textContent !== playerState) {
-        stateBadge.className = `badge ${stateClass} session-state-badge`;
-        stateBadge.textContent = playerState;
+      const iconEl = document.querySelector(`.session-play-icon[data-session-key="${key}"]`);
+      if (iconEl && iconEl.dataset.state !== playerState) {
+        iconEl.dataset.state = playerState;
+        iconEl.innerHTML = getStateIcon(playerState);
+        iconEl.className = `session-play-icon ${dotStateClass}`;
       }
     }
     return;
@@ -144,8 +179,7 @@ export function renderActiveSessions(sessions) {
     const username = resolveSessionUsername(stream);
     const userThumb = stream.User ? stream.User.thumb : '';
     const playerDevice = stream.Player ? stream.Player.title : 'Unknown Player';
-    const mediaType = (stream.type || 'video').toUpperCase();
-    
+
     const viewOffset = stream.viewOffset || 0;
     const duration = stream.duration || 0;
     const progressPct = duration > 0 ? Math.round((viewOffset / duration) * 100) : 0;
@@ -156,131 +190,144 @@ export function renderActiveSessions(sessions) {
     let subTitle = '';
     if (stream.type === 'episode') {
       mainTitle = stream.grandparentTitle || 'TV Show';
-      subTitle = `S${String(stream.parentIndex || '').padStart(2, '0')} · E${String(stream.index || '').padStart(2, '0')} — ${stream.title || ''}`;
+      subTitle = `S${String(stream.parentIndex || '').padStart(2, '0')} · E${String(stream.index || '').padStart(2, '0')} - ${stream.title || ''}`;
     } else if (stream.type === 'track') {
       mainTitle = stream.title || 'Track';
-      subTitle = `${stream.grandparentTitle || 'Artist'} — ${stream.parentTitle || 'Album'}`;
+      subTitle = `${stream.grandparentTitle || 'Artist'} - ${stream.parentTitle || 'Album'}`;
     } else {
       mainTitle = stream.title || 'Movie';
       subTitle = stream.year ? `Movie · ${stream.year}` : 'Movie';
     }
 
     const playerState = (stream.Player ? stream.Player.state : 'playing').toUpperCase();
-    let stateClass = 'badge-info';
-    if (playerState === 'PAUSED') stateClass = 'badge-info';
-    if (playerState === 'BUFFERING') stateClass = 'badge-info';
+    const stateDotClass = playerState === 'PAUSED' ? 'is-paused'
+      : playerState === 'BUFFERING' ? 'is-buffering'
+      : 'is-playing';
 
     let playbackMethod = 'DIRECT PLAY';
-    let playbackMethodClass = 'badge-info';
-    let codecDetails = '';
+    const mediaTags = [];
 
     if (stream.TranscodeSession) {
       const ts = stream.TranscodeSession;
       const isVideoTranscode = ts.videoDecision === 'transcode';
       const isAudioTranscode = ts.audioDecision === 'transcode';
-      
+
       if (isVideoTranscode || isAudioTranscode) {
         playbackMethod = 'TRANSCODING';
-        playbackMethodClass = 'badge-info';
-        
-        let details = [];
-        if (isVideoTranscode) {
-          const fromCodec = stream.Media?.[0]?.videoCodec?.toUpperCase() || '';
-          const toCodec = ts.videoCodec?.toUpperCase() || '';
-          const toHeight = ts.height ? `${ts.height}p` : '';
-          details.push(`Video: ${fromCodec} ➔ ${toCodec} (${toHeight})`);
-        } else {
-          details.push(`Video: Direct Stream (${stream.Media?.[0]?.videoCodec?.toUpperCase() || ''})`);
-        }
-        if (isAudioTranscode) {
-          const fromAudio = stream.Media?.[0]?.audioCodec?.toUpperCase() || '';
-          const toAudio = ts.audioCodec?.toUpperCase() || '';
-          details.push(`Audio: ${fromAudio} ➔ ${toAudio}`);
-        } else {
-          details.push(`Audio: Direct Stream (${stream.Media?.[0]?.audioCodec?.toUpperCase() || ''})`);
-        }
-        if (ts.speed) {
-          details.push(`Transcode Speed: ${parseFloat(ts.speed).toFixed(1)}x`);
-        }
-        codecDetails = details.join(' | ');
+        const fromCodec = stream.Media?.[0]?.videoCodec?.toUpperCase() || '';
+        const height = ts.height ? `${ts.height}p` : '';
+        const audioTag = isAudioTranscode
+          ? (ts.audioCodec?.toUpperCase() || '')
+          : (stream.Media?.[0]?.audioCodec?.toUpperCase() || '');
+        if (height) mediaTags.push(height);
+        if (fromCodec) mediaTags.push(fromCodec);
+        if (audioTag) mediaTags.push(audioTag);
       } else {
         playbackMethod = 'DIRECT STREAM';
-        playbackMethodClass = 'badge-info';
-        codecDetails = `Remuxing Container | Video: Direct Stream | Audio: Direct Stream`;
+        const vCodec = stream.Media?.[0]?.videoCodec?.toUpperCase() || '';
+        const vRes = stream.Media?.[0]?.videoResolution ? `${String(stream.Media[0].videoResolution).replace(/p$/i, '')}p` : '';
+        const aCodec = stream.Media?.[0]?.audioCodec?.toUpperCase() || '';
+        if (vRes) mediaTags.push(vRes);
+        if (vCodec) mediaTags.push(vCodec);
+        if (aCodec) mediaTags.push(aCodec);
       }
     } else {
       const vCodec = stream.Media?.[0]?.videoCodec?.toUpperCase() || '';
       const vRes = stream.Media?.[0]?.videoResolution ? `${stream.Media[0].videoResolution}p` : '';
       const aCodec = stream.Media?.[0]?.audioCodec?.toUpperCase() || '';
-      codecDetails = `Video: Direct Play (${vCodec} ${vRes}) | Audio: Direct Play (${aCodec})`;
+      if (vRes) mediaTags.push(vRes);
+      if (vCodec) mediaTags.push(vCodec);
+      if (aCodec) mediaTags.push(aCodec);
     }
 
     const bwMbps = stream.Session ? (parseInt(stream.Session.bandwidth) / 1000).toFixed(1) : '0';
 
-    const thumbPath = stream.thumb || stream.parentThumb || stream.grandparentThumb;
+    // Use the series/movie/album poster rather than episode thumbnail
+    let thumbPath;
+    if (stream.type === 'episode') {
+      thumbPath = stream.grandparentThumb || stream.parentThumb || stream.thumb;
+    } else if (stream.type === 'track') {
+      thumbPath = stream.parentThumb || stream.grandparentThumb || stream.thumb;
+    } else {
+      thumbPath = stream.thumb || stream.parentThumb;
+    }
     let transcodedThumb = '';
     if (thumbPath) {
       transcodedThumb = `${state.plexUrl}/photo/:/transcode?url=${encodeURIComponent(thumbPath)}&width=300&height=300&minSize=1&X-Plex-Token=${state.plexToken}`;
     }
 
+    // Route user avatar through Plex photo proxy so it loads with auth
+    let avatarSrc = '';
+    if (userThumb) {
+      avatarSrc = `${state.plexUrl}/photo/:/transcode?url=${encodeURIComponent(userThumb)}&width=64&height=64&minSize=1&X-Plex-Token=${state.plexToken}`;
+    }
+
+    const mediaTagsHtml = mediaTags
+      .map(tag => `<span class="badge badge-info">${tag}</span>`)
+      .join('');
+
+    const sessionKey = stream.sessionKey || stream.ratingKey;
+
     return `
       <div class="session-card">
-        <div class="session-media-thumb-container">
-          ${transcodedThumb ? `
-            <img src="${transcodedThumb}" class="session-media-thumb" alt="${subTitle}">
-          ` : `
-            <div class="session-media-placeholder">
-              <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect>
-                <line x1="7" y1="2" x2="7" y2="22"></line>
-                <line x1="17" y1="2" x2="17" y2="22"></line>
-                <line x1="2" y1="12" x2="22" y2="12"></line>
-                <line x1="2" y1="7" x2="7" y2="7"></line>
-                <line x1="2" y1="17" x2="7" y2="17"></line>
-                <line x1="17" y1="17" x2="22" y2="17"></line>
-                <line x1="17" y1="7" x2="22" y2="7"></line>
-              </svg>
+
+        <div class="session-thumb-col">
+          ${transcodedThumb
+            ? `<img src="${transcodedThumb}" class="session-media-thumb" alt="${mainTitle}">`
+            : `<div class="session-thumb-placeholder">
+                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect>
+                  <line x1="7" y1="2" x2="7" y2="22"></line>
+                  <line x1="17" y1="2" x2="17" y2="22"></line>
+                  <line x1="2" y1="12" x2="22" y2="12"></line>
+                  <line x1="2" y1="7" x2="7" y2="7"></line>
+                  <line x1="2" y1="17" x2="7" y2="17"></line>
+                  <line x1="17" y1="17" x2="22" y2="17"></line>
+                  <line x1="17" y1="7" x2="22" y2="7"></line>
+                </svg>
+              </div>`
+          }
+        </div>
+
+        <div class="session-content">
+
+          <div class="session-header">
+            <div class="session-titles">
+              <div class="session-main-title" title="${mainTitle}">${mainTitle}</div>
+              <div class="session-sub-title" title="${subTitle}">${subTitle}</div>
             </div>
-          `}
-          <div class="session-progress-overlay">
-            <span class="session-progress-text" data-session-key="${stream.sessionKey || stream.ratingKey}">${currentStr} / ${durationStr}</span>
-            <span class="stats-num session-progress-pct" data-session-key="${stream.sessionKey || stream.ratingKey}">${progressPct}%</span>
-          </div>
-        </div>
-        
-        <div class="session-progress-bar-container">
-          <div class="session-progress-bar" data-session-key="${stream.sessionKey || stream.ratingKey}" style="width: ${progressPct}%;"></div>
-        </div>
-
-        <div class="session-details">
-          <div class="session-titles">
-            <div class="session-main-title" title="${mainTitle}">${mainTitle}</div>
-            <div class="session-sub-title" title="${subTitle}">${subTitle}</div>
           </div>
 
-          <div class="session-badges">
-            <span class="badge badge-info">${mediaType}</span>
-            <span class="badge ${stateClass} session-state-badge" data-session-key="${stream.sessionKey || stream.ratingKey}">${playerState}</span>
-            <span class="badge ${playbackMethodClass}">${playbackMethod}</span>
+          <div class="session-meta-badges">
+            <span class="badge badge-info">${playbackMethod}</span>
+            ${mediaTagsHtml}
           </div>
 
-          <div class="session-transcode-box">
-            ${codecDetails}
+          <div class="session-progress-group">
+            <div class="session-progress-row">
+              <span class="session-play-icon ${stateDotClass}" data-session-key="${sessionKey}" data-state="${playerState}">${getStateIcon(playerState)}</span>
+              <div class="session-progress-bar-container">
+                <div class="session-progress-bar" data-session-key="${sessionKey}" style="width: ${progressPct}%"></div>
+              </div>
+            </div>
+            <div class="session-progress-info">
+              <span class="session-progress-text" data-session-key="${sessionKey}">${currentStr} / ${durationStr}</span>
+              <span class="session-progress-pct" data-session-key="${sessionKey}">${progressPct}%</span>
+            </div>
           </div>
 
-          <div class="session-stats">
-            <span>Bandwidth: <strong class="stats-num text-primary">${bwMbps} Mbps</strong></span>
+          <div class="session-footer">
+            <div class="session-user">
+              <div class="user-avatar" style="background-color: ${getAvatarColor(username)};">
+                ${avatarSrc ? `<img src="${avatarSrc}" alt="${username}" onerror="this.style.display='none';this.parentElement.textContent='${username.charAt(0)}';">` : username.charAt(0)}
+              </div>
+              <span class="session-username" title="${username}">${username}</span>
+              <span class="session-sep">·</span>
+              <span class="session-device" title="${playerDevice}">${playerDevice}</span>
+            </div>
+            <span class="session-bw">${bwMbps} Mbps</span>
           </div>
-        </div>
 
-        <div class="session-user-bar">
-          <div class="user-avatar" style="background-color: ${getAvatarColor(username)};">
-            ${userThumb ? `<img src="${userThumb}" alt="${username}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.parentElement.textContent='${username.charAt(0)}';">` : username.charAt(0)}
-          </div>
-          <div class="session-user-info">
-            <div class="session-username" title="${username}">${username}</div>
-            <div class="session-device" title="${playerDevice}">${playerDevice}</div>
-          </div>
         </div>
       </div>
     `;
