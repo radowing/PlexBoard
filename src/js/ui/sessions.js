@@ -203,7 +203,6 @@ export function renderActiveSessions(sessions) {
       : playerState === 'BUFFERING' ? 'is-buffering'
       : 'is-playing';
 
-    let playbackMethod = 'DIRECT PLAY';
     const mediaTags = [];
 
     if (stream.TranscodeSession) {
@@ -212,7 +211,6 @@ export function renderActiveSessions(sessions) {
       const isAudioTranscode = ts.audioDecision === 'transcode';
 
       if (isVideoTranscode || isAudioTranscode) {
-        playbackMethod = 'TRANSCODING';
         const fromCodec = stream.Media?.[0]?.videoCodec?.toUpperCase() || '';
         const height = ts.height ? `${ts.height}p` : '';
         const audioTag = isAudioTranscode
@@ -222,7 +220,6 @@ export function renderActiveSessions(sessions) {
         if (fromCodec) mediaTags.push(fromCodec);
         if (audioTag) mediaTags.push(audioTag);
       } else {
-        playbackMethod = 'DIRECT STREAM';
         const vCodec = stream.Media?.[0]?.videoCodec?.toUpperCase() || '';
         const vRes = stream.Media?.[0]?.videoResolution ? `${String(stream.Media[0].videoResolution).replace(/p$/i, '')}p` : '';
         const aCodec = stream.Media?.[0]?.audioCodec?.toUpperCase() || '';
@@ -298,7 +295,6 @@ export function renderActiveSessions(sessions) {
           </div>
 
           <div class="session-meta-badges">
-            <span class="badge badge-info">${playbackMethod}</span>
             ${mediaTagsHtml}
           </div>
 
