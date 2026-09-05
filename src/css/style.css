@@ -1196,27 +1196,69 @@ h3 {
 /* 18. COMPONENT: EMPTY STATE                                                  */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
+@keyframes pulse-icon {
+  0%, 100% { opacity: 0.45; transform: scale(1);    }
+  50%       { opacity: 0.80; transform: scale(1.08); }
+}
+
+/* Grid utility — lets an element span all columns in an auto-fill grid */
+.col-span-full {
+  grid-column: 1 / -1;
+}
+
 .empty-state {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 56px 20px;
+  padding: 48px 24px;
   border: 1px dashed var(--border);
   border-radius: var(--radius-lg);
-  background-color: var(--bg-surface);
+  background: var(--bg-surface);
   color: var(--text-muted);
   gap: 12px;
   width: 100%;
-  max-width: 450px;
   font-size: var(--font-sm);
 }
 
-.empty-state svg {
+.empty-state-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 2px;
+}
+
+.empty-state-icon svg {
+  color: var(--text-faint);
+}
+
+/* Legacy: plain svg directly in .empty-state (used by charts, stats) */
+.empty-state > svg {
   color: var(--text-faint);
   animation: pulse-icon 2.5s ease-in-out infinite;
 }
+
+.empty-state-title {
+  font-size: var(--font-sm);
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.empty-state-subtitle {
+  font-size: var(--font-xs);
+  color: var(--text-faint);
+  max-width: 280px;
+  line-height: 1.5;
+  margin: 0;
+}
+
 
 
 /* ─────────────────────────────────────────────────────────────────────────── */
@@ -1525,6 +1567,18 @@ h3 {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: 16px;
+}
+
+/* Empty state sized to match a session card */
+.sessions-empty-state {
+  min-height: 148px;
+  padding: 0 24px;
+  border-style: dashed;
+  animation: none;
+}
+.sessions-empty-state > svg,
+.sessions-empty-state .empty-state-icon {
+  animation: none;
 }
 
 /* ── Session Card ──────────────────────────────────────────────────────────── */
@@ -2394,6 +2448,27 @@ body.light-theme #authCodeDisplay {
   .stats-row-secondary {
     grid-template-columns: 1fr;
   }
+
+  /* Overview reorder on tablet & mobile using CSS order:
+     1. Active Streams mini-card
+     2. Bandwidth chart
+     3. Library Composition
+     4. All Libraries summary
+  */
+  .overview-layout {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Flatten the two grid columns so children can be freely ordered */
+  .overview-layout-col {
+    display: contents;
+  }
+
+  .mini-sessions-card       { order: 1; }
+  .chart-card.flex-1        { order: 2; }
+  .library-composition-card { order: 3; }
+  .overview-library-summary { order: 4; }
 }
 
 
@@ -2538,26 +2613,6 @@ body.light-theme #authCodeDisplay {
     font-size: var(--font-xl);
   }
 
-  /* Overview reorder on mobile using CSS order:
-     1. Active Streams mini-card
-     2. Bandwidth chart
-     3. Library Composition
-     4. All Libraries summary
-  */
-  .overview-layout {
-    display: flex;
-    flex-direction: column;
-  }
-
-  /* Flatten the two grid columns so children can be freely ordered */
-  .overview-layout-col {
-    display: contents;
-  }
-
-  .mini-sessions-card       { order: 1; }
-  .chart-card.flex-1        { order: 2; }
-  .library-composition-card { order: 3; }
-  .overview-library-summary { order: 4; }
 
   /* History table: hide thumbnail & device columns on mobile */
   .history-table th:nth-child(1),

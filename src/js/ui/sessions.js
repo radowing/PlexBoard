@@ -40,17 +40,33 @@ function getStateIcon(playerState) {
 
 /**
  * Return the HTML for an empty-state element (no active streams).
- * @param {'sm'|'lg'} size - 'sm' = small icon (24px), 'lg' = large icon (36px).
+ * @param {'sm'|'lg'} size
+ *   'sm' = compact inline box (Overview sidebar mini-list)
+ *   'lg' = card-sized box (Sessions tab grid)
  * @returns {string}
  */
 function emptySessionsHTML(size = 'lg') {
-  const px = size === 'sm' ? 24 : 36;
+  if (size === 'sm') {
+    // Compact version for the Overview mini-list sidebar
+    return `
+      <div class="empty-state" style="padding: 20px 12px; gap: 8px; border-radius: var(--radius-md);">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="5 3 19 12 5 21 5 3"></polygon>
+        </svg>
+        <span>No active streams</span>
+      </div>
+    `;
+  }
+
+  // Full version for the Sessions tab grid
   return `
-    <div class="empty-state${size === 'lg' ? ' col-span-full' : ''}">
-      <svg viewBox="0 0 24 24" width="${px}" height="${px}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <polygon points="5 3 19 12 5 21 5 3"></polygon>
-      </svg>
-      <span>${size === 'sm' ? 'No active streams' : 'No active playback sessions found'}</span>
+    <div class="empty-state sessions-empty-state">
+      <div class="empty-state-icon">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="5 3 19 12 5 21 5 3"></polygon>
+        </svg>
+      </div>
+      <p class="empty-state-title">No active streams</p>
     </div>
   `;
 }
