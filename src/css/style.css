@@ -1574,6 +1574,7 @@ h3 {
   min-height: 148px;
   padding: 0 24px;
   border-style: dashed;
+  background: #000;
   animation: none;
 }
 .sessions-empty-state > svg,
@@ -2429,6 +2430,10 @@ body.light-theme .modal-card {
 
 body.light-theme #authCodeDisplay {
   background-color: var(--bg-surface-elevated);
+}
+
+body.light-theme .sessions-empty-state {
+  background: var(--bg-surface);
 }
 
 

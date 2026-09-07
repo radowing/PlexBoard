@@ -75,7 +75,7 @@ export const state = {
   allSessions: [],
   progressTrackers: new Map(),
   progressRafId: null,
-  lastRenderedSessionIds: '',
+  lastRenderedSessionIds: null,  // null forces a full rebuild on the very first render
 
   // Error retry state
   retryCountdown: 0,
