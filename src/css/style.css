@@ -29,11 +29,13 @@
  *  25.  Splash Loader
  *  26.  Light Theme Overrides
  *  27.  Responsive - Tablet (≤1200px)
- *  28.  Responsive - Mobile (≤768px) - Bottom Nav
- *  29.  Responsive - Extra Small (≤480px)
- *  30.  PWA Safe-Area Insets
- *  31.  Utility Classes
- *  32.  iOS PWA Fixes
+ *  28.  Responsive - Overview KPI Graceful Degradation
+ *  29.  Responsive - Mobile (≤768px) - Bottom Nav
+ *  30.  Responsive - Extra Small (≤480px)
+ *  31.  Responsive - Tiny (≤360px)
+ *  32.  PWA Safe-Area Insets
+ *  33.  Utility Classes
+ *  34.  iOS PWA Fixes
  */
 
 
@@ -88,6 +90,8 @@
   --error:         #dc2626;
   --error-fg:      #f87171;
   --error-light:   rgba(220, 38, 38, 0.10);
+  /* RGB components of --error; used for dynamic rgba() construction in JS. */
+  --error-rgb:     220, 38, 38;
 
   --border:        rgba(255, 255, 255, 0.08);
   --border-hover:  rgba(255, 255, 255, 0.15);
@@ -114,6 +118,7 @@
   --radius-pill: 999px;
 
   /* ── Typography ── */
+  --font-3xs:  9px;                         /* Smallest label: mobile nav text */
   --font-2xs:  clamp(10px, 0.65rem, 11px);
   --font-xs:   clamp(11px, 0.70rem, 12px);
   --font-sm:   clamp(12px, 0.80rem, 13px);
@@ -352,13 +357,13 @@ body {
 
 .status-dot.green {
   background-color: var(--success-fg);
-  box-shadow: 0 0 8px rgba(74, 222, 128, 0.6);
+  box-shadow: 0 0 8px rgba(var(--success-rgb), 0.60);
   animation: border-glow 2.5s ease-in-out infinite;
 }
 
 .status-dot.red {
   background-color: var(--error-fg);
-  box-shadow: 0 0 8px rgba(248, 113, 113, 0.5);
+  box-shadow: 0 0 8px rgba(var(--error-rgb), 0.50);
 }
 
 .server-name {
@@ -590,7 +595,7 @@ h3 {
   padding: 1px 6px;
   border: 1px solid var(--border);
   border-radius: var(--radius-xs);
-  font-size: 10px;
+  font-size: var(--font-2xs);
   font-family: monospace;
   color: var(--text-muted);
   background-color: var(--bg-surface-hover);
@@ -665,7 +670,7 @@ h3 {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   gap: 14px;
-  margin-bottom: 20px;
+  margin-bottom: 14px;
 }
 
 /* Shared base for both overview KPI cards and stats KPI strip cards */
@@ -736,7 +741,7 @@ h3 {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 12px;
-  margin-bottom: 20px;
+  margin-bottom: 14px;
 }
 
 
@@ -834,11 +839,11 @@ h3 {
   background-color: var(--bg-surface-elevated);
 }
 
-/* Danger */
+/* Danger - destructive action with red tint */
 .btn-danger {
   background-color: var(--error-light);
   color: var(--error-fg);
-  border: 1px solid rgba(220, 38, 38, 0.25);
+  border: 1px solid color-mix(in srgb, var(--error) 25%, transparent);
   padding: 8px 14px;
 }
 
@@ -851,7 +856,7 @@ h3 {
 /* Plex Gold - sign-in brand button */
 .btn-plex {
   background-color: var(--accent);
-  color: #000000;
+  color: var(--bg-base); /* Always dark: accent is gold on near-black */
   padding: 10px 16px;
   font-weight: 700;
   font-size: var(--font-sm);
@@ -957,7 +962,7 @@ h3 {
   align-items: center;
   padding: 2px 8px;
   border-radius: var(--radius-sm);
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 500;
   line-height: 1.5;
   white-space: nowrap;
@@ -1137,6 +1142,7 @@ h3 {
 }
 
 .toggle-switch input:checked + .toggle-slider::before {
+  /* Travel = switch width (34px) - left inset (3px) - thumb width (12px) - right inset (3px) - 2 borders ≈ 14px */
   transform: translateX(14px);
   background-color: var(--accent);
 }
@@ -1196,12 +1202,9 @@ h3 {
 /* 18. COMPONENT: EMPTY STATE                                                  */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
-@keyframes pulse-icon {
-  0%, 100% { opacity: 0.45; transform: scale(1);    }
-  50%       { opacity: 0.80; transform: scale(1.08); }
-}
-
-/* Grid utility — lets an element span all columns in an auto-fill grid */
+/* Grid helper — lets any element span all columns of an auto-fill grid.
+   Canonical definition lives in §31 Utility Classes; this alias is
+   kept here for context when used directly on .stats-row children. */
 .col-span-full {
   grid-column: 1 / -1;
 }
@@ -1569,12 +1572,12 @@ h3 {
   gap: 16px;
 }
 
-/* Empty state sized to match a session card */
+/* Empty state sized to match a session card's min-height; animations suppressed */
 .sessions-empty-state {
   min-height: 148px;
   padding: 0 24px;
   border-style: dashed;
-  background: #000;
+  background: var(--bg-base);
   animation: none;
 }
 .sessions-empty-state > svg,
@@ -1737,7 +1740,7 @@ h3 {
 .session-progress-info {
   display: flex;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -1768,7 +1771,7 @@ h3 {
 .session-footer .user-avatar {
   width: 20px;
   height: 20px;
-  font-size: 9px;
+  font-size: var(--font-3xs);
   flex-shrink: 0;
 }
 
@@ -1797,7 +1800,7 @@ h3 {
 }
 
 .session-bw {
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -1813,8 +1816,8 @@ h3 {
   align-items: center;
   justify-content: center;
   font-weight: 700;
-  font-size: 11px;
-  color: #fff;
+  font-size: var(--font-xs);
+  color: #fff; /* Always white text on coloured avatar background */
   text-transform: uppercase;
   overflow: hidden;
   flex-shrink: 0;
@@ -2043,7 +2046,7 @@ h3 {
 .stats-heatmap-labels {
   display: grid;
   grid-template-columns: repeat(8, 1fr);
-  font-size: 10px;
+  font-size: var(--font-2xs);
   color: var(--text-faint);
   text-align: left;
   padding: 0 2px;
@@ -2073,7 +2076,7 @@ h3 {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 10px;
+  font-size: var(--font-2xs);
 }
 
 .stats-heatmap-legend-scale {
@@ -2111,7 +2114,7 @@ h3 {
 }
 
 .stats-title-rank {
-  font-size: 10px;
+  font-size: var(--font-2xs);
   font-weight: 700;
   color: var(--text-faint);
   width: 16px;
@@ -2130,7 +2133,7 @@ h3 {
 }
 
 .stats-title-type {
-  font-size: 10px;
+  font-size: var(--font-2xs);
   color: var(--text-faint);
   flex-shrink: 0;
 }
@@ -2401,6 +2404,9 @@ body.light-theme {
   --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.14);
 }
 
+/* Light theme skeleton uses explicit hex values here rather than var() because
+   this rule must override the dark-theme gradient which also references vars.
+   Values mirror --bg-surface (#ffffff) and --bg-surface-elevated (#f4f4f5). */
 body.light-theme .skeleton-pulse {
   background: linear-gradient(90deg, #ffffff 25%, #f4f4f5 37%, #ffffff 63%);
   background-size: 400% 100%;
@@ -2477,7 +2483,7 @@ body.light-theme .sessions-empty-state {
 }
 
 /* ─────────────────────────────────────────────────────────────────────────── */
-/* 27.5 RESPONSIVE - OVERVIEW KPI GRACEFUL DEGRADATION                        */
+/* 28. RESPONSIVE - OVERVIEW KPI GRACEFUL DEGRADATION                         */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 /* Hide 4th KPI card before it wraps (at 1080px and below) */
@@ -2496,7 +2502,7 @@ body.light-theme .sessions-empty-state {
 
 
 /* ─────────────────────────────────────────────────────────────────────────── */
-/* 28. RESPONSIVE - MOBILE (≤768px) - BOTTOM NAV                              */
+/* 29. RESPONSIVE - MOBILE (≤768px) - BOTTOM NAV                              */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 @media (max-width: 768px) {
@@ -2547,7 +2553,7 @@ body.light-theme .sessions-empty-state {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    font-size: 10px;
+    font-size: var(--font-2xs);
     padding: 6px 4px 8px;
     gap: 4px;
     border-radius: 0;
@@ -2584,7 +2590,7 @@ body.light-theme .sessions-empty-state {
 
   .sidebar-nav-item span {
     display: block;
-    font-size: 9px;
+    font-size: var(--font-3xs);
     font-weight: 500;
     line-height: 1;
   }
@@ -2657,7 +2663,7 @@ body.light-theme .sessions-empty-state {
 
 
 /* ─────────────────────────────────────────────────────────────────────────── */
-/* 29. RESPONSIVE - EXTRA SMALL (≤480px)                                      */
+/* 30. RESPONSIVE - EXTRA SMALL (≤480px)                                      */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 @media (max-width: 480px) {
@@ -2691,16 +2697,6 @@ body.light-theme .sessions-empty-state {
   /* Hide Duration Watched column on extra small */
   .history-table th:nth-child(4),
   .history-table td:nth-child(4) {
-    display: none;
-  }
-
-  /* 2-column Overview KPI (3rd + 4th still hidden from 768px block) */
-  .overview-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .overview-grid .kpi-card:nth-child(3),
-  .overview-grid .kpi-card:nth-child(4) {
     display: none;
   }
 
@@ -2739,6 +2735,10 @@ body.light-theme .sessions-empty-state {
   }
 }
 
+/* ─────────────────────────────────────────────────────────────────────────── */
+/* 31. RESPONSIVE - TINY (≤360px)                                              */
+/* ─────────────────────────────────────────────────────────────────────────── */
+
 @media (max-width: 360px) {
   .main-content {
     padding: 12px;
@@ -2755,7 +2755,7 @@ body.light-theme .sessions-empty-state {
 
 
 /* ─────────────────────────────────────────────────────────────────────────── */
-/* 30. PWA SAFE-AREA INSETS                                                    */
+/* 32. PWA SAFE-AREA INSETS                                                    */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 @supports (padding-bottom: env(safe-area-inset-bottom)) {
@@ -2768,7 +2768,7 @@ body.light-theme .sessions-empty-state {
 
 
 /* ─────────────────────────────────────────────────────────────────────────── */
-/* 31. UTILITY CLASSES                                                         */
+/* 33. UTILITY CLASSES                                                         */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 /* Display */
@@ -2823,7 +2823,7 @@ body.light-theme .sessions-empty-state {
 
 
 /* ─────────────────────────────────────────────────────────────────────────── */
-/* 32. iOS PWA FIXES                                                           */
+/* 34. iOS PWA FIXES                                                           */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 @media all and (display-mode: standalone) {

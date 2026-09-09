@@ -133,6 +133,7 @@ function _renderPlaysOverTime(dayLabels, dayCounts, gridColor, labelColor, chart
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      animation: false,
       plugins: {
         legend: { display: false },
         tooltip: {
@@ -210,6 +211,7 @@ function _renderContentTypeDonut(contentType, totalPlays) {
       responsive: true,
       maintainAspectRatio: false,
       cutout: '70%',
+      animation: false,
       plugins: {
         legend: { display: false },
         tooltip: { enabled: false }
@@ -265,6 +267,7 @@ function _renderDailyWatchTime(dayLabels, avgDurationPerDay, gridColor, labelCol
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      animation: false,
       plugins: {
         legend: { display: false },
         tooltip: {
@@ -325,6 +328,7 @@ function _renderPlatformDonut(topPlatforms, totalPlays) {
       responsive: true,
       maintainAspectRatio: false,
       cutout: '70%',
+      animation: false,
       plugins: {
         legend: { display: false },
         tooltip: { enabled: false }
