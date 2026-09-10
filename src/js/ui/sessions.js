@@ -198,7 +198,7 @@ export function renderActiveSessions(sessions) {
       const userThumb = session.User ? session.User.thumb : '';
       const device    = session.Player ? session.Player.title : 'Unknown Device';
       const titleStr  = session.type === 'episode'
-        ? `${session.grandparentTitle} - S${session.parentIndex}E${session.index}`
+        ? `${session.grandparentTitle} - S${String(session.parentIndex || '').padStart(2, '0')}E${String(session.index || '').padStart(2, '0')}`
         : session.title;
 
       return `
