@@ -141,7 +141,7 @@ export function handleHistoryUserFilter(value) {
 
 export function applyHistoryFiltersAndRender() {
   const tbody = state.DOM.historyTableBody;
-  
+
   if (state.currentHistoryUserFilter) {
     state.filteredHistory = state.historyCached.filter(h => resolveAccountName(h) === state.currentHistoryUserFilter);
   } else {
@@ -162,6 +162,8 @@ export function applyHistoryFiltersAndRender() {
     return;
   }
 
+  // The API already returns only HISTORY_LIMIT items for the requested page;
+  // render filteredHistory as-is (it is already the correct page's data).
   tbody.innerHTML = state.filteredHistory.map(row => {
     const thumbPath = row.type === 'track'
       ? (row.parentThumb || row.thumb || row.grandparentThumb || state.thumbCache[row.ratingKey])
@@ -218,9 +220,12 @@ export function applyHistoryFiltersAndRender() {
 
   state.DOM.historyPagLabel.textContent = `Page ${state.historyPage}`;
   state.DOM.btnPrevHistory.disabled = state.historyPage === 1;
-  
+
   if (state.currentHistoryUserFilter) {
-    state.DOM.btnNextHistory.disabled = true; 
+    // Client-side filter is applied over a single fetched batch; the server
+    // total is unknown for the filtered subset — disable Next to avoid
+    // navigating into an empty page.
+    state.DOM.btnNextHistory.disabled = true;
   } else {
     const hasMore = (state.historyPage * HISTORY_LIMIT) < state.historyTotalCount;
     state.DOM.btnNextHistory.disabled = !hasMore;
@@ -229,6 +234,12 @@ export function applyHistoryFiltersAndRender() {
 
 export function changeHistoryPage(direction) {
   state.historyPage += direction;
+
+  // The in-memory cache only holds one page's batch. Navigating to any page
+  // (including back to page 1 after being on page 2) must re-fetch from the
+  // API — the cache would otherwise contain the previous page's stale data.
+  state.historyCacheLoaded = false;
+
   fetchHistory();
 }
 
