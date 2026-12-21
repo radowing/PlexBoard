@@ -10,12 +10,13 @@ import {
   fetchMissingDurations,
   getItemDuration,
 } from '../api.js';
-import { formatStatsDuration, normalizePlatform, escapeHtml } from '../utils.js';
+import { formatStatsDuration, normalizePlatform } from '../utils.js';
 import { aggregateStats } from '../statsAggregate.js';
 import { serverGet } from '../http.js';
 import { renderStatsCharts, rebuildStatsCharts, renderStatsHeatmap } from './charts.js';
 import { getContentIcon } from './icons.js';
 import { setVisible } from './core.js';
+import { html, renderInto, styleMap, trusted } from './lit.js';
 
 // Re-export so callers that imported rebuildStatsCharts from this file don't break.
 export { rebuildStatsCharts };
@@ -104,26 +105,7 @@ export async function fetchStatsTab(force = false) {
 
     // ── 6. Render Most-Played Titles list ─────────────────────────────────────
     const tl = document.getElementById('statsTitlesList');
-    if (topTitles.length === 0) {
-      tl.innerHTML = `<div class="empty-state"><span>No data</span></div>`;
-    } else {
-      const maxTitlePlays = topTitles[0].plays;
-      tl.innerHTML = topTitles
-        .map((t, i) => {
-          const pct = maxTitlePlays > 0 ? Math.round((t.plays / maxTitlePlays) * 100) : 0;
-          const icon = getContentIcon(t.type, 16, true);
-          return `
-          <div class="stats-title-row">
-            <span class="stats-title-rank">${i + 1}</span>
-            <span class="stats-title-name" title="${escapeHtml(t.title)}">${escapeHtml(t.title)}</span>
-            <span class="stats-title-type">${icon}</span>
-            <div class="stats-title-bar-wrap"><div class="stats-title-bar" style="width:${pct}%"></div></div>
-            <span class="stats-title-plays">${t.plays}×</span>
-          </div>
-        `;
-        })
-        .join('');
-    }
+    renderInto(titlesTemplate(topTitles), tl);
 
     renderStatsHeatmap(hourBuckets);
 
@@ -134,4 +116,24 @@ export async function fetchStatsTab(force = false) {
     setVisible(overlay, false);
     setVisible(errBanner, true);
   }
+}
+
+/** The Most Played Titles list. */
+function titlesTemplate(topTitles) {
+  if (topTitles.length === 0) return html`<div class="empty-state"><span>No data</span></div>`;
+  const maxPlays = topTitles[0].plays;
+  return topTitles.map((t, i) => {
+    const pct = maxPlays > 0 ? Math.round((t.plays / maxPlays) * 100) : 0;
+    return html`
+      <div class="stats-title-row">
+        <span class="stats-title-rank">${i + 1}</span>
+        <span class="stats-title-name" title=${t.title}>${t.title}</span>
+        <span class="stats-title-type">${trusted(getContentIcon(t.type, 16, true))}</span>
+        <div class="stats-title-bar-wrap">
+          <div class="stats-title-bar" style=${styleMap({ width: `${pct}%` })}></div>
+        </div>
+        <span class="stats-title-plays">${t.plays}×</span>
+      </div>
+    `;
+  });
 }

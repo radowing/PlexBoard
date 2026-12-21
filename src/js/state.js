@@ -75,7 +75,6 @@ export const state = {
   progressTrackers: new Map(),
   progressRafId: null,
   sessionsFetchInFlight: false, // true while a /status/sessions poll is pending
-  lastRenderedSessionIds: null, // null forces a full rebuild on the very first render
 
   // Error retry state
   retryCountdown: 0,

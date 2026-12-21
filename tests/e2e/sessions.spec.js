@@ -33,3 +33,14 @@ test('a broken avatar falls back to the initial', async ({ page }) => {
   await expect(avatar).toHaveText('m');
   await expect(avatar.locator('img')).toHaveCount(0);
 });
+
+test('progress moves between polls for a playing stream, not a paused one', async ({ page }) => {
+  const bar = (i) => page.locator('#sessionsGrid .session-progress-bar').nth(i);
+  const width = async (i) => parseFloat(await bar(i).evaluate((el) => el.style.width));
+
+  const playing = await width(0);
+  const paused = await width(2);
+  await page.waitForTimeout(1500);
+  expect(await width(0)).toBeGreaterThan(playing);
+  expect(await width(2)).toBe(paused);
+});

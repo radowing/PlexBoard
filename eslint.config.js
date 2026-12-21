@@ -12,6 +12,25 @@ export default [
       sourceType: 'module',
       globals: globals.browser,
     },
+    rules: {
+      // Plex data must never be parsed as HTML: render with lit-html (src/js/ui/lit.js).
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'AssignmentExpression[left.property.name=/^(innerHTML|outerHTML)$/]',
+          message: 'Render with lit-html (renderInto in src/js/ui/lit.js), not innerHTML.',
+        },
+        {
+          selector: "CallExpression[callee.property.name='insertAdjacentHTML']",
+          message: 'Render with lit-html (renderInto in src/js/ui/lit.js).',
+        },
+        {
+          selector:
+            "CallExpression[callee.property.name=/^(write|writeln)$/][callee.object.name='document']",
+          message: 'Render with lit-html (renderInto in src/js/ui/lit.js).',
+        },
+      ],
+    },
   },
   {
     files: ['public/sw.js'],

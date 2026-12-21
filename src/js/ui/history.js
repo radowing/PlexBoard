@@ -8,7 +8,8 @@ import {
   getItemDuration,
 } from '../api.js';
 import { serverGet, imageUrl } from '../http.js';
-import { formatRelativeTime, formatDuration, escapeHtml, localDateKey } from '../utils.js';
+import { html, renderInto } from './lit.js';
+import { formatRelativeTime, formatDuration, localDateKey } from '../utils.js';
 
 /** Number of columns in the history table (keep in sync with index.html). */
 const HISTORY_COLUMNS = 6;
@@ -19,6 +20,34 @@ const HISTORY_COLUMNS = 6;
  * overwritten by a slower, older response.
  */
 let historyRequestSeq = 0;
+
+const skeletonRows = html`${[0, 1, 2, 3, 4].map(
+  () =>
+    html`<tr>
+      <td colspan=${HISTORY_COLUMNS}><div class="skeleton-pulse skeleton-row"></div></td>
+    </tr>`,
+)}`;
+
+const errorRow = html`<tr>
+  <td colspan=${HISTORY_COLUMNS} class="text-center text-muted p-30">
+    <div style="display:flex; flex-direction:column; align-items:center; gap:8px;">
+      <svg
+        width="24"
+        height="24"
+        class="text-error"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        viewBox="0 0 24 24"
+      >
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="8" x2="12" y2="12"></line>
+        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+      </svg>
+      <span class="text-error">Failed to load watch history. Check connection.</span>
+    </div>
+  </td>
+</tr>`;
 
 /**
  * Fetch one page of history from the server, filtered on the server by
@@ -81,16 +110,7 @@ export async function fetchHistory() {
   updateHistoryUserFilterOptions();
   if (requestId !== historyRequestSeq) return;
 
-  tbody.innerHTML = Array(5)
-    .fill(0)
-    .map(
-      () => `
-    <tr>
-      <td colspan="${HISTORY_COLUMNS}"><div class="skeleton-pulse skeleton-row"></div></td>
-    </tr>
-  `,
-    )
-    .join('');
+  renderInto(skeletonRows, tbody);
 
   try {
     const { rows, total } = await loadHistoryPage((state.historyPage - 1) * HISTORY_LIMIT);
@@ -105,16 +125,7 @@ export async function fetchHistory() {
   } catch (err) {
     if (requestId !== historyRequestSeq) return;
     console.error('Fetch watch history failed:', err);
-    tbody.innerHTML = `
-      <tr>
-        <td colspan="${HISTORY_COLUMNS}" class="text-center text-muted p-30">
-          <div style="display:flex; flex-direction:column; align-items:center; gap:8px;">
-            <svg width="24" height="24" class="text-error" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-            <span class="text-error">Failed to load watch history. Check connection.</span>
-          </div>
-        </td>
-      </tr>
-    `;
+    renderInto(errorRow, tbody);
   }
 }
 
@@ -193,16 +204,12 @@ function updateHistoryUserFilterOptions() {
   }
   accounts.sort((a, b) => a.name.localeCompare(b.name));
 
-  const signature = accounts.map((a) => `${a.id}:${a.name}`).join('|');
-  if (dropdown.dataset.signature === signature) return;
-  dropdown.dataset.signature = signature;
-
   const currentValue = state.currentHistoryUserFilter;
-  const optionsHtml = ['<option value="">All Users</option>'];
-  for (const { id, name } of accounts) {
-    optionsHtml.push(`<option value="${escapeHtml(id)}">${escapeHtml(name)}</option>`);
-  }
-  dropdown.innerHTML = optionsHtml.join('');
+  renderInto(
+    html`<option value="">All Users</option>
+      ${accounts.map(({ id, name }) => html`<option value=${id}>${name}</option>`)}`,
+    dropdown,
+  );
   dropdown.value = accounts.some((a) => a.id === currentValue) ? currentValue : '';
 }
 
@@ -224,21 +231,22 @@ function renderHistory() {
   state.filteredHistory = rows;
 
   if (rows.length === 0) {
-    tbody.innerHTML = `
-      <tr>
-        <td colspan="${HISTORY_COLUMNS}" class="text-center text-muted p-40">
+    renderInto(
+      html`<tr>
+        <td colspan=${HISTORY_COLUMNS} class="text-center text-muted p-40">
           No watch history records match the criteria.
         </td>
-      </tr>
-    `;
+      </tr>`,
+      tbody,
+    );
     state.DOM.btnPrevHistory.disabled = state.historyPage === 1;
     state.DOM.btnNextHistory.disabled = true;
     state.DOM.historyPagLabel.textContent = `Page ${state.historyPage}`;
     return;
   }
 
-  tbody.innerHTML = rows
-    .map((row) => {
+  renderInto(
+    rows.map((row) => {
       const thumbPath =
         row.type === 'track'
           ? row.parentThumb || row.thumb || row.grandparentThumb || state.thumbCache[row.ratingKey]
@@ -281,33 +289,36 @@ function renderHistory() {
         ? deviceObj.name || 'Unknown Player'
         : row.device || 'Unknown Player';
 
-      return `
-      <tr>
-        <td>
-          <div class="history-thumb-cell">
-            ${
-              transcodedThumb
-                ? `<img src="${escapeHtml(transcodedThumb)}" class="history-thumb" alt="">`
-                : `
-              <div class="bg-surface-elevated w-full h-full flex-col items-center justify-center">🎬</div>
-            `
-            }
-          </div>
-        </td>
-        <td>
-          <div class="history-title-cell">
-            <span class="history-title-main" title="${escapeHtml(mainTitle)}">${escapeHtml(mainTitle)}</span>
-            <span class="history-title-sub" title="${escapeHtml(subTitle)}">${escapeHtml(subTitle)}</span>
-          </div>
-        </td>
-        <td>${escapeHtml(user)}</td>
-        <td class="stats-num">${escapeHtml(dateStr)}</td>
-        <td class="stats-num">${escapeHtml(durationStr)}</td>
-        <td title="${escapeHtml(device)}">${escapeHtml(device)}</td>
-      </tr>
-    `;
-    })
-    .join('');
+      return html`
+        <tr>
+          <td>
+            <div class="history-thumb-cell">
+              ${
+                transcodedThumb
+                  ? html`<img src=${transcodedThumb} class="history-thumb" alt="" />`
+                  : html`<div
+                      class="bg-surface-elevated w-full h-full flex-col items-center justify-center"
+                    >
+                      🎬
+                    </div>`
+              }
+            </div>
+          </td>
+          <td>
+            <div class="history-title-cell">
+              <span class="history-title-main" title=${mainTitle}>${mainTitle}</span>
+              <span class="history-title-sub" title=${subTitle}>${subTitle}</span>
+            </div>
+          </td>
+          <td>${user}</td>
+          <td class="stats-num">${dateStr}</td>
+          <td class="stats-num">${durationStr}</td>
+          <td title=${device}>${device}</td>
+        </tr>
+      `;
+    }),
+    tbody,
+  );
 
   // The server applies the user filter, so its total covers the filtered set.
   state.DOM.historyPagLabel.textContent = `Page ${state.historyPage}`;

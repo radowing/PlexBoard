@@ -4,7 +4,8 @@
 
 import { state } from '../state.js';
 import { serverGet } from '../http.js';
-import { formatRelativeTime, escapeHtml } from '../utils.js';
+import { formatRelativeTime } from '../utils.js';
+import { html, renderInto, styleMap } from './lit.js';
 
 /**
  * Ordered chart palette sourced from CSS custom properties.
@@ -104,10 +105,17 @@ export async function scanAllLibraries() {
   if (!state.librariesCache || state.librariesCache.length === 0) return;
 
   const btn = document.getElementById('btn-scan-all');
-  const oldContent = btn.innerHTML;
+  const original = [...btn.childNodes];
+  const showStatus = (text, color) => {
+    const span = document.createElement('span');
+    span.className = 'scan-all-status';
+    span.style.color = color;
+    span.textContent = text;
+    btn.replaceChildren(span);
+  };
 
   btn.disabled = true;
-  btn.innerHTML = `<span style="font-size: var(--font-md); font-weight: 600; color: var(--text-primary);">Scanning All...</span>`;
+  showStatus('Scanning All...', 'var(--text-primary)');
 
   try {
     await Promise.all(
@@ -124,16 +132,16 @@ export async function scanAllLibraries() {
     // Give Plex a few seconds to start the scan before refreshing counts.
     setTimeout(() => {
       btn.disabled = false;
-      btn.innerHTML = oldContent;
+      btn.replaceChildren(...original);
       state.librariesLoaded = false;
       fetchLibraries(true);
     }, 4000);
   } catch (err) {
     console.error('Scan all libraries failed:', err);
-    btn.innerHTML = `<span style="font-size: var(--font-md); font-weight: 600; color: var(--error-fg);">Failed</span>`;
+    showStatus('Failed', 'var(--error-fg)');
     setTimeout(() => {
       btn.disabled = false;
-      btn.innerHTML = oldContent;
+      btn.replaceChildren(...original);
     }, 2000);
   }
 }
@@ -153,8 +161,8 @@ function _renderCompositionBar(libraries, totalItems) {
   if (!compBar || !compLegend) return;
 
   if (totalItems === 0) {
-    compBar.innerHTML = `<div style="width: 100%; background: var(--bg-surface-elevated);"></div>`;
-    compLegend.innerHTML = `<span>No items found</span>`;
+    renderInto(html`<div class="library-composition-empty"></div>`, compBar);
+    renderInto(html`<span>No items found</span>`, compLegend);
     if (compTotal) compTotal.textContent = '';
     return;
   }
@@ -162,28 +170,42 @@ function _renderCompositionBar(libraries, totalItems) {
   if (compTotal) compTotal.textContent = `${totalItems.toLocaleString()} Items`;
 
   const palette = getLibraryPalette();
-  const sortedLibs = [...libraries].sort((a, b) => (b.itemCount || 0) - (a.itemCount || 0));
+  const parts = [...libraries]
+    .filter((lib) => (lib.itemCount || 0) > 0)
+    .sort((a, b) => b.itemCount - a.itemCount)
+    .map((lib, idx) => ({
+      title: lib.title,
+      count: lib.itemCount,
+      pct: (lib.itemCount / totalItems) * 100,
+      color: palette[idx % palette.length],
+    }));
 
-  let barHtml = '';
-  let legendHtml = '';
-
-  sortedLibs.forEach((lib, idx) => {
-    const count = lib.itemCount || 0;
-    if (count === 0) return;
-
-    const pct = (count / totalItems) * 100;
-    const color = palette[idx % palette.length];
-
-    barHtml += `<div style="width: ${pct}%; background-color: ${color}; transition: width 0.3s ease;" title="${escapeHtml(lib.title)}: ${count.toLocaleString()} (${pct.toFixed(1)}%)"></div>`;
-    legendHtml += `
-      <div class="library-composition-legend-item">
-        <div class="library-composition-legend-dot" style="background-color: ${color};"></div>
-        <span class="library-composition-legend-label">${escapeHtml(lib.title)}</span>
-        <span class="stats-num library-composition-legend-value">${count.toLocaleString()}</span>
-      </div>
-    `;
-  });
-
-  compBar.innerHTML = barHtml;
-  compLegend.innerHTML = legendHtml;
+  renderInto(
+    parts.map(
+      (p) =>
+        html`<div
+          class="library-composition-segment"
+          style=${styleMap({ width: `${p.pct}%`, 'background-color': p.color })}
+          title=${`${p.title}: ${p.count.toLocaleString()} (${p.pct.toFixed(1)}%)`}
+        ></div>`,
+    ),
+    compBar,
+  );
+  renderInto(
+    parts.map(
+      (p) => html`
+        <div class="library-composition-legend-item">
+          <div
+            class="library-composition-legend-dot"
+            style=${styleMap({ 'background-color': p.color })}
+          ></div>
+          <span class="library-composition-legend-label">${p.title}</span>
+          <span class="stats-num library-composition-legend-value"
+            >${p.count.toLocaleString()}</span
+          >
+        </div>
+      `,
+    ),
+    compLegend,
+  );
 }

@@ -9,7 +9,8 @@
 import { state } from '../state.js';
 import { Chart } from '../chartSetup.js';
 import { getPlatformIcon, getContentIcon } from './icons.js';
-import { escapeHtml } from '../utils.js';
+import { html, renderInto, styleMap, trusted } from './lit.js';
+import { setVisible } from './core.js';
 
 // ── Shared helpers ────────────────────────────────────────────────────────────
 
@@ -82,21 +83,19 @@ export function renderStatsHeatmap(hourBuckets) {
   const maxH = Math.max(...hourBuckets, 1);
   const accentRgb = cssVar('--accent-rgb') || '229, 160, 13';
 
-  let html = '';
-  for (let i = 0; i < 24; i++) {
-    const plays = hourBuckets[i];
+  const cells = hourBuckets.slice(0, 24).map((plays, i) => {
     const intensity = plays / maxH;
-
     // Reserve a faint floor so empty cells are still visible.
     const alpha = plays === 0 ? 0.03 : 0.05 + intensity * 0.95;
-    const color = `rgba(${accentRgb}, ${alpha})`;
-
     const hourLabel = i === 0 ? '12am' : i < 12 ? `${i}am` : i === 12 ? '12pm' : `${i - 12}pm`;
     const tip = `${hourLabel}: ${plays} play${plays !== 1 ? 's' : ''}`;
-
-    html += `<div class="stats-heatmap-cell" style="background-color: ${color}" title="${tip}"></div>`;
-  }
-  hm.innerHTML = html;
+    return html`<div
+      class="stats-heatmap-cell"
+      style=${styleMap({ 'background-color': `rgba(${accentRgb}, ${alpha})` })}
+      title=${tip}
+    ></div>`;
+  });
+  renderInto(cells, hm);
 
   if (hml) {
     hml.style.background = `linear-gradient(to right, rgba(${accentRgb}, 0.03), rgba(${accentRgb}, 1))`;
@@ -199,7 +198,7 @@ function _renderContentTypeDonut(contentType, totalPlays) {
   if (combined.length === 0) {
     labels.push('No data');
     data.push(1);
-    colors.push('var(--divider)');
+    colors.push(cssVar('--divider') || '#333333'); // canvas can't read CSS variables
   } else {
     combined.forEach((item) => {
       labels.push(item.label);
@@ -229,21 +228,12 @@ function _renderContentTypeDonut(contentType, totalPlays) {
   // Inline legend.
   const legendEl = document.getElementById('statsContentLegend');
   if (legendEl) {
-    legendEl.innerHTML = labels
-      .map((lbl, i) => {
-        const val = data[i];
-        const pct = totalPlays > 0 ? ((val / totalPlays) * 100).toFixed(1) : '0.0';
-        return `
-        <div class="stats-legend-item">
-          <div style="color:${colors[i]}; display:flex; align-items:center; justify-content:center; width:14px; height:14px; flex-shrink:0;">
-            ${getContentIcon(lbl)}
-          </div>
-          <span class="stats-legend-label">${escapeHtml(lbl)}</span>
-          <span class="stats-legend-val">${val} <span class="text-muted" style="font-weight:400">(${pct}%)</span></span>
-        </div>
-      `;
-      })
-      .join('');
+    renderInto(
+      labels.map((lbl, i) =>
+        legendItem(trusted(getContentIcon(lbl)), lbl, colors[i], data[i], totalPlays),
+      ),
+      legendEl,
+    );
   }
 }
 
@@ -311,12 +301,16 @@ function _renderDailyWatchTime(dayLabels, hoursPerDay, gridColor, labelColor, ch
 function _renderPlatformDonut(topPlatforms, totalPlays) {
   const ctx = document.getElementById('statsPlatformChart');
 
-  if (!ctx || topPlatforms.length === 0) {
-    if (ctx) {
-      ctx.parentElement.innerHTML = '<div class="empty-state"><span>No platform data</span></div>';
+  const pLeg = document.getElementById('statsPlatformLegend');
+  if (!ctx) return;
+
+  // With no data, hide the canvas (keeping it for the next refresh) and say so.
+  setVisible(ctx, topPlatforms.length > 0);
+  if (topPlatforms.length === 0) {
+    _destroyChart('statsPlatformChartInstance');
+    if (pLeg) {
+      renderInto(html`<div class="empty-state"><span>No platform data</span></div>`, pLeg);
     }
-    const pLeg = document.getElementById('statsPlatformLegend');
-    if (pLeg) pLeg.innerHTML = '';
     return;
   }
 
@@ -353,22 +347,26 @@ function _renderPlatformDonut(topPlatforms, totalPlays) {
     },
   });
 
-  const pLeg = document.getElementById('statsPlatformLegend');
   if (pLeg) {
-    pLeg.innerHTML = platLabels
-      .map((lbl, i) => {
-        const val = platData[i];
-        const pct = totalPlays > 0 ? ((val / totalPlays) * 100).toFixed(1) : '0.0';
-        return `
-        <div class="stats-legend-item">
-          <div style="color:${platColors[i]}; display:flex; align-items:center; justify-content:center; width:14px; height:14px; flex-shrink:0;">
-            ${getPlatformIcon(lbl)}
-          </div>
-          <span class="stats-legend-label">${escapeHtml(lbl)}</span>
-          <span class="stats-legend-val">${val} <span class="text-muted" style="font-weight:400">(${pct}%)</span></span>
-        </div>
-      `;
-      })
-      .join('');
+    renderInto(
+      platLabels.map((lbl, i) =>
+        legendItem(trusted(getPlatformIcon(lbl)), lbl, platColors[i], platData[i], totalPlays),
+      ),
+      pLeg,
+    );
   }
+}
+
+/** One row of a doughnut chart's legend. */
+function legendItem(icon, label, color, value, totalPlays) {
+  const pct = totalPlays > 0 ? ((value / totalPlays) * 100).toFixed(1) : '0.0';
+  return html`
+    <div class="stats-legend-item">
+      <div style=${styleMap({ color })} class="stats-legend-icon">${icon}</div>
+      <span class="stats-legend-label">${label}</span>
+      <span class="stats-legend-val"
+        >${value} <span class="text-muted" style="font-weight:400">(${pct}%)</span></span
+      >
+    </div>
+  `;
 }

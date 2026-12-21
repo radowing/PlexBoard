@@ -89,7 +89,7 @@ export async function discoverAndSelectServer(userToken) {
       await attemptConnectToServer(singleServer);
     } else {
       // Populate the picker and let the user choose.
-      serverSelect.innerHTML = '';
+      serverSelect.replaceChildren();
       state.discoveredServers.forEach((srv, index) => {
         const opt = document.createElement('option');
         opt.value = index;
@@ -379,7 +379,6 @@ export function disconnectServer() {
   state.accountsMapPromise = null;
   state.currentAccountIds = null;
   state.currentAccountIdsPromise = null;
-  state.lastRenderedSessionIds = null;
   state.historyCacheLoaded = false;
   state.historyPage = 1;
   state.currentHistoryUserFilter = '';
@@ -406,7 +405,6 @@ export function disconnectServer() {
   setVisible(document.getElementById('serverSelectorSection'), false);
   setVisible(document.getElementById('plexAuthSection'), true);
   setVisible(document.getElementById('setupFeedback'), false);
-  document.getElementById('setupFeedback').textContent = '';
 
   switchTab('overview');
 

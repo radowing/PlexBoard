@@ -1227,6 +1227,20 @@ h3 {
   background-color: var(--bg-surface-elevated);
 }
 
+.library-composition-segment {
+  transition: width 0.3s ease;
+}
+
+.library-composition-empty {
+  width: 100%;
+  background: var(--bg-surface-elevated);
+}
+
+.scan-all-status {
+  font-size: var(--font-md);
+  font-weight: 600;
+}
+
 .library-composition-legend {
   display: flex;
   flex-wrap: wrap;
@@ -1827,6 +1841,15 @@ h3 {
   align-items: center;
   gap: 8px;
   font-size: var(--font-xs);
+}
+
+.stats-legend-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
 }
 
 .stats-legend-label {

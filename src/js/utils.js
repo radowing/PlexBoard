@@ -1,20 +1,6 @@
 // ── Pure utility functions (no shared state) ─────────────────────────────────
 // These helpers are stateless and can be imported anywhere.
 
-const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-
-/**
- * Escape a value for safe interpolation into HTML text or a quoted attribute.
- * Every string that comes from Plex (titles, user names, device names, library
- * names, image paths) must pass through this before it reaches innerHTML.
- * @param {*} value
- * @returns {string}
- */
-export function escapeHtml(value) {
-  if (value === null || value === undefined) return '';
-  return String(value).replace(/[&<>"']/g, (ch) => HTML_ESCAPES[ch]);
-}
-
 /**
  * Calendar-day key ("YYYY-MM-DD") in the browser's local time zone.
  * Use this, not toISOString(), whenever days are shown to the user:

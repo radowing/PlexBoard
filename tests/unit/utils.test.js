@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
-  escapeHtml,
   localDateKey,
   formatResolution,
   formatRelativeTime,
@@ -8,29 +7,6 @@ import {
   formatStatsDuration,
   normalizePlatform,
 } from '../../src/js/utils.js';
-
-describe('escapeHtml', () => {
-  it('escapes the five HTML special characters', () => {
-    expect(escapeHtml(`<img src=x onerror="alert('1')">&`)).toBe(
-      '&lt;img src=x onerror=&quot;alert(&#39;1&#39;)&quot;&gt;&amp;',
-    );
-  });
-
-  it('returns an empty string for null and undefined', () => {
-    expect(escapeHtml(null)).toBe('');
-    expect(escapeHtml(undefined)).toBe('');
-  });
-
-  it('stringifies other values', () => {
-    expect(escapeHtml(0)).toBe('0');
-    expect(escapeHtml(42)).toBe('42');
-    expect(escapeHtml(false)).toBe('false');
-  });
-
-  it('does not double-escape on its own, but is safe to apply twice', () => {
-    expect(escapeHtml('&amp;')).toBe('&amp;amp;');
-  });
-});
 
 describe('localDateKey', () => {
   it('uses the local calendar day, not UTC', () => {
