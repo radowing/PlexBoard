@@ -33,8 +33,8 @@ export default [
     },
   },
   {
-    files: ['public/sw.js'],
-    languageOptions: { sourceType: 'script', globals: globals.serviceworker },
+    files: ['public/boot.js'],
+    languageOptions: { sourceType: 'script', globals: globals.browser },
   },
   {
     files: ['*.config.js', 'tests/**/*.js'],

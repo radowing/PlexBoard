@@ -12,7 +12,8 @@ export { MOCK_TOKEN };
  * - `signedIn: true` (the default) stores the mock server's URL and token
  *   before the page loads, as if the user had signed in. Set it to false with
  *   test.use({ signedIn: false }) to start at the setup screen.
- * - `xssGuard` fails the test if any hostile string in the mock data ran.
+ * - every test fails if a hostile string in the mock data ran, if the
+ *   Content-Security-Policy blocked anything, or on an uncaught page error.
  */
 export const test = base.extend({
   signedIn: [true, { option: true }],
@@ -53,8 +54,17 @@ export const test = base.extend({
   page: async ({ page }, use) => {
     const errors = [];
     page.on('pageerror', (err) => errors.push(err));
+    // The preview server sends the production Content-Security-Policy
+    // (vercel.json); anything it blocks fails the test.
+    await page.addInitScript(() => {
+      window.__csp = [];
+      document.addEventListener('securitypolicyviolation', (e) =>
+        window.__csp.push(`${e.effectiveDirective} ${e.blockedURI}`),
+      );
+    });
     await use(page);
     expect(await page.evaluate(() => window.__xss)).toBeUndefined();
+    expect(await page.evaluate(() => window.__csp || [])).toEqual([]);
     expect(errors, 'uncaught errors on the page').toEqual([]);
   },
 });

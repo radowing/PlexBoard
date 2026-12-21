@@ -1,5 +1,13 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+
+// The security headers Vercel sends (vercel.json), so `vite preview` and the
+// e2e tests run under the same Content-Security-Policy as production.
+const vercel = JSON.parse(readFileSync(new URL('./vercel.json', import.meta.url), 'utf8'));
+const productionHeaders = Object.fromEntries(
+  vercel.headers.find((h) => h.source === '/(.*)').headers.map(({ key, value }) => [key, value]),
+);
 
 export default defineConfig({
   root: '.',
@@ -15,6 +23,9 @@ export default defineConfig({
         },
       },
     },
+  },
+  preview: {
+    headers: productionHeaders,
   },
   plugins: [
     VitePWA({
