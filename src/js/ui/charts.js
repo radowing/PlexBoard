@@ -7,7 +7,7 @@
 // the light/dark theme toggle automatically applies to every chart.
 
 import { state } from '../state.js';
-import { Chart } from '../chart.js';
+import { Chart } from '../chartSetup.js';
 import { getPlatformIcon, getContentIcon } from './icons.js';
 import { escapeHtml } from '../utils.js';
 

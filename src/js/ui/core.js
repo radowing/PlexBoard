@@ -1,9 +1,6 @@
 import { state } from '../state.js';
 import { escapeHtml } from '../utils.js';
-import { fetchHistory } from './history.js';
-import { fetchStatsTab } from './stats.js';
-import { initBandwidthChart } from './overview.js';
-import { rebuildStatsCharts } from './stats.js';
+import { emit } from '../events.js';
 
 export function setFeedbackMessage(element, message, type = 'error') {
   if (!element) return;
@@ -49,15 +46,7 @@ export function switchTab(tabId) {
     view.classList.toggle('active', view.id === `view-${tabId}`);
   });
 
-  if (tabId === 'overview') {
-    if (!state.bandwidthChartInstance) {
-      initBandwidthChart();
-    }
-  } else if (tabId === 'history') {
-    fetchHistory();
-  } else if (tabId === 'stats') {
-    fetchStatsTab(false);
-  }
+  emit('tab', tabId);
 }
 
 export function toggleTheme() {
@@ -70,15 +59,7 @@ export function toggleTheme() {
   }
   localStorage.setItem('plexboardTheme', state.theme);
   updateThemeToggleIcon();
-
-  if (state.bandwidthChartInstance) {
-    state.bandwidthChartInstance.destroy();
-    state.bandwidthChartInstance = null;
-    initBandwidthChart();
-  }
-  if (state.statsLoaded) {
-    rebuildStatsCharts();
-  }
+  emit('theme', state.theme);
 }
 
 export function updateThemeToggleIcon() {

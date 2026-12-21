@@ -14,7 +14,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test --trace off",
     "mock": "node tests/mock-plex/server.js",
-    "check": "npm run lint && npm run format:check && npm test && npm run build"
+    "check": "npm run lint && npm run lint:cycles && npm run format:check && npm test && npm run build",
+    "lint:cycles": "madge --circular --extensions js src/js"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -23,6 +24,7 @@
     "eslint-config-prettier": "^10.2.0",
     "globals": "^17.15.1",
     "happy-dom": "^21.0.4",
+    "madge": "^8.0.0",
     "prettier": "^3.10.3",
     "vite": "^8.4.5",
     "vitest": "^5.1.2"

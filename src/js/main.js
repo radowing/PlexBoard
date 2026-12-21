@@ -11,20 +11,53 @@
 import '@fontsource-variable/geist';
 import '../css/style.css';
 import { state } from './state.js';
-import { fetchLatestStats } from './ui/overview.js';
+import { on } from './events.js';
+import { fetchLatestStats, initBandwidthChart, retryConnection } from './ui/overview.js';
 import { fetchLibraries, scanAllLibraries } from './ui/libraries.js';
-import { showSetupModal, hideSetupModal, loginWithPlex } from './auth.js';
-import { autoConnect, connectToChosenServer, disconnectServer } from './connection.js';
-import { initDOMCache, switchTab, toggleTheme } from './ui/core.js';
+import { loginWithPlex } from './auth.js';
+import { showSetupModal, hideSetupModal } from './ui/setupModal.js';
 import {
+  autoConnect,
+  connectToChosenServer,
+  disconnectServer,
+  expireSession,
+} from './connection.js';
+import { initDOMCache, switchTab, toggleTheme, updateThemeToggleIcon } from './ui/core.js';
+import {
+  fetchHistory,
   handleHistoryUserFilter,
   changeHistoryPage,
   exportHistoryCSV,
   prefetchHistory,
 } from './ui/history.js';
-import { fetchStatsTab } from './ui/stats.js';
-import { retryConnection } from './ui/overview.js';
+import { fetchStatsTab, rebuildStatsCharts } from './ui/stats.js';
 import { startTimers, stopTimers } from './timers.js';
+
+// ── App events (see events.js) ────────────────────────────────────────────────
+
+on('poll', () => fetchLatestStats());
+
+on('tab', (tabId) => {
+  if (tabId === 'overview') {
+    if (!state.bandwidthChartInstance) initBandwidthChart();
+  } else if (tabId === 'history') {
+    fetchHistory();
+  } else if (tabId === 'stats') {
+    fetchStatsTab(false);
+  }
+});
+
+on('theme', () => {
+  // Charts read their colours when drawn, so draw them again.
+  if (state.bandwidthChartInstance) {
+    state.bandwidthChartInstance.destroy();
+    state.bandwidthChartInstance = null;
+    initBandwidthChart();
+  }
+  if (state.statsLoaded) rebuildStatsCharts();
+});
+
+on('unauthorized', () => expireSession());
 
 // ── Keyboard shortcuts ────────────────────────────────────────────────────────
 
@@ -118,7 +151,7 @@ window.addEventListener('DOMContentLoaded', () => {
   ) {
     document.body.classList.add('light-theme');
     state.theme = 'light';
-    import('./ui/core.js').then((m) => m.updateThemeToggleIcon());
+    updateThemeToggleIcon();
   }
 
   // Pause polling when the tab is hidden; resume when visible again.

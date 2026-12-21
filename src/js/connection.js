@@ -8,7 +8,8 @@ import { getOrCreateClientIdentifier } from './clientId.js';
 import { setFeedbackMessage, switchTab } from './ui/core.js';
 import { fetchLatestStats } from './ui/overview.js';
 import { fetchLibraries } from './ui/libraries.js';
-import { stopTimers, startTimers } from './timers.js';
+import { stopTimers } from './timers.js';
+import { showSetupModal, hideSetupModal } from './ui/setupModal.js';
 
 // ── Internal DOM helpers ──────────────────────────────────────────────────────
 
@@ -23,11 +24,7 @@ function getProgressEl() {
 }
 
 /** Shows the app shell and hides the setup modal. */
-function showApp() {
-  document.getElementById('setupModal').classList.add('hidden');
-  document.getElementById('app').classList.remove('hidden');
-  startTimers();
-}
+const showApp = hideSetupModal;
 
 // ── Shared UI updates ─────────────────────────────────────────────────────────
 
@@ -422,7 +419,6 @@ export async function autoConnect(url, token, silent = false) {
     setFeedbackMessage(feedback, 'Auto-connect failed. Verify credentials below.', 'error');
 
     // Fall back to the setup modal.
-    const { showSetupModal } = await import('./auth.js');
     showSetupModal();
   }
 }
@@ -479,5 +475,22 @@ export function disconnectServer() {
 
   switchTab('overview');
 
-  import('./auth.js').then((m) => m.showSetupModal());
+  showSetupModal();
+}
+
+/**
+ * The server rejected the stored token. Forget it, otherwise every reload
+ * would fast-boot with it and fail again, and ask the user to sign in.
+ */
+export function expireSession() {
+  state.connectionStatus = 'disconnected';
+  document.getElementById('statusDot').className = 'status-dot red';
+  localStorage.removeItem('plexUrl');
+  localStorage.removeItem('plexToken');
+  showSetupModal();
+  setFeedbackMessage(
+    getFeedbackEl(),
+    'Your Plex session has expired. Sign in again to continue.',
+    'error',
+  );
 }

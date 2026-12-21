@@ -1,11 +1,9 @@
 // ── TIMERS MODULE ────────────────────────────────────────────────────────────
 // Manages the polling refresh cycle and the SVG countdown ring animation.
-// Extracted from main.js to break the circular dependency between auth.js and
-// main.js (auth.js previously had to import stopTimers from main.js while
-// main.js imported from auth.js).
+// Each cycle emits 'poll'; main.js decides what to refresh.
 
 import { state } from './state.js';
-import { fetchLatestStats } from './ui/overview.js';
+import { emit } from './events.js';
 
 /** Circumference of the refresh progress ring (r=8 → 2π×8 ≈ 50.265). */
 const RING_CIRCUMFERENCE = 50.265;
@@ -48,7 +46,7 @@ export function startTimers() {
       if (progressMs >= state.pollingInterval) {
         progressMs = 0;
         currentCycle++;
-        fetchLatestStats();
+        emit('poll');
       }
     }
   }, 100);

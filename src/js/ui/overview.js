@@ -2,12 +2,11 @@
 // Initialises and updates the bandwidth chart, fetches live session stats,
 // and manages the connection error / retry UI.
 
-import { Chart } from '../chart.js';
+import { Chart } from '../chartSetup.js';
 import { state } from '../state.js';
 import { getPlexHeaders, ensureAccountsMapLoaded } from '../api.js';
 import { renderActiveSessions, startProgressInterpolation } from './sessions.js';
-import { showSetupModal } from '../auth.js';
-import { setFeedbackMessage } from './core.js';
+import { emit } from '../events.js';
 
 /** Font family applied to all Chart.js axes / legends in this module. */
 const CHART_FONT = "'Geist Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
@@ -168,18 +167,7 @@ async function fetchSessions() {
 
     if (!res.ok) {
       if (res.status === 401) {
-        // The stored server token is no longer valid. Forget it, otherwise
-        // every reload would fast-boot with it and fail again.
-        state.connectionStatus = 'disconnected';
-        state.DOM.statusDot.className = 'status-dot red';
-        localStorage.removeItem('plexUrl');
-        localStorage.removeItem('plexToken');
-        showSetupModal();
-        setFeedbackMessage(
-          document.getElementById('setupFeedback'),
-          'Your Plex session has expired. Sign in again to continue.',
-          'error',
-        );
+        emit('unauthorized');
         return;
       }
       throw new Error('API_ERROR');

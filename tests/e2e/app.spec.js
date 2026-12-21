@@ -88,3 +88,21 @@ test('loads Geist from this site and talks only to Plex', async ({ page }) => {
   // The page itself, the mock Plex server and plex.tv; no CDNs or font hosts.
   expect([...hosts].sort()).toEqual(['127.0.0.1', 'localhost', 'plex.tv']);
 });
+
+test('the theme toggle switches theme, remembers it and redraws charts', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#kpiActiveStreams')).toHaveText('3');
+  const isLight = () => page.evaluate(() => document.body.classList.contains('light-theme'));
+  const before = await isLight();
+
+  await page.locator('#themeToggleBtn').click();
+  expect(await isLight()).toBe(!before);
+  expect(await page.evaluate(() => localStorage.getItem('plexboardTheme'))).toBe(
+    before ? 'dark' : 'light',
+  );
+  // The bandwidth chart was drawn again (the fixture fails the test on any page error).
+  await expect(page.locator('#bandwidthChart')).toBeVisible();
+
+  await page.reload();
+  expect(await isLight()).toBe(!before);
+});
