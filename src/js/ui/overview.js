@@ -28,6 +28,30 @@ function cssVar(prop) {
 
 // ── Bandwidth Chart ───────────────────────────────────────────────────────────
 
+/** The x-axis label for a bandwidth sample: 24-hour time with seconds. */
+function bandwidthLabel(date) {
+  return date.toLocaleTimeString(undefined, {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  });
+}
+
+/**
+ * Fill the bandwidth chart with earlier samples, oldest first, so it doesn't
+ * start empty. Used by the demo, which can say what its streams used before.
+ * @param {{ time: number, lanKbps: number, wanKbps: number }[]} samples
+ */
+export function seedBandwidthHistory(samples) {
+  const { labels, lan, wan } = state.bandwidthData;
+  samples.slice(-labels.length).forEach((s, i) => {
+    labels[i] = bandwidthLabel(new Date(s.time));
+    lan[i] = parseFloat((s.lanKbps / 1000).toFixed(2));
+    wan[i] = parseFloat((s.wanKbps / 1000).toFixed(2));
+  });
+}
+
 /**
  * Initialise the LAN / WAN bandwidth line chart.
  * If an instance already exists, only its theme-dependent colors are updated.
@@ -201,12 +225,7 @@ async function fetchSessions() {
     }
 
     // Bandwidth ring-buffer.
-    const nowLabel = new Date().toLocaleTimeString(undefined, {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: false,
-    });
+    const nowLabel = bandwidthLabel(new Date());
 
     const lanMbps = parseFloat((totalLanBw / 1000).toFixed(2));
     const wanMbps = parseFloat((totalWanBw / 1000).toFixed(2));

@@ -448,6 +448,17 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* "Demo" next to the version while the demo runs (src/js/demo.js) */
+.demo-badge {
+  font-size: var(--font-xs);
+  font-weight: 600;
+  color: var(--accent);
+  background-color: var(--accent-light);
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--accent-ring);
+}
+
 .top-bar-actions {
   display: flex;
   align-items: center;
@@ -885,6 +896,16 @@ h3 {
 /* Width modifier */
 .btn-full-width {
   width: 100%;
+}
+
+/* "Try the demo" on the sign-in card: a link styled as a button */
+a.btn-secondary {
+  text-decoration: none;
+  padding: 9px 16px;
+}
+
+.demo-help {
+  margin-top: -8px;
 }
 
 /* Icon-text button (export, refresh, etc.) */

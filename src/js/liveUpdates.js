@@ -57,6 +57,7 @@ function scheduleRefresh() {
 
 function connect() {
   if (!wanted || socket || state.connectionStatus !== 'connected' || !state.plexUrl) return;
+  if (state.demo) return; // nothing to listen to: the demo is polled
   if (typeof WebSocket === 'undefined') return;
 
   let ws;

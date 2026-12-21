@@ -17,6 +17,10 @@ export const state = {
   serverVersion: '0.0.0',
   connectionStatus: 'disconnected', // 'connected' or 'disconnected'
 
+  // The demo (opened with ?demo): { fetch, imageUrl } that answer in place of
+  // Plex (see demo.js). null for a real server.
+  demo: null,
+
   // Plex OAuth & Discovery variables
   discoveredServers: [],
   currentPinId: null,
@@ -101,6 +105,8 @@ try {
 }
 
 export function saveDurationCache() {
+  // Demo items must not end up in the real server's cache.
+  if (state.demo) return;
   try {
     localStorage.setItem(DURATION_CACHE_KEY, JSON.stringify(state.durationCache));
   } catch (err) {

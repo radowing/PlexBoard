@@ -58,6 +58,9 @@
           Sign in with Plex
         </button>
 
+        <a class="btn-secondary btn-full-width" href="/?demo" id="linkDemo">Try the demo</a>
+        <p class="help-text text-center demo-help">No Plex account needed: the demo uses made-up data.</p>
+
         <!-- Auth progress indicator - hidden until OAuth flow starts -->
         <div id="authProgress" class="flex-col items-center gap-12 mt-10 text-center hidden">
           <div class="spinner"></div>
@@ -157,6 +160,7 @@
           <span class="status-dot green" id="statusDot"></span>
           <span class="server-name" id="topBarServerName"></span>
           <span class="server-version" id="topBarServerVersion"></span>
+          <span class="demo-badge hidden" id="demoBadge" title="Made-up data: no Plex server is connected">Demo</span>
         </div>
         <div class="top-bar-actions">
           <!-- Refresh countdown ring (non-interactive) -->

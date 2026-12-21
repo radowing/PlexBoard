@@ -12,7 +12,12 @@ import '@fontsource-variable/geist';
 import '../css/style.css';
 import { state, DEFAULT_POLL_MS, LIVE_POLL_MS } from './state.js';
 import { on } from './events.js';
-import { fetchLatestStats, initBandwidthChart, retryConnection } from './ui/overview.js';
+import {
+  fetchLatestStats,
+  initBandwidthChart,
+  retryConnection,
+  seedBandwidthHistory,
+} from './ui/overview.js';
 import { fetchLibraries, scanAllLibraries } from './ui/libraries.js';
 import { loginWithPlex } from './auth.js';
 import { showSetupModal, hideSetupModal } from './ui/setupModal.js';
@@ -40,6 +45,7 @@ import { fetchStatsTab, rebuildStatsCharts } from './ui/stats.js';
 import { startTimers, stopTimers } from './timers.js';
 import { startLiveUpdates, stopLiveUpdates } from './liveUpdates.js';
 import { initPwa } from './pwa.js';
+import { isDemoRequested, loadDemo, exitDemo } from './demo.js';
 
 // ── App events (see events.js) ────────────────────────────────────────────────
 
@@ -136,7 +142,8 @@ function wireEventListeners() {
   if (btnPlexLogin) btnPlexLogin.addEventListener('click', loginWithPlex);
   if (btnConnect) btnConnect.addEventListener('click', connectToChosenServer);
   if (btnThemeToggle) btnThemeToggle.addEventListener('click', toggleTheme);
-  if (btnSignOut) btnSignOut.addEventListener('click', disconnectServer);
+  if (btnSignOut)
+    btnSignOut.addEventListener('click', () => (state.demo ? exitDemo() : disconnectServer()));
   if (btnRetry) btnRetry.addEventListener('click', retryConnection);
   if (btnScanAll) btnScanAll.addEventListener('click', scanAllLibraries);
   if (btnExportCSV) btnExportCSV.addEventListener('click', exportHistoryCSV);
@@ -192,40 +199,88 @@ window.addEventListener('DOMContentLoaded', () => {
 
   document.addEventListener('keydown', handleKeyboardShortcut);
 
-  // ── Restore stored session ──
+  // ── Demo, or restore stored session ──
   const storedUrl = localStorage.getItem('plexUrl');
   const storedToken = localStorage.getItem('plexToken');
 
-  if (storedUrl && storedToken) {
-    state.plexUrl = storedUrl;
-    state.plexToken = storedToken;
-    state.serverName = localStorage.getItem('plexServerName') || 'Connecting...';
-    state.serverVersion = localStorage.getItem('plexServerVersion') || '0.0.0';
-    state.connectionStatus = 'connected';
-
-    document.getElementById('topBarServerName').textContent = state.serverName;
-    document.getElementById('topBarServerVersion').textContent = `v${state.serverVersion}`;
-    document.getElementById('statusDot').className = 'status-dot green';
-    setVisible(document.getElementById('globalCorsWarning'), false);
-
-    hideSetupModal();
-
-    fetchLatestStats();
-    fetchLibraries();
-
+  if (isDemoRequested()) {
+    startDemo();
+  } else if (storedUrl && storedToken) {
+    enterApp(
+      storedUrl,
+      storedToken,
+      localStorage.getItem('plexServerName') || 'Connecting...',
+      localStorage.getItem('plexServerVersion') || '0.0.0',
+    );
     // Validate stored credentials silently in the background.
     autoConnect(storedUrl, storedToken, true);
-
-    // Pre-load history and stats so those tabs open instantly.
-    // Delayed slightly so the initial overview fetch gets priority.
-    setTimeout(() => {
-      prefetchHistory();
-      fetchStatsTab(false);
-    }, 1500);
   } else {
     showSetupModal();
   }
 });
+
+/**
+ * Show the app for a server straight away and start loading its data.
+ * @param {string} url
+ * @param {string} token
+ * @param {string} serverName
+ * @param {string} serverVersion
+ */
+function enterApp(url, token, serverName, serverVersion) {
+  state.plexUrl = url;
+  state.plexToken = token;
+  state.serverName = serverName;
+  state.serverVersion = serverVersion;
+  state.connectionStatus = 'connected';
+
+  document.getElementById('topBarServerName').textContent = state.serverName;
+  document.getElementById('topBarServerVersion').textContent = `v${state.serverVersion}`;
+  document.getElementById('statusDot').className = 'status-dot green';
+  setVisible(document.getElementById('globalCorsWarning'), false);
+
+  hideSetupModal();
+
+  fetchLatestStats();
+  fetchLibraries();
+
+  // Pre-load history and stats so those tabs open instantly.
+  // Delayed slightly so the initial overview fetch gets priority.
+  setTimeout(() => {
+    prefetchHistory();
+    fetchStatsTab(false);
+  }, 1500);
+}
+
+/** Run the app on made-up data (see demo.js). */
+async function startDemo() {
+  let demo;
+  try {
+    demo = await loadDemo();
+  } catch (err) {
+    console.error('Could not load the demo:', err);
+    showSetupModal();
+    return;
+  }
+  state.demo = demo;
+
+  setVisible(document.getElementById('demoBadge'), true);
+  const btnSignOut = document.getElementById('btnSignOut');
+  btnSignOut.title = 'Exit demo';
+  btnSignOut.setAttribute('aria-label', 'Exit demo');
+
+  // Start the bandwidth chart with the last couple of minutes, one sample per poll.
+  const now = Date.now();
+  const points = state.bandwidthData.labels.length - 1;
+  seedBandwidthHistory(
+    Array.from({ length: points }, (_, i) =>
+      demo.bandwidthAt(now - (points - i) * DEFAULT_POLL_MS),
+    ),
+  );
+
+  const { friendlyName, version } = (await (await demo.fetch(`${demo.url}/`)).json())
+    .MediaContainer;
+  enterApp(demo.url, 'demo', friendlyName, version);
+}
 
 // ── PWA ───────────────────────────────────────────────────────────────────────
 
