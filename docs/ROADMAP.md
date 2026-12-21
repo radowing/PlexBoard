@@ -26,22 +26,39 @@ Merged in [radowing/PlexBoard#2](https://github.com/radowing/PlexBoard/pull/2), 
 
 ## Phase 2 - Foundation 🔄
 
-Tooling and tests: branch `claude/phase2-tooling-and-tests`.
+All items done on branch `claude/phase2-foundation`; one pull request for the whole phase, to be reviewed and merged by the user.
 
-- 🔄 Mock Plex server (`tests/mock-plex`) + Playwright e2e tests (`tests/e2e`), run in GitHub Actions (`.github/workflows/ci.yml`)
-- 🔄 ESLint + Prettier; Vitest for `utils.js` and the stats aggregation (now a pure `aggregateStats()` in `src/js/statsAggregate.js`)
-- ⬜ History user filter lists only accounts that still have access (the owner plus current shares from plex.tv), not every account that ever had history. Requested by the user; needs a mock test and a check on the real server
-- ⬜ `vercel.json` security headers: Content-Security-Policy, `Referrer-Policy: no-referrer`, `X-Content-Type-Options`, `frame-ancestors`
-- ⬜ Bundle Chart.js from npm (currently unpinned from jsDelivr, no integrity check, render-blocking); register only bar/line/doughnut
-- ⬜ Self-host the Geist font (`geist` package); drop Inter / Google Fonts and the `vercel.com/font` hotlink
-- ⬜ One API client: timeout, abort, de-dupe, retry/backoff, 401 handling; token in the header only (keep it in URLs only for `<img>`)
-- ⬜ Remove circular imports (Vite warns three times); small shared store
-- ⬜ Rendering with lit-html (escapes by default, updates only what changed)
-- ⬜ Remove dead code: password toggle, `pollingIntervalSelect`, `statusPollTimer`, `statsPlaybackMethodChartInstance`, ~45 unused CSS classes
-- ⬜ Stats cached in IndexedDB with incremental fetch; aggregation in a Web Worker
-- ⬜ Live updates via Plex websocket notifications instead of polling
-- ⬜ vite-plugin-pwa (Workbox) instead of the hand-bumped service worker; "new version" prompt; drop the bfcache forced reload
-- ⬜ Upgrade Vite
+- 🔄 Mock Plex server (`tests/mock-plex`) + Playwright e2e tests (`tests/e2e`, desktop and phone), run in GitHub Actions (`.github/workflows/ci.yml`)
+- 🔄 ESLint + Prettier (+ `madge` against import cycles); Vitest unit tests
+- 🔄 Upgrade Vite (6 → 8)
+- 🔄 Chart.js bundled from npm, only bar/line/doughnut registered (`src/js/chartSetup.js`); libraries in their own `vendor` chunk
+- 🔄 Geist self-hosted from `@fontsource-variable/geist` (per-script subsets); Inter, Google Fonts and the `vercel.com/font` hotlink gone. (The `geist` package only exports Next.js loaders.)
+- 🔄 Dead code removed: password toggle, `pollingIntervalSelect`, `statusPollTimer`, `statsPlaybackMethodChartInstance`, 45 unused CSS classes
+- 🔄 History user filter lists only people who can use the server now (owner, Home members, current shares, from plex.tv `/api/users`); falls back to every account if plex.tv can't say. Requested by the user
+- 🔄 No circular imports: `src/js/events.js` bus; `ui/setupModal.js`
+- 🔄 One HTTP client (`src/js/http.js`): token in the `X-Plex-Token` header (in URLs only for `<img>` and the websocket), timeout, de-dupe, retry/backoff, `PlexHttpError`, 401 → sign out
+- 🔄 Rendering with lit-html (`src/js/ui/lit.js`); ESLint rejects `innerHTML`
+- 🔄 Stats history cached in IndexedDB with incremental download (`historyStore.js`, `statsHistory.js`); aggregation in a Web Worker (`stats.worker.js`)
+- 🔄 Live updates over Plex's notification websocket (`liveUpdates.js`); polling slows to 10 s while it is open, back to 2 s without it
+- 🔄 vite-plugin-pwa (Workbox) instead of the hand-written service worker; "new version" bar; bfcache forced reload removed
+- 🔄 `vercel.json` security headers: Content-Security-Policy (no inline script), `Referrer-Policy: no-referrer`, `X-Content-Type-Options`, `frame-ancestors 'none'`, Permissions-Policy
+
+Bugs found and fixed along the way:
+
+- Elements that start with the `hidden` class never showed: the server picker for accounts with several servers, sign-in progress, "popup blocked" link, connection warning banner, Stats loading and error states (`setVisible()` now).
+- With no platform data the Stats platform chart lost its `<canvas>` and never came back.
+- The CSV file name used the UTC date.
+- Metadata that failed for a network reason was cached as missing for good.
+- On the sign-in screen the "new version" bar would have been covered by the modal.
+
+**Still to check on a real Plex server and on Vercel (user):**
+
+- Sign-in with a Plex PIN; with several servers, the server picker now appears.
+- History user filter: only current people listed. This needs plex.tv `/api/users` to answer the browser (CORS); if it doesn't, the console shows "Could not read the current accounts" and every account is listed as before.
+- Live updates: start/pause/stop something and the Sessions tab should change within a second. If the console shows websocket errors, polling carries on every 2 s.
+- Nothing is blocked by the Content-Security-Policy (browser console, "Refused to …"), Vercel Analytics included.
+- Stats: a second visit is faster (only new plays download); Refresh downloads everything.
+- After the next deploy, an installed or open copy shows the "new version" bar.
 
 ## Phase 3 - Features and design ⬜
 
@@ -63,9 +80,9 @@ An optional small service (Docker or serverless) that records sessions continuou
 
 Everything below runs offline; plex.tv and a real server are never contacted.
 
-- `npm run lint`, `npm run format:check`, `npm test` (Vitest unit tests in `tests/unit`, run in the `America/New_York` time zone so UTC day bugs show up).
-- `npm run test:e2e` builds the app, starts `vite preview` on port 4173 and the mock server on port 32400, and runs the Playwright tests in `tests/e2e` on a desktop and a phone viewport. In a fresh checkout run `npx playwright install chromium` once first.
+- `npm run check` runs `npm run lint`, `npm run lint:cycles`, `npm run format:check`, `npm test` (Vitest unit tests in `tests/unit`, run in the `America/New_York` time zone so UTC day bugs show up; DOM tests use happy-dom, IndexedDB tests fake-indexeddb) and the build.
+- `npm run test:e2e` builds the app, starts `vite preview` on port 4173 and the mock server on port 32400, and runs the Playwright tests in `tests/e2e` on a desktop and a phone viewport. In a fresh checkout run `npx playwright install chromium` once first. `vite preview` sends the headers from `vercel.json`, so the tests run under the production Content-Security-Policy.
 - `npm run mock` starts the mock server on its own (token `mock-token`; `PORT` and `SLOW_MS` env vars). To use it by hand, open the app and run in the console: `localStorage.plexUrl = 'http://127.0.0.1:32400'; localStorage.plexToken = 'mock-token'; location.reload()`.
-- The mock answers `/`, `/identity`, `/status/sessions`, `/status/sessions/history/all` (honours `X-Plex-Container-Start/Size` and `accountID`), `/library/sections`, `/library/sections/:id/all|refresh`, `/library/metadata/:id`, `/accounts`, `/devices` and `/photo/:/transcode`. Its data is in `tests/mock-plex/data.js`. Some titles and names are hostile HTML: if one runs, it sets `window.__xss` and the e2e fixture fails the test.
-- The e2e fixture (`tests/e2e/fixtures.js`) stubs plex.tv, serves Chart.js from `node_modules` in place of the CDN, blocks every other outside host, and fails a test on any uncaught page error.
+- The mock answers `/`, `/identity`, `/status/sessions`, `/status/sessions/history/all` (honours `X-Plex-Container-Start/Size` and `accountID`), `/library/sections`, `/library/sections/:id/all|refresh`, `/library/metadata/:id`, `/accounts`, `/devices` and `/photo/:/transcode`, plus the notification websocket `/:/websockets/notifications`. A wrong token gets 401. Test hook: `POST /__mock/notify` sends its JSON body to every open websocket. Its data is in `tests/mock-plex/data.js`. Some titles and names are hostile HTML: if one runs, it sets `window.__xss` and the test fails.
+- The e2e fixture (`tests/e2e/fixtures.js`) stubs plex.tv (`/api/v2/user`, `/api/users`; the sign-in tests stub the PIN and resources calls), blocks every other outside host, and fails a test on an uncaught page error or a Content-Security-Policy violation. Service workers are blocked except in `pwa.spec.js`.
 - What the mock cannot show: real Plex quirks (owner rows as `accountID` 0 or 1, relay connections, CORS on a real server). Those are still checked by the user on their own server.
