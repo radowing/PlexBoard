@@ -1,0 +1,49 @@
+import { test, expect, MOCK_URL, MOCK_TOKEN } from './fixtures.js';
+import { openTab } from './helpers.js';
+
+test('stats KPIs match the last 30 days of mock history', async ({ page, request }) => {
+  const res = await request.get(
+    `${MOCK_URL}/status/sessions/history/all?X-Plex-Container-Size=10000&X-Plex-Token=${MOCK_TOKEN}`,
+  );
+  const all = (await res.json()).MediaContainer.Metadata;
+  const cutoff = Date.now() / 1000 - 30 * 86400;
+  const recent = all.filter((r) => r.viewedAt >= cutoff);
+
+  // Accounts 0 and 1 are both the owner.
+  const users = new Set(recent.map((r) => (r.accountID === 0 ? 1 : r.accountID)));
+  const titles = new Set(
+    recent.map((r) => (r.type === 'episode' ? r.grandparentRatingKey : r.ratingKey)),
+  );
+
+  await page.goto('/');
+  await openTab(page, 'stats');
+
+  await expect(page.locator('#statsKpiPlays')).toHaveText(recent.length.toLocaleString('en-US'));
+  await expect(page.locator('#statsKpiUsers')).toHaveText(String(users.size));
+  await expect(page.locator('#statsKpiTitles')).toHaveText(String(titles.size));
+  await expect(page.locator('#statsKpiAvgDaily')).toHaveText((recent.length / 30).toFixed(1));
+  await expect(page.locator('#statsErrorBanner')).toBeHidden();
+});
+
+test('charts, heatmap and top titles render', async ({ page }) => {
+  await page.goto('/');
+  await openTab(page, 'stats');
+
+  await expect(page.locator('#statsTitlesList .stats-title-row').first()).toBeVisible();
+  await expect(page.locator('#statsTitlesList')).toContainText('Show <img src=x');
+  await expect(page.locator('#statsHeatmap > *')).not.toHaveCount(0);
+
+  // Chart.js has drawn onto each canvas.
+  for (const id of [
+    'statsPlaysChart',
+    'statsContentTypeChart',
+    'statsAvgDurationChart',
+    'statsPlatformChart',
+  ]) {
+    const hasChart = await page.evaluate((canvasId) => {
+      const canvas = document.getElementById(canvasId);
+      return !!(window.Chart && window.Chart.getChart(canvas));
+    }, id);
+    expect(hasChart, id).toBe(true);
+  }
+});

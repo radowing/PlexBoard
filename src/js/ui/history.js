@@ -7,7 +7,7 @@ import {
   fetchMissingDurations,
   getItemDuration,
 } from '../api.js';
-import { formatRelativeTime, formatDuration, escapeHtml } from '../utils.js';
+import { formatRelativeTime, formatDuration, escapeHtml, localDateKey } from '../utils.js';
 
 /** Number of columns in the history table (keep in sync with index.html). */
 const HISTORY_COLUMNS = 6;
@@ -358,7 +358,7 @@ export function exportHistoryCSV() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `plexboard-history-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `plexboard-history-${localDateKey(new Date())}.csv`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
