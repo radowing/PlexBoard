@@ -15,9 +15,11 @@ A client-only PWA dashboard for a Plex Media Server: vanilla JS (ES modules), Vi
 - `src/js/auth.js` / `src/js/connection.js` - Plex PIN sign-in, then server discovery and connection.
 - `src/js/clientId.js` - this browser's `X-Plex-Client-Identifier`.
 - `src/js/timers.js` - the 2 s poll and the refresh ring.
+- `src/js/statsAggregate.js` - pure Stats aggregation (unit-tested).
 - `src/js/ui/*.js` - one module per tab, plus `charts.js`, `icons.js`, `core.js`.
 - `src/css/style.css` - one stylesheet; design tokens at the top, light theme overrides, then responsive rules.
 - `public/sw.js` - hand-written service worker. Bump `CACHE_NAME` when cached assets change.
+- `tests/unit` (Vitest), `tests/e2e` (Playwright), `tests/mock-plex` (fake Plex server).
 
 ## Rules that keep it safe and correct
 
@@ -30,7 +32,11 @@ A client-only PWA dashboard for a Plex Media Server: vanilla JS (ES modules), Vi
 ## Commands
 
 - `npm ci`, `npm run dev` (port 5173), `npm run build`, `npm run preview` (port 4173).
-- There are no automated tests or linter yet (planned in Phase 2). Until then, verify changes in a browser against a mock Plex server: see "Testing without a Plex server" in `docs/ROADMAP.md`.
+- `npm run check` = lint + Prettier check + unit tests + build. Run it before every commit.
+- `npm run test:e2e`: Playwright against the production build and the mock Plex server (`tests/mock-plex`, `npm run mock`). In cloud sessions the browser is pre-installed: don't run `playwright install`. See "Testing without a Plex server" in `docs/ROADMAP.md`.
+- CI (`.github/workflows/ci.yml`) runs all of the above on every pull request.
+- Add or update a test with each change: unit tests for pure logic (put it in a module without DOM or `state`, like `statsAggregate.js`), e2e for what the user sees. New Plex endpoints need a route in the mock server.
+- `index.html` is not formatted by Prettier (its HTML output is poor); keep its existing style by hand.
 
 ## Working conventions
 

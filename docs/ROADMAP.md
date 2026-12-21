@@ -6,28 +6,31 @@ Status key: ✅ done · 🔄 in review · ⬜ not started
 
 Last updated: 2026-12-21
 
-## Phase 1 - Security, accessibility and bug fixes 🔄
+## Phase 1 - Security, accessibility and bug fixes ✅
 
-PR: [radowing/PlexBoard#2](https://github.com/radowing/PlexBoard/pull/2), branch `claude/phase1-security-a11y-bugfixes`.
+Merged in [radowing/PlexBoard#2](https://github.com/radowing/PlexBoard/pull/2), branch `claude/phase1-security-a11y-bugfixes`.
 
-- 🔄 Escape all Plex-supplied text before it goes into the page (stopped an XSS that could read the Plex token)
-- 🔄 Remove inline `onerror` handlers; CSV export neutralises spreadsheet formulas
-- 🔄 Connection help shows this page's exact origin (no more `*` / CORS-extension advice)
-- 🔄 Keyboard focus ring visible on nav, links, buttons; pinch-zoom allowed
-- 🔄 Stats days bucketed in local time, not UTC
-- 🔄 Resolution badge `4K` / `SD` instead of `4kp`
-- 🔄 History user filter is server-side (`accountID`) and lists every account
-- 🔄 Session polling never overlaps (in-flight guard + 10 s timeout); mini list not rebuilt every poll
-- 🔄 Per-browser client identifier instead of the shared `plexboard-webapp`
-- 🔄 Metadata requests de-duplicated; missing thumbs/years cached
-- 🔄 401 clears the stored login (no reload loop); history rows span all 6 columns
+- ✅ Escape all Plex-supplied text before it goes into the page (stopped an XSS that could read the Plex token)
+- ✅ Remove inline `onerror` handlers; CSV export neutralises spreadsheet formulas
+- ✅ Connection help shows this page's exact origin (no more `*` / CORS-extension advice)
+- ✅ Keyboard focus ring visible on nav, links, buttons; pinch-zoom allowed
+- ✅ Stats days bucketed in local time, not UTC
+- ✅ Resolution badge `4K` / `SD` instead of `4kp`
+- ✅ History user filter is server-side (`accountID`) and lists every account
+- ✅ Session polling never overlaps (in-flight guard + 10 s timeout); mini list not rebuilt every poll
+- ✅ Per-browser client identifier instead of the shared `plexboard-webapp`
+- ✅ Metadata requests de-duplicated; missing thumbs/years cached
+- ✅ 401 clears the stored login (no reload loop); history rows span all 6 columns
 
 **Still to check on a real Plex server (user):** the History user filter, especially the owner account (`accountID=1`), and that nothing errors. Plex will list each browser as a new device once, because of the new client ID.
 
-## Phase 2 - Foundation ⬜
+## Phase 2 - Foundation 🔄
 
-- ⬜ Commit the mock Plex server + Playwright checks used for Phase 1 (see below) and run them in GitHub Actions
-- ⬜ ESLint + Prettier; Vitest for `utils.js` and the stats aggregation
+Tooling and tests: branch `claude/phase2-tooling-and-tests`.
+
+- 🔄 Mock Plex server (`tests/mock-plex`) + Playwright e2e tests (`tests/e2e`), run in GitHub Actions (`.github/workflows/ci.yml`)
+- 🔄 ESLint + Prettier; Vitest for `utils.js` and the stats aggregation (now a pure `aggregateStats()` in `src/js/statsAggregate.js`)
+- ⬜ History user filter lists only accounts that still have access (the owner plus current shares from plex.tv), not every account that ever had history. Requested by the user; needs a mock test and a check on the real server
 - ⬜ `vercel.json` security headers: Content-Security-Policy, `Referrer-Policy: no-referrer`, `X-Content-Type-Options`, `frame-ancestors`
 - ⬜ Bundle Chart.js from npm (currently unpinned from jsDelivr, no integrity check, render-blocking); register only bar/line/doughnut
 - ⬜ Self-host the Geist font (`geist` package); drop Inter / Google Fonts and the `vercel.com/font` hotlink
@@ -58,8 +61,11 @@ An optional small service (Docker or serverless) that records sessions continuou
 
 ## Testing without a Plex server
 
-Phase 1 was checked with a throwaway mock Plex server (Node `http`, port 32400, CORS `*`) plus a Playwright script. It wasn't committed; Phase 2 adds it to the repo. What it did, so it can be rebuilt:
+Everything below runs offline; plex.tv and a real server are never contacted.
 
-- Served `/`, `/status/sessions` (3 sessions, one with title `<img src=x onerror=...>`), `/status/sessions/history/all` (340 rows, honours `X-Plex-Container-Start/Size` and `accountID`), `/library/sections`, `/library/sections/:id/all`, `/library/metadata/:id`, `/accounts`, `/devices`, `/photo/:/transcode`. Env `SLOW_MS` delayed `/status/sessions`.
-- The browser was seeded with `localStorage.plexUrl = http://localhost:32400` and a fake `plexToken`; `cdn.jsdelivr.net` was served Chart.js from npm and `plex.tv` was stubbed with Playwright routes.
-- Run against `npm run build && npm run preview` on port 4173.
+- `npm run lint`, `npm run format:check`, `npm test` (Vitest unit tests in `tests/unit`, run in the `America/New_York` time zone so UTC day bugs show up).
+- `npm run test:e2e` builds the app, starts `vite preview` on port 4173 and the mock server on port 32400, and runs the Playwright tests in `tests/e2e` on a desktop and a phone viewport. In a fresh checkout run `npx playwright install chromium` once first.
+- `npm run mock` starts the mock server on its own (token `mock-token`; `PORT` and `SLOW_MS` env vars). To use it by hand, open the app and run in the console: `localStorage.plexUrl = 'http://127.0.0.1:32400'; localStorage.plexToken = 'mock-token'; location.reload()`.
+- The mock answers `/`, `/identity`, `/status/sessions`, `/status/sessions/history/all` (honours `X-Plex-Container-Start/Size` and `accountID`), `/library/sections`, `/library/sections/:id/all|refresh`, `/library/metadata/:id`, `/accounts`, `/devices` and `/photo/:/transcode`. Its data is in `tests/mock-plex/data.js`. Some titles and names are hostile HTML: if one runs, it sets `window.__xss` and the e2e fixture fails the test.
+- The e2e fixture (`tests/e2e/fixtures.js`) stubs plex.tv, serves Chart.js from `node_modules` in place of the CDN, blocks every other outside host, and fails a test on any uncaught page error.
+- What the mock cannot show: real Plex quirks (owner rows as `accountID` 0 or 1, relay connections, CORS on a real server). Those are still checked by the user on their own server.

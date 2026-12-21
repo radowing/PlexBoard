@@ -62,6 +62,7 @@ A sleek, responsive, and lightweight real-time dashboard for monitoring your Ple
 | Fonts   | Geist / Inter                         |
 | PWA     | Custom Service Worker (Network-First) |
 | Hosting | [Vercel](https://vercel.com/)         |
+| Tests   | Vitest, Playwright, ESLint, Prettier  |
 
 ---
 
@@ -85,6 +86,16 @@ Open `http://localhost:5173` in your browser.
 ```bash
 npm run build
 ```
+
+### Checks and Tests
+
+```bash
+npm run check      # ESLint, Prettier check, unit tests, build
+npm run test:e2e   # Playwright against a mock Plex server (run `npx playwright install chromium` once)
+npm run mock       # just the mock Plex server, on http://127.0.0.1:32400
+```
+
+GitHub Actions runs these on every pull request. See [docs/ROADMAP.md](./docs/ROADMAP.md#testing-without-a-plex-server) for how the mock server works.
 
 ### Configure Plex CORS (Required)
 
@@ -112,6 +123,13 @@ PlexBoard fetches data directly from your Plex server in the browser. You **must
 │   └── ROADMAP.md        # Upgrade plan and progress
 ├── package.json
 ├── vite.config.js
+├── vitest.config.js / playwright.config.js / eslint.config.js
+├── .github/workflows/
+│   └── ci.yml            # Lint, unit, build and e2e checks
+├── tests/
+│   ├── unit/             # Vitest unit tests
+│   ├── e2e/              # Playwright end-to-end tests
+│   └── mock-plex/        # Fake Plex Media Server used by the tests
 ├── src/
 │   ├── css/
 │   │   └── style.css     # All styles & CSS variables
@@ -124,6 +142,7 @@ PlexBoard fetches data directly from your Plex server in the browser. You **must
 │       ├── connection.js # Server discovery, testing, & auto-connect
 │       ├── timers.js     # Polling interval and SVG countdown ring
 │       ├── utils.js      # Shared utility functions
+│       ├── statsAggregate.js # Pure Stats aggregation (unit-tested)
 │       └── ui/           # Modular tab and component renderers
 │           ├── core.js       # DOM cache, tab switching, theme
 │           ├── overview.js   # Overview tab (bandwidth, live stats)
