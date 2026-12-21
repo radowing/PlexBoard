@@ -51,7 +51,8 @@ export async function fetchStatsTab(force = false) {
       serverKey: await getServerMachineId(),
       cutoffSec,
       force,
-      store: historyStore,
+      // The demo's history is made up on every visit: don't keep it.
+      store: state.demo ? null : historyStore,
       fetchPage: async (start, size) => {
         const data = await serverGet('/status/sessions/history/all', {
           sort: 'viewedAt:desc',

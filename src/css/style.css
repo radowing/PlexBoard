@@ -58,7 +58,9 @@
 
   --text-primary: #ededed;
   --text-secondary: #a1a1a1;
-  --text-muted: #737373;
+  /* Text colours meet WCAG AA (4.5:1) on every surface, hover included.
+     --text-faint is for decoration only (icons, separators), never text. */
+  --text-muted: #8a8a8a;
   --text-faint: #404040;
 
   --accent: #e5a00d;
@@ -68,6 +70,8 @@
   --accent-ring: rgba(229, 160, 13, 0.25);
   /* RGB components of --accent; used for dynamic rgba() construction in JS. */
   --accent-rgb: 229, 160, 13;
+  /* The accent as small text (links, badges, the active tab label). */
+  --accent-fg: var(--accent);
 
   --success: #16a34a;
   --success-fg: #4ade80;
@@ -446,6 +450,17 @@ body {
   border-radius: var(--radius-pill);
   border: 1px solid var(--border);
   font-variant-numeric: tabular-nums;
+}
+
+/* "Demo" next to the version while the demo runs (src/js/demo.js) */
+.demo-badge {
+  font-size: var(--font-xs);
+  font-weight: 600;
+  color: var(--accent-fg);
+  background-color: var(--accent-light);
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--accent-ring);
 }
 
 .top-bar-actions {
@@ -857,7 +872,8 @@ h3 {
 /* Plex Gold - sign-in brand button */
 .btn-plex {
   background-color: var(--accent);
-  color: var(--bg-base); /* Always dark: accent is gold on near-black */
+  /* Near-black on gold in both themes (--bg-base is white in the light one). */
+  color: #0a0a0a;
   padding: 10px 16px;
   font-weight: 700;
   font-size: var(--font-sm);
@@ -885,6 +901,16 @@ h3 {
 /* Width modifier */
 .btn-full-width {
   width: 100%;
+}
+
+/* "Try the demo" on the sign-in card: a link styled as a button */
+a.btn-secondary {
+  text-decoration: none;
+  padding: 9px 16px;
+}
+
+.demo-help {
+  margin-top: -8px;
 }
 
 /* Icon-text button (export, refresh, etc.) */
@@ -982,7 +1008,7 @@ h3 {
 }
 
 .help-text a {
-  color: var(--accent);
+  color: var(--accent-fg);
   text-decoration: none;
 }
 
@@ -1890,7 +1916,7 @@ h3 {
   display: grid;
   grid-template-columns: repeat(8, 1fr);
   font-size: var(--font-2xs);
-  color: var(--text-faint);
+  color: var(--text-muted);
   text-align: left;
   padding: 0 2px;
 }
@@ -1961,7 +1987,7 @@ h3 {
 .stats-title-rank {
   font-size: var(--font-2xs);
   font-weight: 700;
-  color: var(--text-faint);
+  color: var(--text-muted);
   width: 16px;
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -1979,7 +2005,7 @@ h3 {
 
 .stats-title-type {
   font-size: var(--font-2xs);
-  color: var(--text-faint);
+  color: var(--text-muted);
   flex-shrink: 0;
 }
 
@@ -2171,7 +2197,7 @@ body.light-theme {
 
   --text-primary: #09090b;
   --text-secondary: #52525b;
-  --text-muted: #71717a;
+  --text-muted: #67676f;
   --text-faint: #d4d4d8;
 
   --accent: #c28a0a;
@@ -2180,9 +2206,11 @@ body.light-theme {
   --accent-light: rgba(194, 138, 10, 0.08);
   --accent-ring: rgba(194, 138, 10, 0.2);
   --accent-rgb: 194, 138, 10;
+  /* Plex gold is too light for small text on white (3:1): a darker gold. */
+  --accent-fg: #8a6200;
 
   --success: #15803d;
-  --success-fg: #16a34a;
+  --success-fg: #15803d;
   --success-light: rgba(21, 128, 61, 0.08);
 
   --warning: #92400e;
@@ -2190,8 +2218,11 @@ body.light-theme {
   --warning-light: rgba(146, 64, 14, 0.08);
 
   --error: #b91c1c;
-  --error-fg: #dc2626;
+  --error-fg: #b91c1c;
   --error-light: rgba(185, 28, 28, 0.08);
+
+  /* Chart colours: at least 3:1 against the light surfaces. */
+  --chart-blue: #2b88bf;
 
   --border: rgba(0, 0, 0, 0.09);
   --border-hover: rgba(0, 0, 0, 0.18);
@@ -2373,7 +2404,7 @@ body.light-theme .sessions-empty-state {
     flex: 1;
     text-align: center;
     width: auto;
-    color: var(--text-faint);
+    color: var(--text-muted);
     letter-spacing: 0;
   }
 
@@ -2383,12 +2414,12 @@ body.light-theme .sessions-empty-state {
   }
 
   .sidebar-nav-item.active {
-    color: var(--accent);
+    color: var(--accent-fg);
     background-color: transparent;
   }
 
   .sidebar-nav-item.active svg {
-    color: var(--accent);
+    color: var(--accent-fg);
     opacity: 1;
   }
 
@@ -2658,7 +2689,7 @@ body.light-theme .sessions-empty-state {
   color: var(--text-muted);
 }
 .text-accent {
-  color: var(--accent);
+  color: var(--accent-fg);
 }
 .text-primary {
   color: var(--text-primary);

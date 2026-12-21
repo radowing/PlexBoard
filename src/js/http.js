@@ -9,6 +9,9 @@
 // - GETs are retried with backoff on network errors, 429 and 5xx;
 // - a non-2xx answer throws PlexHttpError, so callers handle one kind of error;
 // - with expireOn401, a 401 emits 'unauthorized' (main.js signs the user out).
+//
+// In the demo (state.demo, see demo.js) requests and image URLs are answered
+// by the demo server in the page instead of the network.
 
 import { state } from './state.js';
 import { emit } from './events.js';
@@ -118,7 +121,7 @@ async function send(url, method, options) {
     const timeout = AbortSignal.timeout(timeoutMs);
     let res;
     try {
-      res = await fetch(url, {
+      res = await (state.demo ? state.demo.fetch : fetch)(url, {
         method,
         headers: {
           ...plexHeaders(token),
@@ -179,6 +182,7 @@ export function plexTvRequest(path, options = {}) {
  * @param {Record<string, string|number>} [params]
  */
 export function imageUrl(path, params) {
+  if (state.demo) return state.demo.imageUrl(path, params);
   return withParams(`${state.plexUrl}${path}`, { ...params, 'X-Plex-Token': state.plexToken });
 }
 

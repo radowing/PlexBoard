@@ -9,8 +9,11 @@ window.va =
     (window.vaq = window.vaq || []).push(arguments);
   };
 
-// With a stored sign-in, show the splash loader during the first connection
-// attempt instead of the sign-in screen.
-if (localStorage.getItem('plexUrl') && localStorage.getItem('plexToken')) {
+// With a stored sign-in, or for the demo (?demo, see src/js/demo.js), show the
+// app straight away instead of the sign-in screen.
+if (
+  new URLSearchParams(window.location.search).has('demo') ||
+  (localStorage.getItem('plexUrl') && localStorage.getItem('plexToken'))
+) {
   document.documentElement.classList.add('auth-precheck', 'fast-boot');
 }

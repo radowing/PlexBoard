@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/radowing/PlexBoard/security/advisories/new
+    about: Please report security problems privately, not in a public issue.
+  - name: Try the demo
+    url: https://plexboard-app.vercel.app/?demo
+    about: See PlexBoard with made-up data, no Plex account needed.

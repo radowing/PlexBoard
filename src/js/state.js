@@ -4,9 +4,12 @@
 // write app state. Never create local copies - always mutate the same object.
 
 const MAX_CHART_POINTS = 60;
-/** Poll every 2 s, or every 10 s while Plex's notification socket is open. */
+/**
+ * Poll the sessions every 2 s. The refresh ring fills (or empties) once per
+ * poll, and the bandwidth chart gets one point per poll, so the two move
+ * together. Plex notifications refresh the sessions in between.
+ */
 export const DEFAULT_POLL_MS = 2000;
-export const LIVE_POLL_MS = 10000;
 export const STATS_DAYS = 30;
 export const HISTORY_LIMIT = 20;
 
@@ -16,6 +19,10 @@ export const state = {
   serverName: 'Offline',
   serverVersion: '0.0.0',
   connectionStatus: 'disconnected', // 'connected' or 'disconnected'
+
+  // The demo (opened with ?demo): { fetch, imageUrl } that answer in place of
+  // Plex (see demo.js). null for a real server.
+  demo: null,
 
   // Plex OAuth & Discovery variables
   discoveredServers: [],
@@ -28,8 +35,8 @@ export const state = {
 
   // Polling Intervals
   pollingInterval: DEFAULT_POLL_MS,
-  secondsSinceUpdate: 0,
   counterTimer: null,
+  bandwidthSamplePending: false, // the next /status/sessions answer is a chart point
 
   // Bandwidth History
   bandwidthData: {
@@ -101,6 +108,8 @@ try {
 }
 
 export function saveDurationCache() {
+  // Demo items must not end up in the real server's cache.
+  if (state.demo) return;
   try {
     localStorage.setItem(DURATION_CACHE_KEY, JSON.stringify(state.durationCache));
   } catch (err) {
