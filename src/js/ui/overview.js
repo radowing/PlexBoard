@@ -158,15 +158,19 @@ export function initBandwidthChart() {
  * Fetch the current playback sessions from Plex, update KPI cards,
  * advance the bandwidth chart, and re-render session cards.
  *
+ * The chart gets a new point only from the poll timer (`sample`), so it moves
+ * in step with the refresh ring. Refreshes in between (a Plex notification)
+ * update the sessions and KPIs but leave the chart alone.
+ *
  * Handles:
  *  - 401 Unauthorized → 'unauthorized' event: sign out, show the setup modal.
  *  - Other errors     → shows the CORS/connection warning banner.
  */
-export async function fetchLatestStats() {
+export async function fetchLatestStats({ sample = true } = {}) {
   if (state.connectionStatus !== 'connected') return;
-  // The poll timer fires on schedule whether or not the last request has
-  // answered. On a slow or relayed connection, skip this tick rather than
-  // stacking up requests.
+  // A poll that finds a request still running lets that request's answer be
+  // its chart point (on time), instead of stacking up another request.
+  if (sample) state.bandwidthSamplePending = true;
   if (state.sessionsFetchInFlight) return;
   state.sessionsFetchInFlight = true;
 
@@ -224,47 +228,57 @@ async function fetchSessions() {
       state.DOM.kpiServerVersion.textContent = state.serverVersion;
     }
 
-    // Bandwidth ring-buffer.
-    const nowLabel = bandwidthLabel(new Date());
-
-    const lanMbps = parseFloat((totalLanBw / 1000).toFixed(2));
-    const wanMbps = parseFloat((totalWanBw / 1000).toFixed(2));
-
-    const nullIdx = state.bandwidthData.lan.indexOf(null);
-    if (nullIdx !== -1) {
-      // Still filling the initial null-padded buffer.
-      state.bandwidthData.labels[nullIdx] = nowLabel;
-      state.bandwidthData.lan[nullIdx] = lanMbps;
-      state.bandwidthData.wan[nullIdx] = wanMbps;
-    } else {
-      // Shift the ring buffer forward.
-      state.bandwidthData.labels.push(nowLabel);
-      state.bandwidthData.labels.shift();
-      state.bandwidthData.lan.push(lanMbps);
-      state.bandwidthData.lan.shift();
-      state.bandwidthData.wan.push(wanMbps);
-      state.bandwidthData.wan.shift();
-    }
-
-    if (state.activeTab === 'overview') {
-      if (!state.bandwidthChartInstance) {
-        initBandwidthChart();
-      } else {
-        state.bandwidthChartInstance.update('none');
-      }
+    if (state.bandwidthSamplePending) {
+      state.bandwidthSamplePending = false;
+      addBandwidthPoint(totalLanBw, totalWanBw);
     }
 
     state.allSessions = sessions;
     renderActiveSessions(sessions);
     startProgressInterpolation(sessions);
-
-    state.secondsSinceUpdate = 0;
   } catch (err) {
     if (err instanceof PlexHttpError && err.status === 401) return;
     console.error('Fetch stats failed:', err);
     state.DOM.statusDot.className = 'status-dot red';
     setVisible(state.DOM.globalCorsWarning, true);
     startRetryCountdown();
+  }
+}
+
+/**
+ * Add one point (total kbps on the LAN and over the WAN) to the bandwidth
+ * chart's ring buffer and redraw it.
+ * @param {number} totalLanBw
+ * @param {number} totalWanBw
+ */
+function addBandwidthPoint(totalLanBw, totalWanBw) {
+  const nowLabel = bandwidthLabel(new Date());
+
+  const lanMbps = parseFloat((totalLanBw / 1000).toFixed(2));
+  const wanMbps = parseFloat((totalWanBw / 1000).toFixed(2));
+
+  const nullIdx = state.bandwidthData.lan.indexOf(null);
+  if (nullIdx !== -1) {
+    // Still filling the initial null-padded buffer.
+    state.bandwidthData.labels[nullIdx] = nowLabel;
+    state.bandwidthData.lan[nullIdx] = lanMbps;
+    state.bandwidthData.wan[nullIdx] = wanMbps;
+  } else {
+    // Shift the ring buffer forward.
+    state.bandwidthData.labels.push(nowLabel);
+    state.bandwidthData.labels.shift();
+    state.bandwidthData.lan.push(lanMbps);
+    state.bandwidthData.lan.shift();
+    state.bandwidthData.wan.push(wanMbps);
+    state.bandwidthData.wan.shift();
+  }
+
+  if (state.activeTab === 'overview') {
+    if (!state.bandwidthChartInstance) {
+      initBandwidthChart();
+    } else {
+      state.bandwidthChartInstance.update('none');
+    }
   }
 }
 

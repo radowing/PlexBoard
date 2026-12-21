@@ -1,6 +1,8 @@
 // ── TIMERS MODULE ────────────────────────────────────────────────────────────
 // Manages the polling refresh cycle and the SVG countdown ring animation.
-// Each cycle emits 'poll'; main.js decides what to refresh.
+// Each cycle emits 'poll'; main.js decides what to refresh. The ring fills
+// during one cycle and empties during the next, and each poll adds one point
+// to the bandwidth chart, so ring and chart keep the same beat.
 
 import { state } from './state.js';
 import { emit } from './events.js';
@@ -17,10 +19,12 @@ export function startTimers() {
   stopTimers();
   if (state.connectionStatus !== 'connected') return;
 
-  let progressMs = 0;
+  // Time from the clock, not by counting ticks: interval ticks drift and
+  // bunch up, and then the ring and the chart would slowly fall out of step.
+  let cycleStart = performance.now();
   let currentCycle = 0;
 
-  // Reset the ring to full immediately and re-enable the transition.
+  // Reset the ring to empty immediately, without animating back.
   if (state.DOM.refreshCircle && state.DOM.refreshCircleTrack) {
     state.DOM.refreshCircle.style.transition = 'none';
     state.DOM.refreshCircle.style.strokeDashoffset = RING_CIRCUMFERENCE;
@@ -32,22 +36,26 @@ export function startTimers() {
   }
 
   state.counterTimer = setInterval(() => {
-    progressMs += 100;
+    const interval = state.pollingInterval;
+    if (!(interval > 0)) return;
 
-    if (state.pollingInterval > 0) {
-      const percent = Math.min(progressMs / state.pollingInterval, 1);
-      const startOffset = RING_CIRCUMFERENCE - currentCycle * RING_CIRCUMFERENCE;
-      const offset = startOffset - RING_CIRCUMFERENCE * percent;
+    let elapsed = performance.now() - cycleStart;
+    if (elapsed >= interval) {
+      // One poll per cycle, even if the tab was slow and several went by.
+      const cycles = Math.floor(elapsed / interval);
+      cycleStart += cycles * interval;
+      elapsed -= cycles * interval;
+      currentCycle += cycles;
+      emit('poll');
+    }
 
-      if (state.DOM.refreshCircle) {
-        state.DOM.refreshCircle.style.strokeDashoffset = offset;
-      }
-
-      if (progressMs >= state.pollingInterval) {
-        progressMs = 0;
-        currentCycle++;
-        emit('poll');
-      }
+    // The dash keeps sliding the same way: one cycle fills the ring, the next
+    // empties it. (An offset 2 circumferences on looks the same, so the
+    // number can just keep growing; wrapping it would animate a jump.)
+    const percent = elapsed / interval;
+    const startOffset = RING_CIRCUMFERENCE - currentCycle * RING_CIRCUMFERENCE;
+    if (state.DOM.refreshCircle) {
+      state.DOM.refreshCircle.style.strokeDashoffset = startOffset - RING_CIRCUMFERENCE * percent;
     }
   }, 100);
 }

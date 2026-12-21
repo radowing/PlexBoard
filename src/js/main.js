@@ -10,7 +10,7 @@
 // Geist, self-hosted: per-script subsets, so a page only loads the ones it uses.
 import '@fontsource-variable/geist';
 import '../css/style.css';
-import { state, DEFAULT_POLL_MS, LIVE_POLL_MS } from './state.js';
+import { state, DEFAULT_POLL_MS } from './state.js';
 import { on } from './events.js';
 import {
   fetchLatestStats,
@@ -73,19 +73,21 @@ on('theme', () => {
 
 on('unauthorized', () => expireSession());
 
-// With the notification socket open, changes arrive straight away; polling
-// slows down and only keeps the bandwidth chart moving.
-on('live', (connected) => {
-  state.pollingInterval = connected ? LIVE_POLL_MS : DEFAULT_POLL_MS;
-  if (!document.hidden) startTimers();
-});
-on('refresh', () => fetchLatestStats());
+// A Plex notification: show the change now. The chart keeps to the poll
+// timer, so this refresh adds no chart point.
+on('refresh', () => fetchLatestStats({ sample: false }));
 on('playbackStopped', () => {
   // A finished play is a new history row: load it next time those tabs open.
   state.historyCacheLoaded = false;
   state.statsLoaded = false;
   if (state.activeTab === 'history') fetchHistory();
 });
+
+/** Refresh now and start the ring's cycle again, so the two stay in step. */
+function refreshNow() {
+  startTimers();
+  fetchLatestStats();
+}
 
 // ── Keyboard shortcuts ────────────────────────────────────────────────────────
 
@@ -115,7 +117,7 @@ function handleKeyboardShortcut(e) {
 
   if ((e.key === 'r' || e.key === 'R') && state.connectionStatus === 'connected') {
     e.preventDefault();
-    fetchLatestStats();
+    refreshNow();
   }
 }
 
@@ -189,11 +191,8 @@ window.addEventListener('DOMContentLoaded', () => {
       stopTimers();
       stopLiveUpdates();
     } else {
-      startTimers();
       startLiveUpdates();
-      if (state.connectionStatus === 'connected') {
-        fetchLatestStats();
-      }
+      if (state.connectionStatus === 'connected') refreshNow();
     }
   });
 

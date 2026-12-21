@@ -33,38 +33,29 @@ test('a Plex notification refreshes sessions without waiting for a poll', async 
     body.MediaContainer.size = 2;
     await route.fulfill({ response: res, json: body });
   });
-  // Prove the page is in 10 s mode: no poll during a quiet 3 s window, so the
-  // update below can only come from the notification.
-  let polls = 0;
-  const countPolls = (req) => {
-    if (new URL(req.url()).pathname === '/status/sessions') polls++;
-  };
-  await page.waitForTimeout(500);
-  page.on('request', countPolls);
-  await page.waitForTimeout(3000);
-  expect(polls).toBe(0);
-
+  // Notify right after a poll: the next poll is 2 s away, so a change within
+  // a second can only come from the notification.
+  await page.waitForResponse((res) => new URL(res.url()).pathname === '/status/sessions');
+  const sent = Date.now();
   await notify(request, ['stopped']);
 
-  await expect(page.locator('#kpiActiveStreams')).toHaveText('2', { timeout: 2000 });
-  expect(polls).toBe(1);
+  await expect(page.locator('#kpiActiveStreams')).toHaveText('2', { timeout: 1500 });
+  expect(Date.now() - sent).toBeLessThan(1500);
 });
 
-test('polls every 10 s while the socket is open', async ({ page }) => {
+test('keeps polling every 2 s while the socket is open', async ({ page }) => {
+  const sockets = [];
+  page.on('websocket', (ws) => sockets.push(ws));
   let polls = 0;
   page.on('request', (req) => {
-    if (
-      req.url().startsWith(`${MOCK_URL}/status/sessions?`) ||
-      req.url() === `${MOCK_URL}/status/sessions`
-    )
-      polls++;
+    if (new URL(req.url()).pathname === '/status/sessions') polls++;
   });
   await page.goto('/');
   await expect(page.locator('#kpiActiveStreams')).toHaveText('3');
-  await page.waitForTimeout(1000); // socket open
+  await expect.poll(() => sockets.length).toBe(1);
   const before = polls;
   await page.waitForTimeout(5000);
-  expect(polls - before).toBeLessThanOrEqual(1);
+  expect(polls - before).toBeGreaterThanOrEqual(2);
 });
 
 test('without the socket, it keeps polling every 2 s', async ({ page }) => {
