@@ -446,6 +446,8 @@ export function disconnectServer() {
   state.connectionStatus = 'disconnected';
   state.accountsMap = {};
   state.accountsMapPromise = null;
+  state.currentAccountIds = null;
+  state.currentAccountIdsPromise = null;
   state.lastRenderedSessionIds = null;
   state.historyCacheLoaded = false;
   state.historyPage = 1;

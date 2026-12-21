@@ -45,6 +45,8 @@ export const state = {
   statsAdminUsername: null,
   accountsMap: {},
   accountsMapPromise: null,
+  currentAccountIds: null, // Set of account IDs that can use the server now; null = unknown
+  currentAccountIdsPromise: null,
   statsPlaysChartInstance: null,
   statsContentTypeChartInstance: null,
   statsAvgDurationChartInstance: null,

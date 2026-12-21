@@ -43,8 +43,7 @@ test('pages through the history', async ({ page }) => {
 
 test('the user filter is applied by the server', async ({ page, request }) => {
   const filter = page.locator('#historyUserFilter');
-  // Owner (accounts 0 and 1 share a name), alice, mallory, plus "All Users".
-  await expect(filter.locator('option')).toHaveCount(4);
+  await expect(filter.locator('option')).toHaveCount(3);
 
   const historyRequest = page.waitForRequest(
     (req) =>
@@ -59,6 +58,30 @@ test('the user filter is applied by the server', async ({ page, request }) => {
     expect(user).toBe('alice');
   }
   await expect(page.locator('#historyPaginationLabel')).toHaveText('Page 1');
+});
+
+test('the user filter lists only people who can use the server now', async ({ page }) => {
+  // mallory has history here, but plex.tv says the server isn't shared with them any more.
+  const options = page.locator('#historyUserFilter option');
+  await expect(options).toHaveText(['All Users', 'alice', 'Mock Owner']);
+});
+
+test.describe('when plex.tv cannot say who has access', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.route('https://plex.tv/api/users', (route) => route.fulfill({ status: 503 }));
+  });
+
+  test('the user filter lists every account with history', async ({ page }) => {
+    // The outer beforeEach already loaded the page; load it again with the route in place.
+    await page.reload();
+    await openTab(page, 'history');
+    await expect(page.locator('#historyUserFilter option')).toHaveText([
+      'All Users',
+      'alice',
+      /^mallory <img/,
+      'Mock Owner',
+    ]);
+  });
 });
 
 test('CSV export neutralises spreadsheet formulas', async ({ page, request }) => {

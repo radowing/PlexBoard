@@ -12,6 +12,7 @@ import http from 'node:http';
 import { fileURLToPath } from 'node:url';
 import {
   MOCK_TOKEN,
+  MACHINE_ID,
   ACCOUNTS,
   DEVICES,
   LIBRARIES,
@@ -82,7 +83,7 @@ export function startMockPlex({ port = 32400, host = '127.0.0.1', slowMs = 0 } =
       return container({
         friendlyName: 'Mock Server',
         version: '1.41.3.9314',
-        machineIdentifier: 'mock-machine-id',
+        machineIdentifier: MACHINE_ID,
       });
     }
 

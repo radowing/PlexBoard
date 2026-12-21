@@ -1,6 +1,7 @@
 import { state, saveDurationCache } from './state.js';
 import { normalizePlatform } from './utils.js';
 import { getOrCreateClientIdentifier } from './clientId.js';
+import { parseCurrentAccountIds } from './currentAccounts.js';
 
 /** Returns the standard Plex request headers for the current session. */
 export function getPlexHeaders() {
@@ -193,4 +194,41 @@ export function resolveAccountName(row) {
     return state.accountsMap[String(row.accountID)] || `Account ${row.accountID}`;
   }
   return state.statsAdminUsername || 'Unknown';
+}
+
+/**
+ * Ask plex.tv which accounts can use this server now (see currentAccounts.js).
+ * Needs the owner's plex.tv token, so it only works on servers you own.
+ * @returns {Promise<Set<string>|null>} null when unknown: list every account.
+ */
+async function fetchCurrentAccountIds() {
+  try {
+    const identityRes = await fetch(`${state.plexUrl}/identity`, { headers: getPlexHeaders() });
+    if (!identityRes.ok) return null;
+    const machineId = (await identityRes.json()).MediaContainer?.machineIdentifier;
+    if (!machineId) return null;
+
+    const res = await fetch('https://plex.tv/api/users', {
+      headers: {
+        ...getPlexHeaders(),
+        Accept: 'application/xml',
+        'X-Plex-Token': localStorage.getItem('plexUserToken') || state.plexToken,
+      },
+    });
+    if (!res.ok) return null;
+    return parseCurrentAccountIds(await res.text(), machineId);
+  } catch (err) {
+    console.warn('Could not read the current accounts from plex.tv:', err);
+    return null;
+  }
+}
+
+/** Load the current account IDs once per sign-in into state.currentAccountIds. */
+export function ensureCurrentAccountIdsLoaded() {
+  if (!state.currentAccountIdsPromise) {
+    state.currentAccountIdsPromise = fetchCurrentAccountIds().then((ids) => {
+      state.currentAccountIds = ids;
+    });
+  }
+  return state.currentAccountIdsPromise;
 }

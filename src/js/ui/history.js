@@ -3,6 +3,7 @@ import {
   getPlexHeaders,
   fetchDevices,
   ensureAccountsMapLoaded,
+  ensureCurrentAccountIdsLoaded,
   resolveAccountName,
   fetchMissingDurations,
   getItemDuration,
@@ -80,8 +81,7 @@ export async function fetchHistory() {
 
   const requestId = ++historyRequestSeq;
 
-  await fetchDevices();
-  await ensureAccountsMapLoaded();
+  await Promise.all([fetchDevices(), ensureAccountsMapLoaded(), ensureCurrentAccountIdsLoaded()]);
   updateHistoryUserFilterOptions();
   if (requestId !== historyRequestSeq) return;
 
@@ -131,8 +131,7 @@ export async function prefetchHistory() {
   if (state.historyCacheLoaded) return; // already done
 
   try {
-    await fetchDevices();
-    await ensureAccountsMapLoaded();
+    await Promise.all([fetchDevices(), ensureAccountsMapLoaded(), ensureCurrentAccountIdsLoaded()]);
     updateHistoryUserFilterOptions();
 
     const requestId = ++historyRequestSeq;
@@ -187,10 +186,13 @@ function updateHistoryUserFilterOptions() {
   if (!dropdown) return;
 
   // Account '0' is an alias for the owner (account '1'); list each name once.
+  // When plex.tv says who can use the server now, leave out everyone else.
+  const current = state.currentAccountIds;
   const seenNames = new Set();
   const accounts = [];
   for (const [id, name] of Object.entries(state.accountsMap)) {
     if (id === '0' || !name || seenNames.has(name)) continue;
+    if (current && !current.has(id)) continue;
     seenNames.add(name);
     accounts.push({ id, name });
   }

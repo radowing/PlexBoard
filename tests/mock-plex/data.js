@@ -205,3 +205,20 @@ export function buildSessions(origin) {
     },
   ];
 }
+
+/** The mock server's machineIdentifier (also in its `/` and `/identity` answers). */
+export const MACHINE_ID = 'mock-machine-id';
+
+/**
+ * plex.tv's /api/users answer for the mock owner: alice (2) still has this
+ * server; mallory (3) has history here but now only has another server.
+ */
+export const PLEX_TV_USERS_XML = `<?xml version="1.0" encoding="UTF-8"?>
+<MediaContainer friendlyName="myPlex" identifier="com.plexapp.plugins.myplex" totalSize="2" size="2">
+  <User id="2" title="alice" username="alice" home="0">
+    <Server id="101" serverId="9" machineIdentifier="${MACHINE_ID}" name="Mock Server" owned="1" pending="0"/>
+  </User>
+  <User id="3" title="mallory" username="mallory" home="0">
+    <Server id="102" serverId="10" machineIdentifier="another-server" name="Other" owned="1" pending="0"/>
+  </User>
+</MediaContainer>`;

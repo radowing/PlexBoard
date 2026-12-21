@@ -1,5 +1,5 @@
 import { test as base, expect } from '@playwright/test';
-import { MOCK_TOKEN } from '../mock-plex/data.js';
+import { MOCK_TOKEN, PLEX_TV_USERS_XML } from '../mock-plex/data.js';
 
 export { expect };
 
@@ -24,6 +24,9 @@ export const test = base.extend({
         const url = new URL(route.request().url());
         if (url.hostname === 'plex.tv' && url.pathname === '/api/v2/user') {
           return route.fulfill({ json: { friendly_name: 'Mock Owner' } });
+        }
+        if (url.hostname === 'plex.tv' && url.pathname === '/api/users') {
+          return route.fulfill({ body: PLEX_TV_USERS_XML, contentType: 'application/xml' });
         }
         return route.abort('blockedbyclient');
       },
