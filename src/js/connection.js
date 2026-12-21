@@ -379,6 +379,7 @@ export function disconnectServer() {
   state.accountsMapPromise = null;
   state.currentAccountIds = null;
   state.currentAccountIdsPromise = null;
+  state.serverMachineIdPromise = null;
   state.historyCacheLoaded = false;
   state.historyPage = 1;
   state.currentHistoryUserFilter = '';

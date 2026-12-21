@@ -58,3 +58,35 @@ test('shows an error banner when the history cannot be loaded', async ({ page })
   await expect(page.locator('#statsErrorBanner')).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('#statsLoadingOverlay')).toBeHidden();
 });
+
+test('after a reload only new plays are downloaded; Refresh downloads all again', async ({
+  page,
+}) => {
+  const logs = [];
+  page.on('console', (msg) => {
+    const m = msg.text().match(/Stats: (\d+) plays, (\d+) downloaded/);
+    if (m) logs.push({ plays: Number(m[1]), downloaded: Number(m[2]) });
+  });
+  const workers = [];
+  page.on('worker', (w) => workers.push(w.url()));
+
+  await page.goto('/');
+  await openTab(page, 'stats');
+  await expect.poll(() => logs.length).toBe(1);
+  await expect(page.locator('#statsKpiPlays')).not.toHaveText('-');
+  const plays = await page.locator('#statsKpiPlays').textContent();
+  expect(logs[0].downloaded).toBe(logs[0].plays);
+  await expect.poll(() => workers.some((url) => url.includes('stats.worker'))).toBe(true);
+
+  await page.reload();
+  await openTab(page, 'stats');
+  await expect.poll(() => logs.length).toBe(2);
+  expect(logs[1].plays).toBe(logs[0].plays);
+  expect(logs[1].downloaded).toBeLessThan(5); // just the newest stored play(s) again
+  await expect(page.locator('#statsKpiPlays')).toHaveText(plays);
+
+  await page.locator('#btnRefreshStats').click();
+  await expect.poll(() => logs.length).toBe(3);
+  expect(logs[2].downloaded).toBe(logs[0].plays);
+  await expect(page.locator('#statsKpiPlays')).toHaveText(plays);
+});

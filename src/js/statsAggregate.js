@@ -4,7 +4,57 @@
 // app (durations, account names, device platforms) is passed in, so this can
 // be unit-tested and later moved into a Web Worker unchanged.
 
-import { localDateKey } from './utils.js';
+import { localDateKey, normalizePlatform } from './utils.js';
+
+// ── Lookups ───────────────────────────────────────────────────────────────────
+// Pure versions of the per-row lookups, taking their tables as arguments, so
+// the aggregation can run in a Web Worker (see stats.worker.js).
+
+/**
+ * Seconds watched for a history row: its own duration, else the metadata
+ * cache, else a typical length for its type.
+ * @param {object} item
+ * @param {Record<string, number|null>} durationCache - ratingKey -> seconds
+ */
+export function itemDurationSec(item, durationCache) {
+  if (!item) return 0;
+  if (item.duration && item.duration > 0) {
+    return item.duration > 100000 ? Math.floor(item.duration / 1000) : Math.floor(item.duration);
+  }
+  const cached = item.ratingKey ? durationCache[item.ratingKey] : undefined;
+  if (cached !== undefined && cached !== null) return cached;
+  if (item.type === 'movie') return 6000;
+  if (item.type === 'episode') return 2400;
+  if (item.type === 'track') return 210;
+  return 1800;
+}
+
+/**
+ * Display name for a history row's account.
+ * @param {object} row
+ * @param {Record<string, string>} accountsMap - account ID -> name
+ * @param {string|null} ownerName - For rows without an accountID.
+ */
+export function accountNameFor(row, accountsMap, ownerName) {
+  if (row.accountID !== undefined) {
+    return accountsMap[String(row.accountID)] || `Account ${row.accountID}`;
+  }
+  return ownerName || 'Unknown';
+}
+
+/**
+ * Platform label for a history row: from the server's device list when the
+ * device is known, else from the row itself.
+ * @param {object} row
+ * @param {Record<string, { platform: string }>} devicesMap - device ID -> device
+ */
+export function platformFor(row, devicesMap) {
+  const device = devicesMap[row.deviceID];
+  if (device) return device.platform || 'Unknown';
+  return normalizePlatform(row.platform, row.player, row.device);
+}
+
+// ── Aggregation ───────────────────────────────────────────────────────────────
 
 /**
  * @typedef {object} AggregateOptions

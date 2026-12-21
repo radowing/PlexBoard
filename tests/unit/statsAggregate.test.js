@@ -171,3 +171,34 @@ describe('aggregateStats', () => {
     expect(history).toEqual(copy);
   });
 });
+
+describe('lookups', () => {
+  it('itemDurationSec prefers the row, then the cache, then a typical length', async () => {
+    const { itemDurationSec } = await import('../../src/js/statsAggregate.js');
+    expect(itemDurationSec({ duration: 5_400_000 }, {})).toBe(5400);
+    expect(itemDurationSec({ duration: 1800 }, {})).toBe(1800);
+    expect(itemDurationSec({ ratingKey: '7' }, { 7: 123 })).toBe(123);
+    expect(itemDurationSec({ ratingKey: '7', type: 'movie' }, { 7: null })).toBe(6000);
+    expect(itemDurationSec({ type: 'episode' }, {})).toBe(2400);
+    expect(itemDurationSec({ type: 'track' }, {})).toBe(210);
+    expect(itemDurationSec({}, {})).toBe(1800);
+    expect(itemDurationSec(null, {})).toBe(0);
+  });
+
+  it('accountNameFor maps IDs to names', async () => {
+    const { accountNameFor } = await import('../../src/js/statsAggregate.js');
+    const map = { 1: 'owner', 2: 'alice' };
+    expect(accountNameFor({ accountID: 2 }, map, 'owner')).toBe('alice');
+    expect(accountNameFor({ accountID: 9 }, map, 'owner')).toBe('Account 9');
+    expect(accountNameFor({}, map, 'owner')).toBe('owner');
+    expect(accountNameFor({}, map, null)).toBe('Unknown');
+  });
+
+  it('platformFor uses the device list, then the row', async () => {
+    const { platformFor } = await import('../../src/js/statsAggregate.js');
+    const devices = { 11: { platform: 'Samsung TV' }, 12: {} };
+    expect(platformFor({ deviceID: 11 }, devices)).toBe('Samsung TV');
+    expect(platformFor({ deviceID: 12 }, devices)).toBe('Unknown');
+    expect(platformFor({ deviceID: 99, platform: 'android' }, devices)).toBe('Android');
+  });
+});

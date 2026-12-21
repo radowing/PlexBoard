@@ -1,0 +1,22 @@
+// ── STATS WORKER ──────────────────────────────────────────────────────────────
+// Runs aggregateStats() off the main thread. The page sends the history and
+// the lookup tables; functions can't cross into a worker, so they're rebuilt
+// here from statsAggregate.js.
+
+import { aggregateStats, itemDurationSec, accountNameFor, platformFor } from './statsAggregate.js';
+
+self.onmessage = ({ data }) => {
+  const { id, history, days, now, durationCache, accountsMap, ownerName, devicesMap } = data;
+  try {
+    const result = aggregateStats(history, {
+      days,
+      now: new Date(now),
+      getDuration: (r) => itemDurationSec(r, durationCache),
+      getUser: (r) => accountNameFor(r, accountsMap, ownerName),
+      getPlatform: (r) => platformFor(r, devicesMap),
+    });
+    self.postMessage({ id, result });
+  } catch (err) {
+    self.postMessage({ id, error: String(err) });
+  }
+};

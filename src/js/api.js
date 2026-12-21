@@ -1,6 +1,7 @@
 import { state, saveDurationCache } from './state.js';
 import { normalizePlatform } from './utils.js';
 import { parseCurrentAccountIds } from './currentAccounts.js';
+import { itemDurationSec, accountNameFor } from './statsAggregate.js';
 import { serverGet, plexTvRequest, PlexHttpError } from './http.js';
 
 export async function fetchDevices() {
@@ -82,25 +83,9 @@ export async function fetchMissingDurations(ratingKeys, fetchMissingThumbs = fal
   saveDurationCache();
 }
 
+/** Seconds watched for a history row (see itemDurationSec). */
 export function getItemDuration(item) {
-  if (!item) return 0;
-
-  // 1. If the item already has a valid duration, use it
-  if (item.duration && item.duration > 0) {
-    return item.duration > 100000 ? Math.floor(item.duration / 1000) : Math.floor(item.duration);
-  }
-
-  // 2. Check the localStorage duration cache
-  const key = item.ratingKey;
-  if (key && state.durationCache[key] !== undefined && state.durationCache[key] !== null) {
-    return state.durationCache[key];
-  }
-
-  // 3. Fallback estimated duration in seconds
-  if (item.type === 'movie') return 6000;
-  if (item.type === 'episode') return 2400;
-  if (item.type === 'track') return 210;
-  return 1800;
+  return itemDurationSec(item, state.durationCache);
 }
 
 async function fetchAccountsMap() {
@@ -148,11 +133,9 @@ export function ensureAccountsMapLoaded() {
   return state.accountsMapPromise;
 }
 
+/** Display name for a history row's account (see accountNameFor). */
 export function resolveAccountName(row) {
-  if (row.accountID !== undefined) {
-    return state.accountsMap[String(row.accountID)] || `Account ${row.accountID}`;
-  }
-  return state.statsAdminUsername || 'Unknown';
+  return accountNameFor(row, state.accountsMap, state.statsAdminUsername);
 }
 
 /**
@@ -162,8 +145,7 @@ export function resolveAccountName(row) {
  */
 async function fetchCurrentAccountIds() {
   try {
-    const identity = await serverGet('/identity');
-    const machineId = identity.MediaContainer?.machineIdentifier;
+    const machineId = await getServerMachineId();
     if (!machineId) return null;
 
     const xml = await plexTvRequest('/api/users', {
@@ -186,4 +168,21 @@ export function ensureCurrentAccountIdsLoaded() {
     });
   }
   return state.currentAccountIdsPromise;
+}
+
+/**
+ * The connected server's machineIdentifier: stable even when its address
+ * changes, so caches are keyed by it. Asked once per sign-in.
+ * @returns {Promise<string|null>}
+ */
+export function getServerMachineId() {
+  if (!state.serverMachineIdPromise) {
+    state.serverMachineIdPromise = serverGet('/identity')
+      .then((data) => data.MediaContainer?.machineIdentifier || null)
+      .catch(() => {
+        state.serverMachineIdPromise = null; // try again next time
+        return null;
+      });
+  }
+  return state.serverMachineIdPromise;
 }

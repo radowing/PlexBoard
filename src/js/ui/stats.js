@@ -6,13 +6,14 @@ import { state, STATS_DAYS } from '../state.js';
 import {
   fetchDevices,
   ensureAccountsMapLoaded,
-  resolveAccountName,
   fetchMissingDurations,
-  getItemDuration,
+  getServerMachineId,
 } from '../api.js';
-import { formatStatsDuration, normalizePlatform } from '../utils.js';
-import { aggregateStats } from '../statsAggregate.js';
+import { formatStatsDuration } from '../utils.js';
 import { serverGet } from '../http.js';
+import * as historyStore from '../historyStore.js';
+import { loadHistoryWindow } from '../statsHistory.js';
+import { computeStats } from '../statsCompute.js';
 import { renderStatsCharts, rebuildStatsCharts, renderStatsHeatmap } from './charts.js';
 import { getContentIcon } from './icons.js';
 import { setVisible } from './core.js';
@@ -25,7 +26,8 @@ export { rebuildStatsCharts };
  * Fetch and aggregate the last `STATS_DAYS` days of watch history, then
  * populate all KPI indicators and kick off chart rendering.
  *
- * @param {boolean} [force=false] - When true, re-fetches even if data is cached.
+ * @param {boolean} [force=false] - Reload even if the tab already has data, and
+ *   download the whole window again instead of only new plays.
  */
 export async function fetchStatsTab(force = false) {
   if (state.connectionStatus !== 'connected') return;
@@ -44,49 +46,38 @@ export async function fetchStatsTab(force = false) {
   const cutoffSec = Math.floor(Date.now() / 1000) - STATS_DAYS * 86400;
 
   try {
-    // ── 1. Paginate through full history ─────────────────────────────────────
-    let allHistory = [];
-    let start = 0;
-    const pageSize = 500;
-    let totalSize = Infinity;
-
-    while (start < totalSize) {
-      const data = await serverGet('/status/sessions/history/all', {
-        sort: 'viewedAt:desc',
-        'X-Plex-Container-Start': start,
-        'X-Plex-Container-Size': pageSize,
-      });
-      const mc = data.MediaContainer;
-      totalSize = parseInt(mc.totalSize || mc.size || 0, 10);
-      const records = mc.Metadata || [];
-      if (records.length === 0) break;
-
-      allHistory = allHistory.concat(records);
-
-      // Stop early if we've reached entries older than the cutoff.
-      const oldest = records[records.length - 1];
-      if (oldest.viewedAt && oldest.viewedAt < cutoffSec) break;
-
-      start += pageSize;
-    }
-
-    const history = allHistory.filter((r) => r.viewedAt && r.viewedAt >= cutoffSec);
+    // ── 1. Plays in the window: stored ones plus whatever is new ─────────────
+    const { rows: history, downloaded } = await loadHistoryWindow({
+      serverKey: await getServerMachineId(),
+      cutoffSec,
+      force,
+      store: historyStore,
+      fetchPage: async (start, size) => {
+        const data = await serverGet('/status/sessions/history/all', {
+          sort: 'viewedAt:desc',
+          'X-Plex-Container-Start': start,
+          'X-Plex-Container-Size': size,
+        });
+        const mc = data.MediaContainer;
+        return {
+          records: mc.Metadata || [],
+          total: parseInt(mc.totalSize || mc.size || 0, 10),
+        };
+      },
+    });
+    console.log(`[PlexBoard] Stats: ${history.length} plays, ${downloaded} downloaded.`);
 
     // ── 2. Resolve missing durations ─────────────────────────────────────────
-    const statsRatingKeys = history.map((h) => h.ratingKey);
-    await fetchMissingDurations(statsRatingKeys);
+    await fetchMissingDurations(history.map((h) => h.ratingKey));
 
-    // ── 3. Aggregate data ─────────────────────────────────────────────────────
-    const agg = aggregateStats(history, {
+    // ── 3. Aggregate (in a Web Worker) ────────────────────────────────────────
+    const agg = await computeStats(history, {
       days: STATS_DAYS,
-      getDuration: getItemDuration,
-      getUser: resolveAccountName,
-      getPlatform: (r) => {
-        const deviceObj = state.devicesMap[r.deviceID];
-        return deviceObj
-          ? deviceObj.platform || 'Unknown'
-          : normalizePlatform(r.platform, r.player, r.device);
-      },
+      now: Date.now(),
+      durationCache: state.durationCache,
+      accountsMap: state.accountsMap,
+      ownerName: state.statsAdminUsername,
+      devicesMap: state.devicesMap,
     });
     const { topTitles, hourBuckets } = agg;
 
