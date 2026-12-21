@@ -2,12 +2,45 @@
   "name": "plexboard",
   "private": true,
   "version": "1.0.0",
+  "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test --trace off",
+    "mock": "node tests/mock-plex/server.js",
+    "check": "npm run lint && npm run lint:cycles && npm run format:check && npm test && npm run build",
+    "lint:cycles": "madge --circular --extensions js src/js"
   },
   "devDependencies": {
-    "vite": "^6.3.5"
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.63.0",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "fake-indexeddb": "^6.2.9",
+    "globals": "^17.15.1",
+    "happy-dom": "^21.0.4",
+    "madge": "^8.0.0",
+    "prettier": "^3.10.3",
+    "vite": "^8.4.5",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2",
+    "workbox-window": "^7.4.1",
+    "ws": "^8.23.4"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "chart.js": "^4.6.3",
+    "lit-html": "^3.3.3"
+  },
+  "overrides": {
+    "workbox-build": {
+      "glob": "^15.0.9"
+    }
   }
 }

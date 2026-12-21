@@ -6,10 +6,8 @@
   <title>PlexBoard - Plex Media Server Dashboard</title>
   <meta name="description" content="PlexBoard is a sleek, real-time dashboard for monitoring active streams, watch history, and statistics on your Plex Media Server.">
 
-  <!-- Vercel Analytics -->
-  <script>
-    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
-  </script>
+  <!-- Boot: analytics queue + sign-in precheck (no inline scripts: see vercel.json CSP) -->
+  <script src="/boot.js"></script>
   <script defer src="/_vercel/insights/script.js"></script>
 
   <!-- PWA & Mobile Settings -->
@@ -23,32 +21,11 @@
   <!-- Favicon - inline SVG of the stylized "P" (no external file required) -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23e5a00d' d='M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M11,7V17H13.5C15.16,17 16.5,15.66 16.5,14C16.5,12.34 15.16,11 13.5,11H12.5V7H11M12.5,12H13.5C14.6,12 15.5,12.9 15.5,14C15.5,15.1 14.6,16 13.5,16H12.5V12Z' /%3E%3C/svg%3E">
 
-  <!-- Geist Font - preloaded to prevent layout shift on first render -->
-  <link rel="preload" href="https://vercel.com/font/geist/geist.woff2" as="font" type="font/woff2" crossorigin="anonymous">
-  <!-- Inter - Google Fonts fallback if Geist fails to load -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
-
   <!-- Design System Stylesheet -->
   <link rel="stylesheet" href="/src/css/style.css">
 
-  <!-- Chart.js CDN - loaded as a classic script so it is available as a global
-       before any ES module code runs. Must remain above the module script. -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
-  <!-- Auth pre-check: synchronous inline script that runs before the ES module.
-       Sets fast-boot / auth-precheck classes so the splash loader is visible
-       during the initial connection attempt if credentials are stored. -->
-  <script>
-    (function() {
-      if (localStorage.getItem('plexUrl') && localStorage.getItem('plexToken')) {
-        document.documentElement.classList.add('auth-precheck');
-        document.documentElement.classList.add('fast-boot');
-      }
-    })();
-  </script>
 
   <!-- ─── Setup / Auth Modal ──────────────────────────────────────────────── -->
   <div id="setupModal" class="modal-overlay">
@@ -496,6 +473,15 @@
       </div><!-- /content-views -->
     </main>
   </div><!-- /app -->
+
+  <!-- New-version bar - shown by src/js/ui/updatePrompt.js -->
+  <div id="updatePrompt" class="update-prompt hidden" role="status" aria-live="polite">
+    <span>A new version of PlexBoard is ready.</span>
+    <div class="update-prompt-actions">
+      <button type="button" class="btn-secondary" id="btnUpdateLater">Later</button>
+      <button type="button" class="btn-primary" id="btnUpdateReload">Reload</button>
+    </div>
+  </div>
 
   <!-- App entry point (ES module) -->
   <script type="module" src="/src/js/main.js"></script>

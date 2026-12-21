@@ -1,6 +1,15 @@
 import { state, HISTORY_LIMIT } from '../state.js';
-import { getPlexHeaders, fetchDevices, ensureAccountsMapLoaded, resolveAccountName, fetchMissingDurations, getItemDuration } from '../api.js';
-import { formatRelativeTime, formatDuration, escapeHtml } from '../utils.js';
+import {
+  fetchDevices,
+  ensureAccountsMapLoaded,
+  ensureCurrentAccountIdsLoaded,
+  resolveAccountName,
+  fetchMissingDurations,
+  getItemDuration,
+} from '../api.js';
+import { serverGet, imageUrl } from '../http.js';
+import { html, renderInto } from './lit.js';
+import { formatRelativeTime, formatDuration, localDateKey } from '../utils.js';
 
 /** Number of columns in the history table (keep in sync with index.html). */
 const HISTORY_COLUMNS = 6;
@@ -12,19 +21,46 @@ const HISTORY_COLUMNS = 6;
  */
 let historyRequestSeq = 0;
 
+const skeletonRows = html`${[0, 1, 2, 3, 4].map(
+  () =>
+    html`<tr>
+      <td colspan=${HISTORY_COLUMNS}><div class="skeleton-pulse skeleton-row"></div></td>
+    </tr>`,
+)}`;
+
+const errorRow = html`<tr>
+  <td colspan=${HISTORY_COLUMNS} class="text-center text-muted p-30">
+    <div style="display:flex; flex-direction:column; align-items:center; gap:8px;">
+      <svg
+        width="24"
+        height="24"
+        class="text-error"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        viewBox="0 0 24 24"
+      >
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="8" x2="12" y2="12"></line>
+        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+      </svg>
+      <span class="text-error">Failed to load watch history. Check connection.</span>
+    </div>
+  </td>
+</tr>`;
+
 /**
- * Build the history endpoint URL for a page, filtered on the server by
+ * Fetch one page of history from the server, filtered on the server by
  * account when a user filter is active.
  * @param {number} start - Zero-based offset into the history.
- * @returns {string}
  */
-function buildHistoryUrl(start) {
-  let url = `${state.plexUrl}/status/sessions/history/all?sort=viewedAt:desc` +
-    `&X-Plex-Container-Start=${start}&X-Plex-Container-Size=${HISTORY_LIMIT}`;
-  if (state.currentHistoryUserFilter) {
-    url += `&accountID=${encodeURIComponent(state.currentHistoryUserFilter)}`;
-  }
-  return `${url}&X-Plex-Token=${state.plexToken}`;
+function requestHistoryPage(start) {
+  return serverGet('/status/sessions/history/all', {
+    sort: 'viewedAt:desc',
+    'X-Plex-Container-Start': start,
+    'X-Plex-Container-Size': HISTORY_LIMIT,
+    accountID: state.currentHistoryUserFilter,
+  });
 }
 
 /**
@@ -34,20 +70,23 @@ function buildHistoryUrl(start) {
  * @returns {Promise<{ rows: object[], total: number }>}
  */
 async function loadHistoryPage(start) {
-  const res = await fetch(buildHistoryUrl(start), { headers: getPlexHeaders() });
-  if (!res.ok) throw new Error('API_ERROR');
-  const data = await res.json();
+  const data = await requestHistoryPage(start);
 
   const rows = data.MediaContainer.Metadata || [];
   const total = parseInt(data.MediaContainer.totalSize || rows.length, 10);
 
   const keysToFetch = rows
-    .filter(h => h.ratingKey && (
-      state.durationCache[h.ratingKey] === undefined ||
-      (!h.thumb && !h.parentThumb && !h.grandparentThumb && state.thumbCache[h.ratingKey] === undefined) ||
-      (h.type !== 'track' && !h.year && state.yearCache[h.ratingKey] === undefined)
-    ))
-    .map(h => h.ratingKey);
+    .filter(
+      (h) =>
+        h.ratingKey &&
+        (state.durationCache[h.ratingKey] === undefined ||
+          (!h.thumb &&
+            !h.parentThumb &&
+            !h.grandparentThumb &&
+            state.thumbCache[h.ratingKey] === undefined) ||
+          (h.type !== 'track' && !h.year && state.yearCache[h.ratingKey] === undefined)),
+    )
+    .map((h) => h.ratingKey);
 
   await fetchMissingDurations(keysToFetch, true);
   return { rows, total };
@@ -67,16 +106,11 @@ export async function fetchHistory() {
 
   const requestId = ++historyRequestSeq;
 
-  await fetchDevices();
-  await ensureAccountsMapLoaded();
+  await Promise.all([fetchDevices(), ensureAccountsMapLoaded(), ensureCurrentAccountIdsLoaded()]);
   updateHistoryUserFilterOptions();
   if (requestId !== historyRequestSeq) return;
 
-  tbody.innerHTML = Array(5).fill(0).map(() => `
-    <tr>
-      <td colspan="${HISTORY_COLUMNS}"><div class="skeleton-pulse skeleton-row"></div></td>
-    </tr>
-  `).join('');
+  renderInto(skeletonRows, tbody);
 
   try {
     const { rows, total } = await loadHistoryPage((state.historyPage - 1) * HISTORY_LIMIT);
@@ -88,20 +122,10 @@ export async function fetchHistory() {
     state.historyCacheLoaded = isDefaultView;
 
     renderHistory();
-
   } catch (err) {
     if (requestId !== historyRequestSeq) return;
     console.error('Fetch watch history failed:', err);
-    tbody.innerHTML = `
-      <tr>
-        <td colspan="${HISTORY_COLUMNS}" class="text-center text-muted p-30">
-          <div style="display:flex; flex-direction:column; align-items:center; gap:8px;">
-            <svg width="24" height="24" class="text-error" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-            <span class="text-error">Failed to load watch history. Check connection.</span>
-          </div>
-        </td>
-      </tr>
-    `;
+    renderInto(errorRow, tbody);
   }
 }
 
@@ -114,29 +138,37 @@ export async function prefetchHistory() {
   if (state.historyCacheLoaded) return; // already done
 
   try {
-    await fetchDevices();
-    await ensureAccountsMapLoaded();
+    await Promise.all([fetchDevices(), ensureAccountsMapLoaded(), ensureCurrentAccountIdsLoaded()]);
     updateHistoryUserFilterOptions();
 
     const requestId = ++historyRequestSeq;
-    const res = await fetch(
-      `${state.plexUrl}/status/sessions/history/all?sort=viewedAt:desc&X-Plex-Container-Start=0&X-Plex-Container-Size=${HISTORY_LIMIT}&X-Plex-Token=${state.plexToken}`,
-      { headers: getPlexHeaders() }
-    );
-    if (!res.ok) return; // silently skip on error
-    const data = await res.json();
+    const data = await serverGet('/status/sessions/history/all', {
+      sort: 'viewedAt:desc',
+      'X-Plex-Container-Start': 0,
+      'X-Plex-Container-Size': HISTORY_LIMIT,
+    });
 
     // Only keep the result if the user hasn't moved off the default view meanwhile.
-    if (requestId !== historyRequestSeq || state.historyPage !== 1 || state.currentHistoryUserFilter) return;
+    if (
+      requestId !== historyRequestSeq ||
+      state.historyPage !== 1 ||
+      state.currentHistoryUserFilter
+    )
+      return;
 
     const rows = data.MediaContainer.Metadata || [];
     const keysToFetch = rows
-      .filter(h => h.ratingKey && (
-        state.durationCache[h.ratingKey] === undefined ||
-        (!h.thumb && !h.parentThumb && !h.grandparentThumb && state.thumbCache[h.ratingKey] === undefined) ||
-        (h.type !== 'track' && !h.year && state.yearCache[h.ratingKey] === undefined)
-      ))
-      .map(h => h.ratingKey);
+      .filter(
+        (h) =>
+          h.ratingKey &&
+          (state.durationCache[h.ratingKey] === undefined ||
+            (!h.thumb &&
+              !h.parentThumb &&
+              !h.grandparentThumb &&
+              state.thumbCache[h.ratingKey] === undefined) ||
+            (h.type !== 'track' && !h.year && state.yearCache[h.ratingKey] === undefined)),
+      )
+      .map((h) => h.ratingKey);
     await fetchMissingDurations(keysToFetch, true);
 
     if (requestId !== historyRequestSeq) return;
@@ -155,31 +187,30 @@ export async function prefetchHistory() {
  * picked, not just those who appear on the pages loaded so far.
  * Option values are Plex account IDs, used for server-side filtering.
  */
-export function updateHistoryUserFilterOptions() {
+function updateHistoryUserFilterOptions() {
   const dropdown = state.DOM.historyUserFilter;
   if (!dropdown) return;
 
   // Account '0' is an alias for the owner (account '1'); list each name once.
+  // When plex.tv says who can use the server now, leave out everyone else.
+  const current = state.currentAccountIds;
   const seenNames = new Set();
   const accounts = [];
   for (const [id, name] of Object.entries(state.accountsMap)) {
     if (id === '0' || !name || seenNames.has(name)) continue;
+    if (current && !current.has(id)) continue;
     seenNames.add(name);
     accounts.push({ id, name });
   }
   accounts.sort((a, b) => a.name.localeCompare(b.name));
 
-  const signature = accounts.map(a => `${a.id}:${a.name}`).join('|');
-  if (dropdown.dataset.signature === signature) return;
-  dropdown.dataset.signature = signature;
-
   const currentValue = state.currentHistoryUserFilter;
-  const optionsHtml = ['<option value="">All Users</option>'];
-  for (const { id, name } of accounts) {
-    optionsHtml.push(`<option value="${escapeHtml(id)}">${escapeHtml(name)}</option>`);
-  }
-  dropdown.innerHTML = optionsHtml.join('');
-  dropdown.value = accounts.some(a => a.id === currentValue) ? currentValue : '';
+  renderInto(
+    html`<option value="">All Users</option>
+      ${accounts.map(({ id, name }) => html`<option value=${id}>${name}</option>`)}`,
+    dropdown,
+  );
+  dropdown.value = accounts.some((a) => a.id === currentValue) ? currentValue : '';
 }
 
 /**
@@ -200,77 +231,99 @@ function renderHistory() {
   state.filteredHistory = rows;
 
   if (rows.length === 0) {
-    tbody.innerHTML = `
-      <tr>
-        <td colspan="${HISTORY_COLUMNS}" class="text-center text-muted p-40">
+    renderInto(
+      html`<tr>
+        <td colspan=${HISTORY_COLUMNS} class="text-center text-muted p-40">
           No watch history records match the criteria.
         </td>
-      </tr>
-    `;
+      </tr>`,
+      tbody,
+    );
     state.DOM.btnPrevHistory.disabled = state.historyPage === 1;
     state.DOM.btnNextHistory.disabled = true;
     state.DOM.historyPagLabel.textContent = `Page ${state.historyPage}`;
     return;
   }
 
-  tbody.innerHTML = rows.map(row => {
-    const thumbPath = row.type === 'track'
-      ? (row.parentThumb || row.thumb || row.grandparentThumb || state.thumbCache[row.ratingKey])
-      : (row.thumb || row.parentThumb || row.grandparentThumb || state.thumbCache[row.ratingKey]);
-    let transcodedThumb = '';
-    if (thumbPath) {
-      transcodedThumb = `${state.plexUrl}/photo/:/transcode?url=${encodeURIComponent(thumbPath)}&width=100&height=60&minSize=1&X-Plex-Token=${state.plexToken}`;
-    }
+  renderInto(
+    rows.map((row) => {
+      const thumbPath =
+        row.type === 'track'
+          ? row.parentThumb || row.thumb || row.grandparentThumb || state.thumbCache[row.ratingKey]
+          : row.thumb || row.parentThumb || row.grandparentThumb || state.thumbCache[row.ratingKey];
+      let transcodedThumb = '';
+      if (thumbPath) {
+        transcodedThumb = imageUrl('/photo/:/transcode', {
+          url: thumbPath,
+          width: 100,
+          height: 60,
+          minSize: 1,
+        });
+      }
 
-    let mainTitle = '';
-    let subTitle = '';
-    if (row.type === 'episode') {
-      mainTitle = row.grandparentTitle || 'TV Show';
-      subTitle = `S${String(row.parentIndex || '').padStart(2, '0')} · E${String(row.index || '').padStart(2, '0')} - ${row.title || ''}`;
-    } else if (row.type === 'track') {
-      mainTitle = row.title || 'Track';
-      subTitle = `${row.grandparentTitle || 'Artist'} - ${row.parentTitle || 'Album'}`;
-    } else {
-      mainTitle = row.title || 'Movie';
-      const movieYear = row.year || state.yearCache[row.ratingKey];
-      subTitle = movieYear ? `${movieYear} · Movie` : 'Movie';
-    }
+      let mainTitle;
+      let subTitle;
+      if (row.type === 'episode') {
+        mainTitle = row.grandparentTitle || 'TV Show';
+        subTitle = `S${String(row.parentIndex || '').padStart(2, '0')} · E${String(row.index || '').padStart(2, '0')} - ${row.title || ''}`;
+      } else if (row.type === 'track') {
+        mainTitle = row.title || 'Track';
+        subTitle = `${row.grandparentTitle || 'Artist'} - ${row.parentTitle || 'Album'}`;
+      } else {
+        mainTitle = row.title || 'Movie';
+        const movieYear = row.year || state.yearCache[row.ratingKey];
+        subTitle = movieYear ? `${movieYear} · Movie` : 'Movie';
+      }
 
-    const dateStr = formatRelativeTime(row.viewedAt);
-    const durSec = getItemDuration(row);
-    const hasRealDur = (row.duration && row.duration > 0) || (row.ratingKey && typeof state.durationCache[row.ratingKey] === 'number');
-    const durationStr = hasRealDur ? formatDuration(durSec, 'sec') : `~${formatDuration(durSec, 'sec')}`;
-    const user = resolveAccountName(row);
-    const deviceObj = state.devicesMap[row.deviceID];
-    const device = deviceObj ? (deviceObj.name || 'Unknown Player') : (row.device || 'Unknown Player');
+      const dateStr = formatRelativeTime(row.viewedAt);
+      const durSec = getItemDuration(row);
+      const hasRealDur =
+        (row.duration && row.duration > 0) ||
+        (row.ratingKey && typeof state.durationCache[row.ratingKey] === 'number');
+      const durationStr = hasRealDur
+        ? formatDuration(durSec, 'sec')
+        : `~${formatDuration(durSec, 'sec')}`;
+      const user = resolveAccountName(row);
+      const deviceObj = state.devicesMap[row.deviceID];
+      const device = deviceObj
+        ? deviceObj.name || 'Unknown Player'
+        : row.device || 'Unknown Player';
 
-    return `
-      <tr>
-        <td>
-          <div class="history-thumb-cell">
-            ${transcodedThumb ? `<img src="${escapeHtml(transcodedThumb)}" class="history-thumb" alt="">` : `
-              <div class="bg-surface-elevated w-full h-full flex-col items-center justify-center">🎬</div>
-            `}
-          </div>
-        </td>
-        <td>
-          <div class="history-title-cell">
-            <span class="history-title-main" title="${escapeHtml(mainTitle)}">${escapeHtml(mainTitle)}</span>
-            <span class="history-title-sub" title="${escapeHtml(subTitle)}">${escapeHtml(subTitle)}</span>
-          </div>
-        </td>
-        <td>${escapeHtml(user)}</td>
-        <td class="stats-num">${escapeHtml(dateStr)}</td>
-        <td class="stats-num">${escapeHtml(durationStr)}</td>
-        <td title="${escapeHtml(device)}">${escapeHtml(device)}</td>
-      </tr>
-    `;
-  }).join('');
+      return html`
+        <tr>
+          <td>
+            <div class="history-thumb-cell">
+              ${
+                transcodedThumb
+                  ? html`<img src=${transcodedThumb} class="history-thumb" alt="" />`
+                  : html`<div
+                      class="bg-surface-elevated w-full h-full flex-col items-center justify-center"
+                    >
+                      🎬
+                    </div>`
+              }
+            </div>
+          </td>
+          <td>
+            <div class="history-title-cell">
+              <span class="history-title-main" title=${mainTitle}>${mainTitle}</span>
+              <span class="history-title-sub" title=${subTitle}>${subTitle}</span>
+            </div>
+          </td>
+          <td>${user}</td>
+          <td class="stats-num">${dateStr}</td>
+          <td class="stats-num">${durationStr}</td>
+          <td title=${device}>${device}</td>
+        </tr>
+      `;
+    }),
+    tbody,
+  );
 
   // The server applies the user filter, so its total covers the filtered set.
   state.DOM.historyPagLabel.textContent = `Page ${state.historyPage}`;
   state.DOM.btnPrevHistory.disabled = state.historyPage === 1;
-  state.DOM.btnNextHistory.disabled = (state.historyPage * HISTORY_LIMIT) >= state.historyTotalCount;
+  state.DOM.btnNextHistory.disabled = state.historyPage * HISTORY_LIMIT >= state.historyTotalCount;
 }
 
 export function changeHistoryPage(direction) {
@@ -285,12 +338,12 @@ export function exportHistoryCSV() {
   const headers = ['Title', 'Subtitle', 'User', 'Date Watched', 'Duration (min)', 'Device'];
   const csvLines = [headers.join(',')];
 
-  rows.forEach(row => {
+  rows.forEach((row) => {
     let mainTitle = row.title || '';
-    let subTitle = '';
+    let subTitle;
     if (row.type === 'episode') {
       mainTitle = row.grandparentTitle || 'TV Show';
-      subTitle = `S${String(row.parentIndex || '').padStart(2,'0')}E${String(row.index || '').padStart(2,'0')} - ${row.title || ''}`;
+      subTitle = `S${String(row.parentIndex || '').padStart(2, '0')}E${String(row.index || '').padStart(2, '0')} - ${row.title || ''}`;
     } else if (row.type === 'track') {
       subTitle = `${row.grandparentTitle || ''} - ${row.parentTitle || ''}`;
     } else {
@@ -302,11 +355,11 @@ export function exportHistoryCSV() {
     const durationMin = (durSec / 60).toFixed(1);
     const user = resolveAccountName(row);
     const deviceObj = state.devicesMap[row.deviceID];
-    const device = deviceObj ? (deviceObj.name || '') : (row.device || '');
+    const device = deviceObj ? deviceObj.name || '' : row.device || '';
 
     // Quote every field; prefix values that a spreadsheet would run as a
     // formula (=, +, -, @) so a crafted title can't execute on open.
-    const escape = v => {
+    const escape = (v) => {
       let s = String(v);
       if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
       return `"${s.replace(/"/g, '""')}"`;
@@ -318,7 +371,7 @@ export function exportHistoryCSV() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `plexboard-history-${new Date().toISOString().slice(0,10)}.csv`;
+  a.download = `plexboard-history-${localDateKey(new Date())}.csv`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

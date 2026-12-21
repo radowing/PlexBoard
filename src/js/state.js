@@ -4,6 +4,9 @@
 // write app state. Never create local copies - always mutate the same object.
 
 const MAX_CHART_POINTS = 60;
+/** Poll every 2 s, or every 10 s while Plex's notification socket is open. */
+export const DEFAULT_POLL_MS = 2000;
+export const LIVE_POLL_MS = 10000;
 export const STATS_DAYS = 30;
 export const HISTORY_LIMIT = 20;
 
@@ -24,8 +27,7 @@ export const state = {
   theme: 'dark',
 
   // Polling Intervals
-  pollingInterval: 2000, // ms
-  statusPollTimer: null,
+  pollingInterval: DEFAULT_POLL_MS,
   secondsSinceUpdate: 0,
   counterTimer: null,
 
@@ -33,7 +35,7 @@ export const state = {
   bandwidthData: {
     labels: Array(MAX_CHART_POINTS).fill(''),
     lan: Array(MAX_CHART_POINTS).fill(null),
-    wan: Array(MAX_CHART_POINTS).fill(null)
+    wan: Array(MAX_CHART_POINTS).fill(null),
   },
   bandwidthChartInstance: null,
 
@@ -46,8 +48,10 @@ export const state = {
   statsAdminUsername: null,
   accountsMap: {},
   accountsMapPromise: null,
+  currentAccountIds: null, // Set of account IDs that can use the server now; null = unknown
+  currentAccountIdsPromise: null,
+  serverMachineIdPromise: null,
   statsPlaysChartInstance: null,
-  statsPlaybackMethodChartInstance: null,
   statsContentTypeChartInstance: null,
   statsAvgDurationChartInstance: null,
   statsPlatformChartInstance: null,
@@ -75,7 +79,6 @@ export const state = {
   progressTrackers: new Map(),
   progressRafId: null,
   sessionsFetchInFlight: false, // true while a /status/sessions poll is pending
-  lastRenderedSessionIds: null,  // null forces a full rebuild on the very first render
 
   // Error retry state
   retryCountdown: 0,
@@ -104,4 +107,3 @@ export function saveDurationCache() {
     console.warn('Failed to save duration cache to localStorage:', err);
   }
 }
-

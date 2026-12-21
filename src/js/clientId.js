@@ -14,7 +14,7 @@ export function getOrCreateClientIdentifier() {
   if (!clientId) {
     const array = new Uint8Array(16);
     window.crypto.getRandomValues(array);
-    clientId = Array.from(array, byte => byte.toString(16).padStart(2, '0')).join('');
+    clientId = Array.from(array, (byte) => byte.toString(16).padStart(2, '0')).join('');
     localStorage.setItem(STORAGE_KEY, clientId);
   }
   return clientId;

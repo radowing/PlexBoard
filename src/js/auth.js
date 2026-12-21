@@ -3,35 +3,10 @@
 // Server discovery, connection testing, and disconnect live in connection.js.
 
 import { state } from './state.js';
-import { setFeedbackMessage } from './ui/core.js';
-import { stopTimers, startTimers } from './timers.js';
+import { setFeedbackMessage, setVisible } from './ui/core.js';
 import { discoverAndSelectServer } from './connection.js';
 import { getOrCreateClientIdentifier } from './clientId.js';
-
-// ── Modal visibility ──────────────────────────────────────────────────────────
-
-/**
- * Show the setup/auth modal and stop all timers.
- * Also clears the fast-boot and auth-precheck classes so the splash loader
- * is hidden correctly.
- */
-export function showSetupModal() {
-  document.documentElement.classList.remove('auth-precheck');
-  document.documentElement.classList.remove('fast-boot');
-  document.getElementById('setupModal').classList.remove('hidden');
-  document.getElementById('app').classList.add('hidden');
-  stopTimers();
-}
-
-/**
- * Hide the setup/auth modal and show the main app shell.
- * Starts the polling timers once the app is visible.
- */
-export function hideSetupModal() {
-  document.getElementById('setupModal').classList.add('hidden');
-  document.getElementById('app').classList.remove('hidden');
-  startTimers();
-}
+import { plexRequest, PLEX_TV } from './http.js';
 
 // ── Plex OAuth PIN flow ───────────────────────────────────────────────────────
 
@@ -43,36 +18,26 @@ export function hideSetupModal() {
  *  4. On success, call discoverAndSelectServer to find the user's servers.
  */
 export async function loginWithPlex() {
-  const feedback    = document.getElementById('setupFeedback');
+  const feedback = document.getElementById('setupFeedback');
   const progressDiv = document.getElementById('authProgress');
-  const statusText  = document.getElementById('authStatusText');
-  const manualLink  = document.getElementById('authManualLink');
-  const linkUrl     = document.getElementById('authLinkUrl');
+  const statusText = document.getElementById('authStatusText');
+  const manualLink = document.getElementById('authManualLink');
+  const linkUrl = document.getElementById('authLinkUrl');
   const btnPlexLogin = document.getElementById('btnPlexLogin');
 
-  feedback.style.display    = 'none';
-  progressDiv.style.display = 'flex';
-  statusText.textContent    = 'Generating sign-in code...';
-  manualLink.style.display  = 'none';
-  btnPlexLogin.disabled     = true;
+  setVisible(feedback, false);
+  setVisible(progressDiv, true);
+  statusText.textContent = 'Generating sign-in code...';
+  setVisible(manualLink, false);
+  btnPlexLogin.disabled = true;
 
   const clientId = getOrCreateClientIdentifier();
 
   try {
-    const response = await fetch('https://plex.tv/api/v2/pins', {
+    const pinData = await plexRequest(`${PLEX_TV}/api/v2/pins`, {
       method: 'POST',
-      headers: {
-        'Accept': 'application/json',
-        'Content-Type': 'application/json',
-        'X-Plex-Client-Identifier': clientId,
-        'X-Plex-Product': 'PlexBoard'
-      },
-      body: JSON.stringify({ strong: true })
+      body: { strong: true },
     });
-
-    if (!response.ok) throw new Error('Failed to generate PIN');
-
-    const pinData = await response.json();
     state.currentPinId = pinData.id;
     const code = pinData.code;
 
@@ -80,15 +45,23 @@ export async function loginWithPlex() {
 
     const authUrl = `https://app.plex.tv/auth#?clientID=${clientId}&code=${code}&context%5Bdevice%5D%5Bproduct%5D=PlexBoard`;
     linkUrl.href = authUrl;
-    manualLink.style.display = 'block';
+    setVisible(manualLink, true);
 
-    const width  = 600;
+    const width = 600;
     const height = 700;
-    const left   = (window.screen.width  - width)  / 2;
-    const top    = (window.screen.height - height) / 2;
-    state.authPopup = window.open(authUrl, 'PlexAuth', `width=${width},height=${height},top=${top},left=${left}`);
+    const left = (window.screen.width - width) / 2;
+    const top = (window.screen.height - height) / 2;
+    state.authPopup = window.open(
+      authUrl,
+      'PlexAuth',
+      `width=${width},height=${height},top=${top},left=${left}`,
+    );
 
-    if (!state.authPopup || state.authPopup.closed || typeof state.authPopup.closed === 'undefined') {
+    if (
+      !state.authPopup ||
+      state.authPopup.closed ||
+      typeof state.authPopup.closed === 'undefined'
+    ) {
       statusText.textContent = 'Popup blocked. Please click the link below to authorize:';
     }
 
@@ -97,17 +70,11 @@ export async function loginWithPlex() {
     // Poll until the user completes authorization.
     state.plexPollInterval = setInterval(async () => {
       try {
-        const pollResponse = await fetch(`https://plex.tv/api/v2/pins/${state.currentPinId}`, {
-          method: 'GET',
-          headers: {
-            'Accept': 'application/json',
-            'X-Plex-Client-Identifier': clientId
-          }
-        });
-
-        if (!pollResponse.ok) return;
-
-        const pollData = await pollResponse.json();
+        // No retries: the next tick (1.5 s) is the retry.
+        const pollData = await plexRequest(
+          `${PLEX_TV}/api/v2/pins/${encodeURIComponent(state.currentPinId)}`,
+          { retries: 0 },
+        );
 
         if (pollData.authToken) {
           clearInterval(state.plexPollInterval);
@@ -117,12 +84,12 @@ export async function loginWithPlex() {
             state.authPopup.close();
           }
 
-          manualLink.style.display  = 'none';
-          progressDiv.style.display = 'none';
+          setVisible(manualLink, false);
+          setVisible(progressDiv, false);
           localStorage.setItem('plexUserToken', pollData.authToken);
 
-          statusText.textContent    = 'Plex authorized! Finding servers...';
-          progressDiv.style.display = 'flex';
+          statusText.textContent = 'Plex authorized! Finding servers...';
+          setVisible(progressDiv, true);
 
           await discoverAndSelectServer(pollData.authToken);
         }
@@ -130,12 +97,14 @@ export async function loginWithPlex() {
         console.error('Error polling PIN:', pollErr);
       }
     }, 1500);
-
   } catch (err) {
     console.error('Error starting Plex auth:', err);
-    setFeedbackMessage(feedback, 'Failed to initiate Plex authentication. Try again or connect manually.', 'error');
-    progressDiv.style.display = 'none';
+    setFeedbackMessage(
+      feedback,
+      'Failed to initiate Plex authentication. Try again or connect manually.',
+      'error',
+    );
+    setVisible(progressDiv, false);
     btnPlexLogin.disabled = false;
   }
 }
-

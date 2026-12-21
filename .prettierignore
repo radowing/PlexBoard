@@ -1,0 +1,8 @@
+dist/
+node_modules/
+package-lock.json
+playwright-report/
+test-results/
+public/icons/
+# Prettier's HTML output splits closing tags across lines; the shell is formatted by hand.
+index.html

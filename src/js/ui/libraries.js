@@ -3,8 +3,9 @@
 // Library counts are retrieved in parallel to minimise total load time.
 
 import { state } from '../state.js';
-import { getPlexHeaders } from '../api.js';
-import { formatRelativeTime, escapeHtml } from '../utils.js';
+import { serverGet } from '../http.js';
+import { formatRelativeTime } from '../utils.js';
+import { html, renderInto, styleMap } from './lit.js';
 
 /**
  * Ordered chart palette sourced from CSS custom properties.
@@ -13,16 +14,16 @@ import { formatRelativeTime, escapeHtml } from '../utils.js';
  */
 function getLibraryPalette() {
   const cs = getComputedStyle(document.body);
-  const v  = (prop, fallback) => cs.getPropertyValue(prop).trim() || fallback;
+  const v = (prop, fallback) => cs.getPropertyValue(prop).trim() || fallback;
   return [
-    v('--accent',        '#e5a00d'),
-    v('--success-fg',    '#4ade80'),
-    v('--chart-blue',    '#3b9dd2'),
-    v('--chart-purple',  '#9c6fe4'),
+    v('--accent', '#e5a00d'),
+    v('--success-fg', '#4ade80'),
+    v('--chart-blue', '#3b9dd2'),
+    v('--chart-purple', '#9c6fe4'),
     '#ec4899',
-    v('--error-fg',      '#f87171'),
+    v('--error-fg', '#f87171'),
     '#06b6d4',
-    '#f97316'
+    '#f97316',
   ];
 }
 
@@ -41,15 +42,10 @@ export async function fetchLibraries(force = false) {
   if (!force && state.librariesLoaded) return;
 
   try {
-    const res = await fetch(`${state.plexUrl}/library/sections?X-Plex-Token=${state.plexToken}`, {
-      headers: getPlexHeaders()
-    });
-
-    if (!res.ok) throw new Error('API_ERROR');
-    const data = await res.json();
+    const data = await serverGet('/library/sections');
 
     const libraries = data.MediaContainer.Directory || [];
-    state.librariesCache  = libraries;
+    state.librariesCache = libraries;
     state.librariesLoaded = true;
 
     state.DOM.kpiLibraries.textContent = libraries.length;
@@ -61,41 +57,37 @@ export async function fetchLibraries(force = false) {
     let totalItems = 0;
     let latestScannedAt = 0;
 
-    await Promise.all(libraries.map(async (lib) => {
-      if (lib.scannedAt && lib.scannedAt > latestScannedAt) {
-        latestScannedAt = lib.scannedAt;
-      }
-      try {
-        const sizeRes = await fetch(
-          `${state.plexUrl}/library/sections/${lib.key}/all` +
-          `?X-Plex-Container-Start=0&X-Plex-Container-Size=0&X-Plex-Token=${state.plexToken}`,
-          { headers: getPlexHeaders() }
-        );
-        if (sizeRes.ok) {
-          const sizeData = await sizeRes.json();
+    await Promise.all(
+      libraries.map(async (lib) => {
+        if (lib.scannedAt && lib.scannedAt > latestScannedAt) {
+          latestScannedAt = lib.scannedAt;
+        }
+        try {
+          const sizeData = await serverGet(`/library/sections/${encodeURIComponent(lib.key)}/all`, {
+            'X-Plex-Container-Start': 0,
+            'X-Plex-Container-Size': 0,
+          });
           const count = sizeData.MediaContainer.totalSize || sizeData.MediaContainer.size || 0;
           lib.itemCount = count;
           totalItems += count;
+        } catch (e) {
+          console.warn('Failed to fetch size for library:', lib.key, e);
         }
-      } catch (e) {
-        console.warn('Failed to fetch size for library:', lib.key, e);
-      }
-    }));
+      }),
+    );
 
     // ── Update summary elements ───────────────────────────────────────────────
-    const countAllSpan  = document.getElementById('lib-count-all');
+    const countAllSpan = document.getElementById('lib-count-all');
     const scannedAllSpan = document.getElementById('lib-scanned-all');
 
-    if (countAllSpan)  countAllSpan.textContent  = totalItems.toLocaleString();
+    if (countAllSpan) countAllSpan.textContent = totalItems.toLocaleString();
     if (scannedAllSpan) {
-      scannedAllSpan.textContent = latestScannedAt > 0
-        ? formatRelativeTime(latestScannedAt)
-        : 'Never';
+      scannedAllSpan.textContent =
+        latestScannedAt > 0 ? formatRelativeTime(latestScannedAt) : 'Never';
     }
 
     // ── Composition bar & legend ──────────────────────────────────────────────
     _renderCompositionBar(libraries, totalItems);
-
   } catch (err) {
     console.error('Fetch libraries failed:', err);
     const countAllSpan = document.getElementById('lib-count-all');
@@ -113,38 +105,43 @@ export async function scanAllLibraries() {
   if (!state.librariesCache || state.librariesCache.length === 0) return;
 
   const btn = document.getElementById('btn-scan-all');
-  const oldContent = btn.innerHTML;
+  const original = [...btn.childNodes];
+  const showStatus = (text, color) => {
+    const span = document.createElement('span');
+    span.className = 'scan-all-status';
+    span.style.color = color;
+    span.textContent = text;
+    btn.replaceChildren(span);
+  };
 
   btn.disabled = true;
-  btn.innerHTML = `<span style="font-size: var(--font-md); font-weight: 600; color: var(--text-primary);">Scanning All...</span>`;
+  showStatus('Scanning All...', 'var(--text-primary)');
 
   try {
     await Promise.all(
-      state.librariesCache.map(lib =>
-        fetch(`${state.plexUrl}/library/sections/${lib.key}/refresh?X-Plex-Token=${state.plexToken}`, {
-          method: 'GET',
-          headers: getPlexHeaders()
-        }).catch(err => {
+      state.librariesCache.map((lib) =>
+        serverGet(`/library/sections/${encodeURIComponent(lib.key)}/refresh`, null, {
+          responseType: 'none',
+          retries: 0, // a retry could start a second scan
+        }).catch((err) => {
           console.error(`Scan library ${lib.key} failed in scanAll:`, err);
-          return { ok: false };
-        })
-      )
+        }),
+      ),
     );
 
     // Give Plex a few seconds to start the scan before refreshing counts.
     setTimeout(() => {
       btn.disabled = false;
-      btn.innerHTML = oldContent;
+      btn.replaceChildren(...original);
       state.librariesLoaded = false;
       fetchLibraries(true);
     }, 4000);
-
   } catch (err) {
     console.error('Scan all libraries failed:', err);
-    btn.innerHTML = `<span style="font-size: var(--font-md); font-weight: 600; color: var(--error-fg);">Failed</span>`;
+    showStatus('Failed', 'var(--error-fg)');
     setTimeout(() => {
       btn.disabled = false;
-      btn.innerHTML = oldContent;
+      btn.replaceChildren(...original);
     }, 2000);
   }
 }
@@ -157,45 +154,58 @@ export async function scanAllLibraries() {
  * @param {number} totalItems - Grand total item count across all libraries.
  */
 function _renderCompositionBar(libraries, totalItems) {
-  const compBar    = document.getElementById('lib-composition-bar');
+  const compBar = document.getElementById('lib-composition-bar');
   const compLegend = document.getElementById('lib-composition-legend');
-  const compTotal  = document.getElementById('lib-composition-total');
+  const compTotal = document.getElementById('lib-composition-total');
 
   if (!compBar || !compLegend) return;
 
   if (totalItems === 0) {
-    compBar.innerHTML    = `<div style="width: 100%; background: var(--bg-surface-elevated);"></div>`;
-    compLegend.innerHTML = `<span>No items found</span>`;
+    renderInto(html`<div class="library-composition-empty"></div>`, compBar);
+    renderInto(html`<span>No items found</span>`, compLegend);
     if (compTotal) compTotal.textContent = '';
     return;
   }
 
   if (compTotal) compTotal.textContent = `${totalItems.toLocaleString()} Items`;
 
-  const palette    = getLibraryPalette();
-  const sortedLibs = [...libraries].sort((a, b) => (b.itemCount || 0) - (a.itemCount || 0));
+  const palette = getLibraryPalette();
+  const parts = [...libraries]
+    .filter((lib) => (lib.itemCount || 0) > 0)
+    .sort((a, b) => b.itemCount - a.itemCount)
+    .map((lib, idx) => ({
+      title: lib.title,
+      count: lib.itemCount,
+      pct: (lib.itemCount / totalItems) * 100,
+      color: palette[idx % palette.length],
+    }));
 
-  let barHtml    = '';
-  let legendHtml = '';
-
-  sortedLibs.forEach((lib, idx) => {
-    const count = lib.itemCount || 0;
-    if (count === 0) return;
-
-    const pct   = (count / totalItems) * 100;
-    const color = palette[idx % palette.length];
-
-    barHtml    += `<div style="width: ${pct}%; background-color: ${color}; transition: width 0.3s ease;" title="${escapeHtml(lib.title)}: ${count.toLocaleString()} (${pct.toFixed(1)}%)"></div>`;
-    legendHtml += `
-      <div class="library-composition-legend-item">
-        <div class="library-composition-legend-dot" style="background-color: ${color};"></div>
-        <span class="library-composition-legend-label">${escapeHtml(lib.title)}</span>
-        <span class="stats-num library-composition-legend-value">${count.toLocaleString()}</span>
-      </div>
-    `;
-  });
-
-  compBar.innerHTML    = barHtml;
-  compLegend.innerHTML = legendHtml;
+  renderInto(
+    parts.map(
+      (p) =>
+        html`<div
+          class="library-composition-segment"
+          style=${styleMap({ width: `${p.pct}%`, 'background-color': p.color })}
+          title=${`${p.title}: ${p.count.toLocaleString()} (${p.pct.toFixed(1)}%)`}
+        ></div>`,
+    ),
+    compBar,
+  );
+  renderInto(
+    parts.map(
+      (p) => html`
+        <div class="library-composition-legend-item">
+          <div
+            class="library-composition-legend-dot"
+            style=${styleMap({ 'background-color': p.color })}
+          ></div>
+          <span class="library-composition-legend-label">${p.title}</span>
+          <span class="stats-num library-composition-legend-value"
+            >${p.count.toLocaleString()}</span
+          >
+        </div>
+      `,
+    ),
+    compLegend,
+  );
 }
-
