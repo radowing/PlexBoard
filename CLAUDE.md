@@ -1,6 +1,6 @@
 # PlexBoard - notes for Claude Code sessions
 
-Read this first, then `docs/ROADMAP.md` for what is done and what is next.
+Read this first. `CONTRIBUTING.md` has the same rules for people, plus how the tests run without Plex; `CHANGELOG.md` says what changed.
 
 ## What this is
 
@@ -17,7 +17,8 @@ A client-only PWA dashboard for a Plex Media Server: vanilla JS (ES modules), li
 - `src/js/api.js` - Plex data helpers: devices, metadata/duration cache, account names, current accounts, machine ID.
 - `src/js/auth.js` / `src/js/connection.js` - Plex PIN sign-in, then server discovery, connection, sign-out, session expiry.
 - `src/js/clientId.js` - this browser's `X-Plex-Client-Identifier`.
-- `src/js/timers.js` - the poll (2 s, 10 s while live) and the refresh ring. `src/js/liveUpdates.js` - Plex notification websocket.
+- `src/js/timers.js` - the 2 s poll and the refresh ring; each poll adds one bandwidth chart point, so ring and chart keep the same beat. `src/js/liveUpdates.js` - Plex notification websocket (refreshes sessions in between, without a chart point).
+- `src/js/demo.js`, `src/js/demo/` - the demo (`?demo`): made-up data, and a stand-in for Plex that `http.js` uses while `state.demo` is set. A new Plex endpoint needs a route there too.
 - `src/js/statsAggregate.js` (pure aggregation and lookups), `statsHistory.js` (incremental sync), `historyStore.js` (IndexedDB), `statsCompute.js` + `stats.worker.js` (Web Worker).
 - `src/js/currentAccounts.js` - reads plex.tv `/api/users` for the History user filter.
 - `src/js/pwa.js` - service worker registration (vite-plugin-pwa, configured in `vite.config.js`).
@@ -34,13 +35,14 @@ A client-only PWA dashboard for a Plex Media Server: vanilla JS (ES modules), li
 - **Plex requests go through `http.js`**: the token goes in the `X-Plex-Token` header, never in a URL, except `<img>` (`imageUrl()`) and the websocket. The client ID comes from `clientId.js`, never a constant.
 - **Show and hide with `setVisible()`**, not `style.display`: `.hidden` is `display: none !important` and wins over inline styles.
 - **Don't add `outline: none`** without a visible `:focus-visible` replacement.
+- **Text contrast is WCAG AA in both themes** (`tests/e2e/contrast.spec.js`): text uses `--text-primary/secondary/muted`, gold text uses `--accent-fg`; `--text-faint` is for decoration only.
 - History filtering is server-side (`accountID`); `state.currentHistoryUserFilter` holds an account ID.
 
 ## Commands
 
 - `npm ci`, `npm run dev` (port 5173), `npm run build`, `npm run preview` (port 4173).
 - `npm run check` = ESLint + import-cycle check + Prettier check + unit tests + build. Run it before every commit.
-- `npm run test:e2e`: Playwright against the production build and the mock Plex server (`tests/mock-plex`, `npm run mock`). In cloud sessions the browser is pre-installed: don't run `playwright install`. See "Testing without a Plex server" in `docs/ROADMAP.md`.
+- `npm run test:e2e`: Playwright against the production build and the mock Plex server (`tests/mock-plex`, `npm run mock`). In cloud sessions the browser is pre-installed: don't run `playwright install`. See "Testing without a Plex server" in `CONTRIBUTING.md`.
 - CI (`.github/workflows/ci.yml`) runs all of the above on every pull request.
 - Add or update a test with each change: unit tests for pure logic (put it in a module without DOM or `state`, like `statsAggregate.js`), e2e for what the user sees. New Plex endpoints need a route in the mock server.
 - `index.html` is not formatted by Prettier (its HTML output is poor); keep its existing style by hand.
@@ -48,7 +50,8 @@ A client-only PWA dashboard for a Plex Media Server: vanilla JS (ES modules), li
 
 ## Working conventions
 
-- Branches: `claude/<what-it-does>`, e.g. `claude/phase2-foundation`. Not random names.
-- Changes go through a pull request to `main`: one PR per phase, opened when the whole phase is done (the user's preference).
-- Keep `README.md` and `docs/ROADMAP.md` up to date in the same PR as the change.
+- The repository is public and MIT-licensed. Everything in it (code, comments, docs, commit messages, PR text) is in English.
+- Branches: `claude/<what-it-does>`, e.g. `claude/demo-and-open-source`. Not random names.
+- Changes go through a pull request to `main`, one per piece of work, opened when that work is done (the maintainer's preference).
+- Keep `README.md` (and its screenshots in `docs/screenshots/`, taken from the demo) and `CHANGELOG.md` up to date in the same PR as the change.
 - In cloud sessions, plex.tv and the user's server are not reachable, so real-server checks are done by the user.

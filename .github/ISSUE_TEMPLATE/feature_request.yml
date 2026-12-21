@@ -1,0 +1,18 @@
+name: Idea or feature request
+description: Suggest something PlexBoard could do.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        PlexBoard is meant to stay small: a live, at-a-glance dashboard that runs in the browser with no backend. Ideas that fit that are the most likely to be picked up.
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like PlexBoard to do?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why would it help you?

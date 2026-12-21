@@ -1,0 +1,37 @@
+# Changelog
+
+What changed in PlexBoard, newest first. The hosted app at [plexboard-app.vercel.app](https://plexboard-app.vercel.app/) always runs the latest version from `main`.
+
+## Open-source release - December 2026
+
+- **Demo:** "Try the demo" on the sign-in screen, or [`/?demo`](https://plexboard-app.vercel.app/?demo), shows the whole app with made-up data, without a Plex account. Nothing leaves the page, and a stored sign-in is left alone.
+- **Fixed:** the refresh ring and the bandwidth chart move together again: one chart point per 2-second refresh, also while live updates are on.
+- **Fixed:** text contrast meets WCAG AA (4.5:1) in both themes, checked by an automated test. The light theme had the weakest spots: faint labels, gold links and badges, and white text on the gold sign-in button.
+- README with screenshots, CONTRIBUTING, SECURITY, issue templates and code owners.
+
+## Foundation - December 2026 ([#4](https://github.com/radowing/PlexBoard/pull/4))
+
+- Live updates from Plex's notification websocket: a play that starts, pauses or stops shows up within a second.
+- Stats history cached in the browser (IndexedDB): later visits download only new plays. The numbers are worked out in a background thread.
+- Installable app with Workbox: opens offline, and offers to reload when a new version is ready.
+- Security headers, including a Content-Security-Policy that allows no outside scripts.
+- History user filter lists only the people who can use the server now.
+- Rendering with lit-html; one HTTP client for every request (token in a header, timeouts, retries).
+- Chart.js and the Geist font bundled instead of loaded from CDNs.
+- Tooling: ESLint, Prettier, Vitest unit tests, Playwright end-to-end tests against a mock Plex server, GitHub Actions.
+- Fixed: the server picker, sign-in progress and several warnings never appeared; the Stats platform chart could vanish; the CSV file name used the UTC date.
+
+## Security, accessibility and bug fixes - December 2026 ([#2](https://github.com/radowing/PlexBoard/pull/2))
+
+- Fixed: text from Plex could run as HTML, and so read the Plex token. Everything from Plex is now shown as text.
+- CSV export can't be used to run spreadsheet formulas.
+- Connection help shows this page's exact address, instead of suggesting `*` or CORS-disabling extensions.
+- Visible keyboard focus everywhere; pinch-zoom allowed.
+- Stats count days in local time, not UTC; resolution badge shows `4K` / `SD`.
+- History user filter runs on the server and covers the whole history.
+- Session polls never overlap; each browser gets its own Plex client identifier; a 401 signs out instead of reloading forever.
+
+## First versions - June to September 2026
+
+- Overview, Sessions, History and Stats tabs; Plex PIN sign-in with server discovery; light and dark themes; installable PWA.
+- Moved to Vite and ES modules.

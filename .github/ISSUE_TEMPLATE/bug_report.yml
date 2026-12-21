@@ -1,0 +1,43 @@
+name: Bug report
+description: Something in PlexBoard doesn't work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! **Never paste your Plex token or your server's address**, in the text or in screenshots.
+        For a security problem, please use [Report a vulnerability](https://github.com/radowing/PlexBoard/security/advisories/new) instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      placeholder: e.g. Safari on iPhone 15, installed as an app
+    validations:
+      required: true
+  - type: input
+    id: plex
+    attributes:
+      label: Plex Media Server version
+      description: Shown in the top bar, next to the server name.
+  - type: dropdown
+    id: demo
+    attributes:
+      label: Does it happen in the demo too?
+      description: Open https://plexboard-app.vercel.app/?demo and try the same thing.
+      options:
+        - I didn't check
+        - Yes, also in the demo
+        - No, only with my server
+  - type: textarea
+    id: console
+    attributes:
+      label: Browser console
+      description: Anything in the console (F12) that looks related. Remove tokens and addresses first.
+      render: text

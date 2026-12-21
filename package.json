@@ -2,6 +2,23 @@
   "name": "plexboard",
   "private": true,
   "version": "1.0.0",
+  "description": "A live dashboard for your Plex Media Server that runs entirely in the browser.",
+  "license": "MIT",
+  "homepage": "https://plexboard-app.vercel.app/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/radowing/PlexBoard.git"
+  },
+  "bugs": {
+    "url": "https://github.com/radowing/PlexBoard/issues"
+  },
+  "keywords": [
+    "plex",
+    "plex-media-server",
+    "dashboard",
+    "pwa",
+    "monitoring"
+  ],
   "type": "module",
   "scripts": {
     "dev": "vite",

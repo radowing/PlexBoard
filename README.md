@@ -1,180 +1,96 @@
-# 🎬 PlexBoard
+# PlexBoard
 
-A sleek, responsive, and lightweight real-time dashboard for monitoring your Plex Media Server. PlexBoard is a pure client-side **Progressive Web App (PWA)** that runs directly in your browser - no backend, no server, no fuss.
+[![CI](https://github.com/radowing/PlexBoard/actions/workflows/ci.yml/badge.svg)](https://github.com/radowing/PlexBoard/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-🚀 **Live App**: [plexboard-app.vercel.app](https://plexboard-app.vercel.app/)
+A fast, good-looking dashboard for your Plex Media Server that runs entirely in your browser. See who is watching right now, what they watched before, and how your server is used over time. No backend, nothing to install on the server.
 
----
+**[Open PlexBoard](https://plexboard-app.vercel.app/)** · **[Try the demo](https://plexboard-app.vercel.app/?demo)** (made-up data, no Plex account needed)
 
-## ✨ Features
+![PlexBoard overview: live bandwidth, active streams and libraries](docs/screenshots/overview.png)
 
-- **🔒 Secure & Client-Side**: All tokens and server URLs are stored locally in your browser's `localStorage` and never sent to any third party. A strict Content-Security-Policy allows no outside scripts, and everything from Plex is shown as text, never as HTML.
-- **⚡ Official Plex Authentication**: Sign in securely using the official Plex PIN/OAuth flow.
-- **📡 Auto-Discovery**: Automatically discovers all Plex Media Servers linked to your account after sign-in.
+## Features
 
-### 📊 Overview
+- **Live sessions.** Every stream with poster, progress, quality, user, device and bandwidth. Direct play, direct stream and transcode are told apart. Updates arrive over Plex's notification websocket, so a play that starts or stops shows up within a second.
+- **Overview.** Active and transcoding streams, live LAN and WAN bandwidth, library sizes, and a "Scan All Libraries" button.
+- **History.** Every play, newest first, with poster, user, date, duration and device. The user filter runs on the server, so it covers your whole history. It lists only the people who can use your server now. Export to CSV.
+- **Statistics for the last 30 days.** Plays per day, watch time, content types, platforms, the most played titles, and the hours your server is busiest. History is cached in your browser, so later visits download only new plays.
+- **Made for every screen.** Sidebar on desktop, bottom tab bar on phones, light and dark themes. Text meets WCAG AA contrast in both themes, and the keyboard shows where you are. Installable as an app (PWA) that opens offline and tells you when a new version is ready.
+- **Keyboard shortcuts.** `1` to `4` switch tabs, `R` refreshes.
 
-- Live **LAN & WAN bandwidth** tracking via interactive line charts (Chart.js).
-- KPI cards for active streams, transcoding sessions, library count, and server version.
-- **Active Streams quick-view** panel with a "View All" shortcut.
-- **Library Composition** bar showing the breakdown of your media types at a glance.
-- **All Libraries** summary card with total item count and a **Scan All Libraries** trigger.
+| Sessions                                                                                    | History                                                                      |
+| ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| ![Active sessions with posters, progress and stream quality](docs/screenshots/sessions.png) | ![Watch history with users, dates and devices](docs/screenshots/history.png) |
 
-### 🎥 Sessions
+| Statistics                                                                                                      | Light theme                                                             |
+| --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| ![Statistics: plays over time, content types, peak hours, top titles and platforms](docs/screenshots/stats.png) | ![The overview in the light theme](docs/screenshots/overview-light.png) |
 
-- View all concurrent active streams with rich detail: user, device, player client, IP, and connection type.
-- **Live updates**: Plex tells PlexBoard over a websocket when playback starts, pauses or stops, so the page changes straight away.
-- **Real-time playback progress bar** with live sub-second interpolation between updates.
-- Granular stream routing info: Direct Play, Direct Stream, or Transcode (with codec conversion details).
+<p align="center">
+  <img src="docs/screenshots/phone-overview.png" width="30%" alt="Overview on a phone">
+  <img src="docs/screenshots/phone-sessions.png" width="30%" alt="Sessions on a phone">
+  <img src="docs/screenshots/phone-stats-light.png" width="30%" alt="Statistics on a phone, light theme">
+</p>
 
-### 📜 History
+## Privacy and security
 
-- Paginated log of recently played media with thumbnails.
-- **Filter by user** - filtering happens on the server, so it covers your whole history, not just the page on screen. The list shows the people who can use your server now (from plex.tv).
-- **CSV Export** - download the history page on screen as a spreadsheet.
+PlexBoard has no server of its own. Your browser talks to plex.tv (to sign in and find your servers) and directly to your Plex server. Nothing else sees your data.
 
-### 📈 Statistics _(Last 30 Days)_
+- Your Plex token and server address stay in your browser's local storage. The token is sent in a request header, never in a page address, except for poster images and the live-updates websocket, which can't send headers.
+- Everything that comes from Plex is shown as text, never as HTML. A strict Content-Security-Policy (`vercel.json`) blocks scripts from anywhere else.
+- The hosted copy at plexboard-app.vercel.app counts page views with [Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy), which uses no cookies and sees no Plex data. A copy you host yourself counts nothing, unless you host it on Vercel and turn Web Analytics on.
 
-- **KPI Strip**: total plays, total watch time, unique users, unique titles, and average daily plays.
-- **Interactive Charts**:
-  - _Plays Over Time_ - bar chart of daily play counts.
-  - _Content Type_ - doughnut chart with custom media SVG icons.
-  - _Daily Watch Time Trend_ - smooth line chart of cumulative daily hours.
-  - _Platform Breakdown_ - doughnut chart featuring official device and OS logos.
-- **Peak Hours Heatmap** - 24-hour grid with color-intensity interpolation to identify peak usage.
-- **Top 10 Most Played Titles** - ranked leaderboard by play count, enriched with media type icons.
-- Charts automatically re-theme when switching between Light and Dark mode.
+Found a security problem? See [SECURITY.md](SECURITY.md).
 
-### ⚙️ General
+## Using it
 
-- **Dark & Light Mode** - follows system preference or toggle manually.
-- **Keyboard Shortcuts**: Press `1`–`4` to jump between tabs (Overview, Sessions, History, Stats), or `R` to manually refresh. Every control can be reached with `Tab` and shows a focus ring.
-- **Installable PWA** - add to your home screen on mobile or desktop. Opens offline, and offers to reload when a new version is ready.
-- **Fast Stats** - watch history is kept in your browser (IndexedDB), so only new plays are downloaded, and the numbers are worked out in a background thread.
+1. Open [plexboard-app.vercel.app](https://plexboard-app.vercel.app/), or your own copy.
+2. Click **Sign in with Plex** and approve PlexBoard in the Plex window that opens.
+3. If your account has several servers, pick one. PlexBoard remembers it.
 
----
+To leave, use the sign-out button at the top right. It removes the stored token from your browser.
 
-## 🛠️ Tech Stack
+### If PlexBoard can't reach your server
 
-| Layer     | Technology                                                       |
-| --------- | ---------------------------------------------------------------- |
-| Core      | Vanilla JavaScript (ES modules), HTML, CSS                       |
-| Rendering | [lit-html](https://lit.dev/docs/libraries/standalone-templates/) |
-| Build     | [Vite](https://vitejs.dev/)                                      |
-| Charts    | [Chart.js](https://www.chartjs.org/)                             |
-| Font      | [Geist](https://vercel.com/font), self-hosted                    |
-| PWA       | [vite-plugin-pwa](https://vite-pwa-org.netlify.app/) (Workbox)   |
-| Hosting   | [Vercel](https://vercel.com/)                                    |
-| Tests     | Vitest, Playwright, ESLint, Prettier                             |
+The browser connects to your server directly, so two things have to be right:
 
----
+- **Secure connection.** PlexBoard is served over HTTPS, and browsers block plain-HTTP requests from an HTTPS page. Your server needs a secure connection (Plex sets this up by default; check **Settings → Network → Secure connections** in Plex).
+- **Allowed origins.** If your browser reports a CORS error, add PlexBoard's address (for example `https://plexboard-app.vercel.app`) to your server's allowed origins in Plex's network settings (**Show Advanced**). Add only that address. Don't use `*`, and don't install browser extensions that turn off CORS.
 
-## 🚀 Getting Started
+## Host your own copy
 
-### Prerequisites
+PlexBoard is a static site: `npm run build` puts everything in `dist/`.
 
-Make sure you have [Node.js](https://nodejs.org/) installed.
+- **Vercel:** import the repository. `vercel.json` already sets the security headers.
+- **Anywhere else** (Netlify, Cloudflare Pages, nginx, GitHub Pages, ...): serve `dist/`, and send the headers from `vercel.json`, the Content-Security-Policy above all. The app works without them, but they are a large part of what keeps your token safe.
 
-### Install & Run Locally
+Remember to add your copy's address to your Plex server's allowed origins if you get CORS errors.
+
+## Development
+
+You need [Node.js](https://nodejs.org/) 22 or newer.
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-Open `http://localhost:5173` in your browser.
-
-### Build for Production
+Open `http://localhost:5173/?demo` to work without a Plex server, or sign in to your own.
 
 ```bash
-npm run build
+npm run check      # ESLint, import-cycle check, Prettier, unit tests, build
+npm run test:e2e   # Playwright against a mock Plex server
 ```
 
-### Checks and Tests
+Built with vanilla JavaScript (ES modules), [lit-html](https://lit.dev/docs/libraries/standalone-templates/), [Chart.js](https://www.chartjs.org/), [Vite](https://vitejs.dev/) and [vite-plugin-pwa](https://vite-pwa-org.netlify.app/), with the [Geist](https://vercel.com/font) font. Tests use [Vitest](https://vitest.dev/) and [Playwright](https://playwright.dev/).
 
-```bash
-npm run check      # ESLint, Prettier check, unit tests, build
-npm run test:e2e   # Playwright against a mock Plex server (run `npx playwright install chromium` once)
-npm run mock       # just the mock Plex server, on http://127.0.0.1:32400
-```
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how the code is laid out, the rules that keep it safe, and how the tests run without a real Plex server. [CHANGELOG.md](CHANGELOG.md) lists what changed.
 
-GitHub Actions runs these on every pull request. See [docs/ROADMAP.md](./docs/ROADMAP.md#testing-without-a-plex-server) for how the mock server works.
+## Contributing
 
-### Configure Plex CORS (Required)
+Bug reports and ideas are welcome in [Issues](https://github.com/radowing/PlexBoard/issues). Pull requests are welcome too. The maintainer reviews each one and decides what is merged; please open an issue first for anything large. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-PlexBoard fetches data directly from your Plex server in the browser. You **must** whitelist your PlexBoard origin in Plex to avoid CORS errors:
+## License
 
-1. Open Plex Web App → **Settings** → **Network** (enable "Show Advanced").
-2. Find **Allowed Origins**.
-3. Add your PlexBoard URL (e.g. `https://plexboard-app.vercel.app` or `http://localhost:5173`). Add only that address: don't use `*`, and don't install browser extensions that turn off CORS.
-4. Click **Save Changes**.
+[MIT](LICENSE). You can use, copy, change and share PlexBoard, also commercially, as long as the copyright notice stays with it.
 
-### Log In & Connect
-
-1. Click **Sign in with Plex** - an OAuth popup will open.
-2. Authorize PlexBoard.
-3. Select your server from the discovered list and hit **Connect**.
-
----
-
-## 📂 Project Structure
-
-```
-├── index.html            # Single-page app shell & all UI layouts
-├── vercel.json           # Security headers (Content-Security-Policy etc.)
-├── CLAUDE.md             # Notes for Claude Code sessions (conventions, safety rules)
-├── docs/
-│   └── ROADMAP.md        # Upgrade plan and progress
-├── package.json
-├── vite.config.js        # Build, PWA (Workbox) and preview headers
-├── vitest.config.js / playwright.config.js / eslint.config.js
-├── .github/workflows/
-│   └── ci.yml            # Lint, unit, build and e2e checks
-├── tests/
-│   ├── unit/             # Vitest unit tests
-│   ├── e2e/              # Playwright end-to-end tests
-│   └── mock-plex/        # Fake Plex Media Server used by the tests
-├── src/
-│   ├── css/
-│   │   └── style.css     # All styles & CSS variables
-│   └── js/
-│       ├── main.js       # App entrypoint, event wiring, keyboard shortcuts
-│       ├── events.js     # Small event bus between modules
-│       ├── state.js      # Shared app state
-│       ├── http.js       # The one HTTP client (token in headers, retries, timeouts)
-│       ├── api.js        # Plex data helpers and caches
-│       ├── auth.js       # Plex PIN sign-in
-│       ├── connection.js # Server discovery, testing, auto-connect, sign-out
-│       ├── clientId.js   # Per-browser X-Plex-Client-Identifier
-│       ├── timers.js     # Polling interval and SVG countdown ring
-│       ├── liveUpdates.js # Plex notification websocket
-│       ├── pwa.js        # Service worker registration
-│       ├── statsAggregate.js / statsHistory.js / historyStore.js
-│       ├── statsCompute.js / stats.worker.js # Stats in a Web Worker
-│       ├── utils.js      # Shared utility functions
-│       └── ui/           # Tab and component renderers (lit-html)
-│           ├── lit.js        # renderInto() and trusted()
-│           ├── core.js       # DOM cache, tab switching, theme, setVisible
-│           ├── overview.js   # Overview tab (bandwidth, live stats)
-│           ├── sessions.js   # Sessions tab & progress interpolation
-│           ├── history.js    # History tab
-│           ├── stats.js      # Statistics tab
-│           ├── charts.js     # Chart.js rendering & heatmap
-│           └── libraries.js  # Libraries composition & scanning
-├── public/
-│   ├── boot.js           # Runs before the app (sign-in precheck)
-│   ├── manifest.json     # PWA manifest
-│   └── icons/            # PWA app icons
-```
-
----
-
-## 🗺️ Roadmap
-
-PlexBoard is being upgraded in phases: security and bug fixes first, then tooling and performance, then new features. See [docs/ROADMAP.md](./docs/ROADMAP.md) for what's done and what's next.
-
----
-
-## 📝 License
-
-MIT - see [LICENSE](./LICENSE) for details.
+PlexBoard is an independent project. It is not affiliated with, endorsed by or sponsored by Plex, Inc. "Plex" is a trademark of Plex, Inc. Platform names and logos shown in the statistics belong to their owners.
