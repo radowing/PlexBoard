@@ -2008,6 +2008,41 @@ h3 {
   flex-shrink: 0;
 }
 
+/* New-version bar (src/js/ui/updatePrompt.js) */
+.update-prompt {
+  position: fixed;
+  right: 24px;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  /* Above the sign-in modal (9999) and splash (10000): it must be usable there too. */
+  z-index: 10001;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: calc(100vw - 48px);
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-surface-elevated);
+  color: var(--text-primary);
+  font-size: var(--font-sm);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.update-prompt-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+  .update-prompt {
+    left: 12px;
+    right: 12px;
+    bottom: calc(var(--bottom-nav-height) + 12px + env(safe-area-inset-bottom, 0px));
+    max-width: none;
+  }
+}
+
 /* ─────────────────────────────────────────────────────────────────────────── */
 /* 23. MODAL & AUTH SCREEN                                                     */
 /* ─────────────────────────────────────────────────────────────────────────── */

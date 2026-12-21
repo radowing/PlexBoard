@@ -39,6 +39,7 @@ import {
 import { fetchStatsTab, rebuildStatsCharts } from './ui/stats.js';
 import { startTimers, stopTimers } from './timers.js';
 import { startLiveUpdates, stopLiveUpdates } from './liveUpdates.js';
+import { initPwa } from './pwa.js';
 
 // ── App events (see events.js) ────────────────────────────────────────────────
 
@@ -226,27 +227,11 @@ window.addEventListener('DOMContentLoaded', () => {
   }
 });
 
-// ── PWA registration ──────────────────────────────────────────────────────────
+// ── PWA ───────────────────────────────────────────────────────────────────────
 
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker
-      .register('./sw.js')
-      .then((reg) => console.log('[PWA] Service Worker registered:', reg.scope))
-      .catch((err) => console.error('[PWA] Service Worker registration failed:', err));
-  });
-}
+initPwa();
 
 // Mark the document root when running as an installed PWA (iOS Safari).
 if (window.navigator.standalone) {
   document.documentElement.classList.add('pwa-standalone');
 }
-
-// Reload when restored from the browser's back-forward cache to avoid stale
-// env() values (a known Safari iOS issue with safe-area-inset).
-window.addEventListener('pageshow', (e) => {
-  if (e.persisted) {
-    console.log('[PWA] Page restored from bfcache - reloading to fix env() values.');
-    window.location.reload();
-  }
-});

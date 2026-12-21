@@ -487,6 +487,15 @@
     </main>
   </div><!-- /app -->
 
+  <!-- New-version bar - shown by src/js/ui/updatePrompt.js -->
+  <div id="updatePrompt" class="update-prompt hidden" role="status" aria-live="polite">
+    <span>A new version of PlexBoard is ready.</span>
+    <div class="update-prompt-actions">
+      <button type="button" class="btn-secondary" id="btnUpdateLater">Later</button>
+      <button type="button" class="btn-primary" id="btnUpdateReload">Reload</button>
+    </div>
+  </div>
+
   <!-- App entry point (ES module) -->
   <script type="module" src="/src/js/main.js"></script>
 </body>
