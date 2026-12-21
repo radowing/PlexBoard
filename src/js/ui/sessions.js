@@ -5,7 +5,6 @@
 import { state } from '../state.js';
 import { formatDuration, escapeHtml, formatResolution } from '../utils.js';
 import { getAvatarColor } from './core.js';
-import { resolveAccountName } from '../api.js';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -252,8 +251,8 @@ export function renderActiveSessions(sessions) {
     const durationStr = formatDuration(duration, 'ms');
 
     // ── Title strings ──
-    let mainTitle = '';
-    let subTitle  = '';
+    let mainTitle;
+    let subTitle;
     if (stream.type === 'episode') {
       mainTitle = stream.grandparentTitle || 'TV Show';
       subTitle  = `S${String(stream.parentIndex || '').padStart(2, '0')} · E${String(stream.index || '').padStart(2, '0')} - ${stream.title || ''}`;

@@ -1,6 +1,5 @@
 import { state } from '../state.js';
 import { escapeHtml } from '../utils.js';
-import { fetchLatestStats } from './overview.js';
 import { fetchHistory } from './history.js';
 import { fetchStatsTab } from './stats.js';
 import { initBandwidthChart } from './overview.js';

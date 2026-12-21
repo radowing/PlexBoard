@@ -145,7 +145,9 @@ export async function fetchAccountsMap() {
         }
       });
     }
-  } catch (_) {}
+  } catch (_) {
+    // No account list: names fall back to "Account <id>".
+  }
 
   try {
     const userRes = await fetch(`https://plex.tv/api/v2/user?X-Plex-Token=${state.plexToken}`, {
@@ -158,7 +160,9 @@ export async function fetchAccountsMap() {
         tempMap['1'] = friendlyName;
       }
     }
-  } catch (_) {}
+  } catch (_) {
+    // plex.tv unreachable: the owner falls back to the server name below.
+  }
 
   const ownerName = tempMap['1'];
   if (ownerName) {

@@ -222,8 +222,8 @@ function renderHistory() {
       transcodedThumb = `${state.plexUrl}/photo/:/transcode?url=${encodeURIComponent(thumbPath)}&width=100&height=60&minSize=1&X-Plex-Token=${state.plexToken}`;
     }
 
-    let mainTitle = '';
-    let subTitle = '';
+    let mainTitle;
+    let subTitle;
     if (row.type === 'episode') {
       mainTitle = row.grandparentTitle || 'TV Show';
       subTitle = `S${String(row.parentIndex || '').padStart(2, '0')} · E${String(row.index || '').padStart(2, '0')} - ${row.title || ''}`;
@@ -287,7 +287,7 @@ export function exportHistoryCSV() {
 
   rows.forEach(row => {
     let mainTitle = row.title || '';
-    let subTitle = '';
+    let subTitle;
     if (row.type === 'episode') {
       mainTitle = row.grandparentTitle || 'TV Show';
       subTitle = `S${String(row.parentIndex || '').padStart(2,'0')}E${String(row.index || '').padStart(2,'0')} - ${row.title || ''}`;
