@@ -33,7 +33,7 @@ export const state = {
   bandwidthData: {
     labels: Array(MAX_CHART_POINTS).fill(''),
     lan: Array(MAX_CHART_POINTS).fill(null),
-    wan: Array(MAX_CHART_POINTS).fill(null)
+    wan: Array(MAX_CHART_POINTS).fill(null),
   },
   bandwidthChartInstance: null,
 
@@ -75,7 +75,7 @@ export const state = {
   progressTrackers: new Map(),
   progressRafId: null,
   sessionsFetchInFlight: false, // true while a /status/sessions poll is pending
-  lastRenderedSessionIds: null,  // null forces a full rebuild on the very first render
+  lastRenderedSessionIds: null, // null forces a full rebuild on the very first render
 
   // Error retry state
   retryCountdown: 0,
@@ -104,4 +104,3 @@ export function saveDurationCache() {
     console.warn('Failed to save duration cache to localStorage:', err);
   }
 }
-

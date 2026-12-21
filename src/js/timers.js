@@ -79,4 +79,3 @@ export function handlePollingIntervalChange(value) {
     startTimers();
   }
 }
-

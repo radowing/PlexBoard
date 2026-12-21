@@ -13,6 +13,7 @@ A sleek, responsive, and lightweight real-time dashboard for monitoring your Ple
 - **📡 Auto-Discovery**: Automatically discovers all Plex Media Servers linked to your account after sign-in.
 
 ### 📊 Overview
+
 - Live **LAN & WAN bandwidth** tracking via interactive line charts (Chart.js).
 - KPI cards for active streams, transcoding sessions, library count, and server version.
 - **Active Streams quick-view** panel with a "View All" shortcut.
@@ -20,27 +21,31 @@ A sleek, responsive, and lightweight real-time dashboard for monitoring your Ple
 - **All Libraries** summary card with total item count and a **Scan All Libraries** trigger.
 
 ### 🎥 Sessions
+
 - View all concurrent active streams with rich detail: user, device, player client, IP, and connection type.
 - **Real-time playback progress bar** with live sub-second interpolation between API polls.
 - Granular stream routing info: Direct Play, Direct Stream, or Transcode (with codec conversion details).
 
 ### 📜 History
+
 - Paginated log of recently played media with thumbnails.
 - **Filter by user** - filtering happens on the server, so it covers your whole history, not just the page on screen. Every account on the server is listed.
 - **CSV Export** - download the history page on screen as a spreadsheet.
 
-### 📈 Statistics *(Last 30 Days)*
+### 📈 Statistics _(Last 30 Days)_
+
 - **KPI Strip**: total plays, total watch time, unique users, unique titles, and average daily plays.
 - **Interactive Charts**:
-  - *Plays Over Time* - bar chart of daily play counts.
-  - *Content Type* - doughnut chart with custom media SVG icons.
-  - *Daily Watch Time Trend* - smooth line chart of cumulative daily hours.
-  - *Platform Breakdown* - doughnut chart featuring official device and OS logos.
+  - _Plays Over Time_ - bar chart of daily play counts.
+  - _Content Type_ - doughnut chart with custom media SVG icons.
+  - _Daily Watch Time Trend_ - smooth line chart of cumulative daily hours.
+  - _Platform Breakdown_ - doughnut chart featuring official device and OS logos.
 - **Peak Hours Heatmap** - 24-hour grid with color-intensity interpolation to identify peak usage.
 - **Top 10 Most Played Titles** - ranked leaderboard by play count, enriched with media type icons.
 - Charts automatically re-theme when switching between Light and Dark mode.
 
 ### ⚙️ General
+
 - **Dark & Light Mode** - follows system preference or toggle manually.
 - **Keyboard Shortcuts**: Press `1`–`4` to jump between tabs (Overview, Sessions, History, Stats), or `R` to manually refresh. Every control can be reached with `Tab` and shows a focus ring.
 - **Installable PWA** - add to your home screen on mobile or desktop.
@@ -49,20 +54,21 @@ A sleek, responsive, and lightweight real-time dashboard for monitoring your Ple
 
 ## 🛠️ Tech Stack
 
-| Layer | Technology |
-|---|---|
-| Core | Vanilla HTML5, JavaScript (ES6+), CSS |
-| Build | [Vite](https://vitejs.dev/) |
-| Charts | [Chart.js](https://www.chartjs.org/) |
-| Fonts | Geist / Inter |
-| PWA | Custom Service Worker (Network-First) |
-| Hosting | [Vercel](https://vercel.com/) |
+| Layer   | Technology                            |
+| ------- | ------------------------------------- |
+| Core    | Vanilla HTML5, JavaScript (ES6+), CSS |
+| Build   | [Vite](https://vitejs.dev/)           |
+| Charts  | [Chart.js](https://www.chartjs.org/)  |
+| Fonts   | Geist / Inter                         |
+| PWA     | Custom Service Worker (Network-First) |
+| Hosting | [Vercel](https://vercel.com/)         |
 
 ---
 
 ## 🚀 Getting Started
 
 ### Prerequisites
+
 Make sure you have [Node.js](https://nodejs.org/) installed.
 
 ### Install & Run Locally
@@ -142,4 +148,3 @@ PlexBoard is being upgraded in phases: security and bug fixes first, then toolin
 ## 📝 License
 
 MIT - see [LICENSE](./LICENSE) for details.
-

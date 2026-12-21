@@ -7,6 +7,7 @@ Status key: ✅ done · 🔄 in review · ⬜ not started
 Last updated: 2026-12-21
 
 ## Phase 1 - Security, accessibility and bug fixes 🔄
+
 PR: [radowing/PlexBoard#2](https://github.com/radowing/PlexBoard/pull/2), branch `claude/phase1-security-a11y-bugfixes`.
 
 - 🔄 Escape all Plex-supplied text before it goes into the page (stopped an XSS that could read the Plex token)
@@ -24,6 +25,7 @@ PR: [radowing/PlexBoard#2](https://github.com/radowing/PlexBoard/pull/2), branch
 **Still to check on a real Plex server (user):** the History user filter, especially the owner account (`accountID=1`), and that nothing errors. Plex will list each browser as a new device once, because of the new client ID.
 
 ## Phase 2 - Foundation ⬜
+
 - ⬜ Commit the mock Plex server + Playwright checks used for Phase 1 (see below) and run them in GitHub Actions
 - ⬜ ESLint + Prettier; Vitest for `utils.js` and the stats aggregation
 - ⬜ `vercel.json` security headers: Content-Security-Policy, `Referrer-Policy: no-referrer`, `X-Content-Type-Options`, `frame-ancestors`
@@ -39,6 +41,7 @@ PR: [radowing/PlexBoard#2](https://github.com/radowing/PlexBoard/pull/2), branch
 - ⬜ Upgrade Vite
 
 ## Phase 3 - Features and design ⬜
+
 - ⬜ Landing page + demo mode with fake data
 - ⬜ Redirect sign-in instead of the popup; server switcher
 - ⬜ Sessions: detail drawer (source vs stream, transcode reason, bitrate, IP), stop-stream for admins, new-stream toast
@@ -50,10 +53,13 @@ PR: [radowing/PlexBoard#2](https://github.com/radowing/PlexBoard/pull/2), branch
 - ⬜ Manifest: consistent colours, `id`, shortcuts, screenshots; Open Graph tags; load Vercel Analytics only in production
 
 ## Phase 4 - Optional collector ⬜
+
 An optional small service (Docker or serverless) that records sessions continuously for real watch time, partial plays, long-term bandwidth and alerts. It breaks the "no backend" promise, so it needs a separate decision.
 
 ## Testing without a Plex server
+
 Phase 1 was checked with a throwaway mock Plex server (Node `http`, port 32400, CORS `*`) plus a Playwright script. It wasn't committed; Phase 2 adds it to the repo. What it did, so it can be rebuilt:
+
 - Served `/`, `/status/sessions` (3 sessions, one with title `<img src=x onerror=...>`), `/status/sessions/history/all` (340 rows, honours `X-Plex-Container-Start/Size` and `accountID`), `/library/sections`, `/library/sections/:id/all`, `/library/metadata/:id`, `/accounts`, `/devices`, `/photo/:/transcode`. Env `SLOW_MS` delayed `/status/sessions`.
 - The browser was seeded with `localStorage.plexUrl = http://localhost:32400` and a fake `plexToken`; `cdn.jsdelivr.net` was served Chart.js from npm and `plex.tv` was stubbed with Playwright routes.
 - Run against `npm run build && npm run preview` on port 4173.

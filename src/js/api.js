@@ -5,11 +5,11 @@ import { getOrCreateClientIdentifier } from './clientId.js';
 /** Returns the standard Plex request headers for the current session. */
 export function getPlexHeaders() {
   return {
-    'Accept': 'application/json',
+    Accept: 'application/json',
     'X-Plex-Token': state.plexToken,
     'X-Plex-Client-Identifier': getOrCreateClientIdentifier(),
     'X-Plex-Product': 'PlexBoard',
-    'X-Plex-Version': '1.0.0'
+    'X-Plex-Version': '1.0.0',
   };
 }
 
@@ -17,17 +17,17 @@ export async function fetchDevices() {
   if (state.connectionStatus !== 'connected') return;
   try {
     const res = await fetch(`${state.plexUrl}/devices?X-Plex-Token=${state.plexToken}`, {
-      headers: getPlexHeaders()
+      headers: getPlexHeaders(),
     });
     if (res.ok) {
       const data = await res.json();
       const devices = data.MediaContainer?.Device || [];
       state.devicesMap = {};
-      devices.forEach(d => {
+      devices.forEach((d) => {
         if (d.id !== undefined) {
           state.devicesMap[d.id] = {
             name: d.name || 'Unknown Device',
-            platform: normalizePlatform(d.platform, d.product, d.name)
+            platform: normalizePlatform(d.platform, d.product, d.name),
           };
         }
       });
@@ -53,17 +53,21 @@ const metadataInFlight = new Map();
  */
 async function fetchItemMetadata(key) {
   try {
-    const res = await fetch(`${state.plexUrl}/library/metadata/${key}?X-Plex-Token=${state.plexToken}`, {
-      headers: getPlexHeaders()
-    });
+    const res = await fetch(
+      `${state.plexUrl}/library/metadata/${key}?X-Plex-Token=${state.plexToken}`,
+      {
+        headers: getPlexHeaders(),
+      },
+    );
     if (res.ok) {
       const data = await res.json();
       const metadata = data.MediaContainer?.Metadata?.[0];
       if (metadata) {
         // Cache thumb from full metadata (history endpoint omits these fields)
-        const thumb = metadata.type === 'track'
-          ? (metadata.parentThumb || metadata.thumb || metadata.grandparentThumb)
-          : (metadata.thumb || metadata.parentThumb || metadata.grandparentThumb);
+        const thumb =
+          metadata.type === 'track'
+            ? metadata.parentThumb || metadata.thumb || metadata.grandparentThumb
+            : metadata.thumb || metadata.parentThumb || metadata.grandparentThumb;
         state.thumbCache[key] = thumb || null;
         state.yearCache[key] = metadata.year || null;
         if (metadata.duration) {
@@ -82,46 +86,46 @@ async function fetchItemMetadata(key) {
 
 export async function fetchMissingDurations(ratingKeys, fetchMissingThumbs = false) {
   if (state.connectionStatus !== 'connected') return;
-  const missingKeys = [...new Set(ratingKeys)].filter(key =>
-    key && (
-      state.durationCache[key] === undefined ||
-      (fetchMissingThumbs && state.thumbCache[key] === undefined) ||
-      state.yearCache[key] === undefined
-    )
+  const missingKeys = [...new Set(ratingKeys)].filter(
+    (key) =>
+      key &&
+      (state.durationCache[key] === undefined ||
+        (fetchMissingThumbs && state.thumbCache[key] === undefined) ||
+        state.yearCache[key] === undefined),
   );
   if (missingKeys.length === 0) return;
 
   const batchSize = 10;
   for (let i = 0; i < missingKeys.length; i += batchSize) {
     const batch = missingKeys.slice(i, i + batchSize);
-    await Promise.all(batch.map(key => {
-      let pending = metadataInFlight.get(key);
-      if (!pending) {
-        pending = fetchItemMetadata(key).finally(() => metadataInFlight.delete(key));
-        metadataInFlight.set(key, pending);
-      }
-      return pending;
-    }));
+    await Promise.all(
+      batch.map((key) => {
+        let pending = metadataInFlight.get(key);
+        if (!pending) {
+          pending = fetchItemMetadata(key).finally(() => metadataInFlight.delete(key));
+          metadataInFlight.set(key, pending);
+        }
+        return pending;
+      }),
+    );
   }
   saveDurationCache();
 }
 
 export function getItemDuration(item) {
   if (!item) return 0;
-  
+
   // 1. If the item already has a valid duration, use it
   if (item.duration && item.duration > 0) {
-    return item.duration > 100000
-      ? Math.floor(item.duration / 1000)
-      : Math.floor(item.duration);
+    return item.duration > 100000 ? Math.floor(item.duration / 1000) : Math.floor(item.duration);
   }
-  
+
   // 2. Check the localStorage duration cache
   const key = item.ratingKey;
   if (key && state.durationCache[key] !== undefined && state.durationCache[key] !== null) {
     return state.durationCache[key];
   }
-  
+
   // 3. Fallback estimated duration in seconds
   if (item.type === 'movie') return 6000;
   if (item.type === 'episode') return 2400;
@@ -134,12 +138,12 @@ export async function fetchAccountsMap() {
 
   try {
     const res = await fetch(`${state.plexUrl}/accounts?X-Plex-Token=${state.plexToken}`, {
-      headers: getPlexHeaders()
+      headers: getPlexHeaders(),
     });
     if (res.ok) {
       const data = await res.json();
       const accounts = data.MediaContainer?.Account || [];
-      accounts.forEach(a => {
+      accounts.forEach((a) => {
         if (a.id !== undefined && a.name) {
           tempMap[String(a.id)] = a.name;
         }
@@ -151,7 +155,7 @@ export async function fetchAccountsMap() {
 
   try {
     const userRes = await fetch(`https://plex.tv/api/v2/user?X-Plex-Token=${state.plexToken}`, {
-      headers: getPlexHeaders()
+      headers: getPlexHeaders(),
     });
     if (userRes.ok) {
       const userData = await userRes.json();
@@ -190,4 +194,3 @@ export function resolveAccountName(row) {
   }
   return state.statsAdminUsername || 'Unknown';
 }
-

@@ -81,9 +81,7 @@ function emptySessionsHTML(size = 'lg') {
  */
 function avatarHTML(name, src, extraStyle = '') {
   const initial = escapeHtml((name || '?').charAt(0));
-  const inner = src
-    ? `<img src="${escapeHtml(src)}" alt="" data-fallback="${initial}">`
-    : initial;
+  const inner = src ? `<img src="${escapeHtml(src)}" alt="" data-fallback="${initial}">` : initial;
   return `<div class="user-avatar" style="background-color: ${getAvatarColor(name)};${extraStyle}">${inner}</div>`;
 }
 
@@ -114,17 +112,17 @@ export function startProgressInterpolation(sessions) {
     if (!key) continue;
     activeKeys.add(key);
 
-    const paused       = s.Player && s.Player.state === 'paused';
+    const paused = s.Player && s.Player.state === 'paused';
     const serverOffset = s.viewOffset || 0;
-    const duration     = s.duration   || 0;
-    const existing     = state.progressTrackers.get(key);
+    const duration = s.duration || 0;
+    const existing = state.progressTrackers.get(key);
 
     if (existing) {
       const pauseChanged = existing.paused !== paused;
 
       if (!pauseChanged && !paused) {
         // Still playing - check for drift before resetting the anchor.
-        const elapsed     = now - existing.startTime;
+        const elapsed = now - existing.startTime;
         const interpolated = Math.min(existing.startOffset + elapsed, existing.duration);
         const drift = Math.abs(serverOffset - interpolated);
 
@@ -137,13 +135,23 @@ export function startProgressInterpolation(sessions) {
 
       if (!pauseChanged && paused) {
         // Still paused - sync offset silently.
-        state.progressTrackers.set(key, { startOffset: serverOffset, startTime: now, duration, paused });
+        state.progressTrackers.set(key, {
+          startOffset: serverOffset,
+          startTime: now,
+          duration,
+          paused,
+        });
         continue;
       }
       // State changed or large drift → fall through to reset.
     }
 
-    state.progressTrackers.set(key, { startOffset: serverOffset, startTime: now, duration, paused });
+    state.progressTrackers.set(key, {
+      startOffset: serverOffset,
+      startTime: now,
+      duration,
+      paused,
+    });
   }
 
   // Remove trackers for sessions that ended.
@@ -165,14 +173,14 @@ export function startProgressInterpolation(sessions) {
       if (tracker.paused || tracker.duration === 0) continue;
       anyRunning = true;
 
-      const elapsed    = t - tracker.startTime;
+      const elapsed = t - tracker.startTime;
       const liveOffset = Math.min(tracker.startOffset + elapsed, tracker.duration);
-      const pct        = Math.min(100, (liveOffset / tracker.duration) * 100);
+      const pct = Math.min(100, (liveOffset / tracker.duration) * 100);
 
       const barEl = sessionEl('.session-progress-bar', key);
       if (barEl) barEl.style.width = `${pct.toFixed(2)}%`;
 
-      const currentStr  = formatDuration(liveOffset, 'ms');
+      const currentStr = formatDuration(liveOffset, 'ms');
       const durationStr = formatDuration(tracker.duration, 'ms');
 
       const textEl = sessionEl('.session-progress-text', key);
@@ -200,12 +208,12 @@ export function startProgressInterpolation(sessions) {
  * @param {object[]} sessions
  */
 export function renderActiveSessions(sessions) {
-  const grid    = state.DOM.sessionsGrid;
-  const badge   = state.DOM.sessionsCountBadge;
+  const grid = state.DOM.sessionsGrid;
+  const badge = state.DOM.sessionsCountBadge;
   const miniList = state.DOM.overviewMiniList;
 
-  const newSessionIds    = sessions.map(s => s.sessionKey || s.ratingKey).join(',');
-  const sessionsChanged  = newSessionIds !== state.lastRenderedSessionIds;
+  const newSessionIds = sessions.map((s) => s.sessionKey || s.ratingKey).join(',');
+  const sessionsChanged = newSessionIds !== state.lastRenderedSessionIds;
   state.lastRenderedSessionIds = newSessionIds;
 
   badge.textContent = `${sessions.length} Active`;
@@ -213,17 +221,20 @@ export function renderActiveSessions(sessions) {
   // ── Optimised update path: only patch icons when sessions unchanged ────────
   if (!sessionsChanged) {
     for (const stream of sessions) {
-      const key         = stream.sessionKey || stream.ratingKey;
+      const key = stream.sessionKey || stream.ratingKey;
       const playerState = (stream.Player ? stream.Player.state : 'playing').toUpperCase();
-      const dotClass    = playerState === 'PLAYING'   ? 'is-playing'
-                        : playerState === 'PAUSED'    ? 'is-paused'
-                        :                               'is-buffering';
+      const dotClass =
+        playerState === 'PLAYING'
+          ? 'is-playing'
+          : playerState === 'PAUSED'
+            ? 'is-paused'
+            : 'is-buffering';
 
       const iconEl = sessionEl('.session-play-icon', key);
       if (iconEl && iconEl.dataset.state !== playerState) {
         iconEl.dataset.state = playerState;
-        iconEl.innerHTML     = getStateIcon(playerState);
-        iconEl.className     = `session-play-icon ${dotClass}`;
+        iconEl.innerHTML = getStateIcon(playerState);
+        iconEl.className = `session-play-icon ${dotClass}`;
       }
     }
     return;
@@ -239,69 +250,78 @@ export function renderActiveSessions(sessions) {
     return;
   }
 
-  grid.innerHTML = sessions.map(stream => {
-    const username     = resolveSessionUsername(stream);
-    const userThumb    = stream.User ? stream.User.thumb : '';
-    const playerDevice = stream.Player ? stream.Player.title : 'Unknown Player';
+  grid.innerHTML = sessions
+    .map((stream) => {
+      const username = resolveSessionUsername(stream);
+      const userThumb = stream.User ? stream.User.thumb : '';
+      const playerDevice = stream.Player ? stream.Player.title : 'Unknown Player';
 
-    const viewOffset  = stream.viewOffset || 0;
-    const duration    = stream.duration   || 0;
-    const progressPct = duration > 0 ? Math.round((viewOffset / duration) * 100) : 0;
-    const currentStr  = formatDuration(viewOffset, 'ms');
-    const durationStr = formatDuration(duration, 'ms');
+      const viewOffset = stream.viewOffset || 0;
+      const duration = stream.duration || 0;
+      const progressPct = duration > 0 ? Math.round((viewOffset / duration) * 100) : 0;
+      const currentStr = formatDuration(viewOffset, 'ms');
+      const durationStr = formatDuration(duration, 'ms');
 
-    // ── Title strings ──
-    let mainTitle;
-    let subTitle;
-    if (stream.type === 'episode') {
-      mainTitle = stream.grandparentTitle || 'TV Show';
-      subTitle  = `S${String(stream.parentIndex || '').padStart(2, '0')} · E${String(stream.index || '').padStart(2, '0')} - ${stream.title || ''}`;
-    } else if (stream.type === 'track') {
-      mainTitle = stream.title || 'Track';
-      subTitle  = `${stream.grandparentTitle || 'Artist'} - ${stream.parentTitle || 'Album'}`;
-    } else {
-      mainTitle = stream.title || 'Movie';
-      subTitle  = stream.year ? `Movie · ${stream.year}` : 'Movie';
-    }
+      // ── Title strings ──
+      let mainTitle;
+      let subTitle;
+      if (stream.type === 'episode') {
+        mainTitle = stream.grandparentTitle || 'TV Show';
+        subTitle = `S${String(stream.parentIndex || '').padStart(2, '0')} · E${String(stream.index || '').padStart(2, '0')} - ${stream.title || ''}`;
+      } else if (stream.type === 'track') {
+        mainTitle = stream.title || 'Track';
+        subTitle = `${stream.grandparentTitle || 'Artist'} - ${stream.parentTitle || 'Album'}`;
+      } else {
+        mainTitle = stream.title || 'Movie';
+        subTitle = stream.year ? `Movie · ${stream.year}` : 'Movie';
+      }
 
-    // ── Player state ──
-    const playerState  = (stream.Player ? stream.Player.state : 'playing').toUpperCase();
-    const stateDotClass = playerState === 'PAUSED'    ? 'is-paused'
-                        : playerState === 'BUFFERING' ? 'is-buffering'
-                        :                               'is-playing';
+      // ── Player state ──
+      const playerState = (stream.Player ? stream.Player.state : 'playing').toUpperCase();
+      const stateDotClass =
+        playerState === 'PAUSED'
+          ? 'is-paused'
+          : playerState === 'BUFFERING'
+            ? 'is-buffering'
+            : 'is-playing';
 
-    // ── Media info badges ──
-    const mediaTags = _buildMediaTags(stream);
-    const mediaTagsHtml = mediaTags.map(tag => `<span class="badge badge-info">${escapeHtml(tag)}</span>`).join('');
+      // ── Media info badges ──
+      const mediaTags = _buildMediaTags(stream);
+      const mediaTagsHtml = mediaTags
+        .map((tag) => `<span class="badge badge-info">${escapeHtml(tag)}</span>`)
+        .join('');
 
-    // ── Thumbnails ──
-    let thumbPath;
-    if (stream.type === 'episode') {
-      thumbPath = stream.grandparentThumb || stream.parentThumb || stream.thumb;
-    } else if (stream.type === 'track') {
-      thumbPath = stream.parentThumb || stream.grandparentThumb || stream.thumb;
-    } else {
-      thumbPath = stream.thumb || stream.parentThumb;
-    }
-    const transcodedThumb = thumbPath
-      ? `${state.plexUrl}/photo/:/transcode?url=${encodeURIComponent(thumbPath)}&width=300&height=300&minSize=1&X-Plex-Token=${state.plexToken}`
-      : '';
+      // ── Thumbnails ──
+      let thumbPath;
+      if (stream.type === 'episode') {
+        thumbPath = stream.grandparentThumb || stream.parentThumb || stream.thumb;
+      } else if (stream.type === 'track') {
+        thumbPath = stream.parentThumb || stream.grandparentThumb || stream.thumb;
+      } else {
+        thumbPath = stream.thumb || stream.parentThumb;
+      }
+      const transcodedThumb = thumbPath
+        ? `${state.plexUrl}/photo/:/transcode?url=${encodeURIComponent(thumbPath)}&width=300&height=300&minSize=1&X-Plex-Token=${state.plexToken}`
+        : '';
 
-    // Route avatar through Plex photo proxy so it loads with authentication.
-    const avatarSrc = userThumb
-      ? `${state.plexUrl}/photo/:/transcode?url=${encodeURIComponent(userThumb)}&width=64&height=64&minSize=1&X-Plex-Token=${state.plexToken}`
-      : '';
+      // Route avatar through Plex photo proxy so it loads with authentication.
+      const avatarSrc = userThumb
+        ? `${state.plexUrl}/photo/:/transcode?url=${encodeURIComponent(userThumb)}&width=64&height=64&minSize=1&X-Plex-Token=${state.plexToken}`
+        : '';
 
-    const bwMbps      = stream.Session ? (parseInt(stream.Session.bandwidth, 10) / 1000).toFixed(1) : '0';
-    const sessionKey  = stream.sessionKey || stream.ratingKey;
+      const bwMbps = stream.Session
+        ? (parseInt(stream.Session.bandwidth, 10) / 1000).toFixed(1)
+        : '0';
+      const sessionKey = stream.sessionKey || stream.ratingKey;
 
-    return `
+      return `
       <div class="session-card">
 
         <div class="session-thumb-col">
-          ${transcodedThumb
-            ? `<img src="${escapeHtml(transcodedThumb)}" class="session-media-thumb" alt="${escapeHtml(mainTitle)}">`
-            : `<div class="session-thumb-placeholder">
+          ${
+            transcodedThumb
+              ? `<img src="${escapeHtml(transcodedThumb)}" class="session-media-thumb" alt="${escapeHtml(mainTitle)}">`
+              : `<div class="session-thumb-placeholder">
                 <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
                   <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect>
                   <line x1="7" y1="2" x2="7" y2="22"></line>
@@ -355,7 +375,8 @@ export function renderActiveSessions(sessions) {
         </div>
       </div>
     `;
-  }).join('');
+    })
+    .join('');
 }
 
 /**
@@ -368,15 +389,18 @@ function renderMiniSessions(miniList, sessions) {
     miniList.innerHTML = emptySessionsHTML('sm');
     return;
   }
-  miniList.innerHTML = sessions.slice(0, 3).map(session => {
-    const user      = resolveSessionUsername(session);
-    const userThumb = session.User ? session.User.thumb : '';
-    const device    = session.Player ? session.Player.title : 'Unknown Device';
-    const titleStr  = session.type === 'episode'
-      ? `${session.grandparentTitle} - S${String(session.parentIndex || '').padStart(2, '0')}E${String(session.index || '').padStart(2, '0')}`
-      : session.title;
+  miniList.innerHTML = sessions
+    .slice(0, 3)
+    .map((session) => {
+      const user = resolveSessionUsername(session);
+      const userThumb = session.User ? session.User.thumb : '';
+      const device = session.Player ? session.Player.title : 'Unknown Device';
+      const titleStr =
+        session.type === 'episode'
+          ? `${session.grandparentTitle} - S${String(session.parentIndex || '').padStart(2, '0')}E${String(session.index || '').padStart(2, '0')}`
+          : session.title;
 
-    return `
+      return `
       <div class="mini-session-row">
         ${avatarHTML(user, userThumb, ' font-size: 11px; width: 24px; height: 24px;')}
         <div class="mini-session-info">
@@ -385,7 +409,8 @@ function renderMiniSessions(miniList, sessions) {
         </div>
       </div>
     `;
-  }).join('');
+    })
+    .join('');
 }
 
 // ── Private helpers ───────────────────────────────────────────────────────────
@@ -398,7 +423,7 @@ function renderMiniSessions(miniList, sessions) {
  */
 function _buildMediaTags(stream) {
   const tags = [];
-  const ts   = stream.TranscodeSession;
+  const ts = stream.TranscodeSession;
   const media = stream.Media?.[0];
 
   if (ts) {
@@ -407,31 +432,30 @@ function _buildMediaTags(stream) {
 
     if (isVideoTranscode || isAudioTranscode) {
       const fromCodec = media?.videoCodec?.toUpperCase() || '';
-      const height    = ts.height ? `${ts.height}p` : '';
-      const audioTag  = isAudioTranscode
-        ? (ts.audioCodec?.toUpperCase() || '')
-        : (media?.audioCodec?.toUpperCase() || '');
-      if (height)    tags.push(height);
+      const height = ts.height ? `${ts.height}p` : '';
+      const audioTag = isAudioTranscode
+        ? ts.audioCodec?.toUpperCase() || ''
+        : media?.audioCodec?.toUpperCase() || '';
+      if (height) tags.push(height);
       if (fromCodec) tags.push(fromCodec);
-      if (audioTag)  tags.push(audioTag);
+      if (audioTag) tags.push(audioTag);
     } else {
       // Direct stream - show native specs.
       const vCodec = media?.videoCodec?.toUpperCase() || '';
-      const vRes   = formatResolution(media?.videoResolution);
+      const vRes = formatResolution(media?.videoResolution);
       const aCodec = media?.audioCodec?.toUpperCase() || '';
-      if (vRes)   tags.push(vRes);
+      if (vRes) tags.push(vRes);
       if (vCodec) tags.push(vCodec);
       if (aCodec) tags.push(aCodec);
     }
   } else {
     const vCodec = media?.videoCodec?.toUpperCase() || '';
-    const vRes   = formatResolution(media?.videoResolution);
+    const vRes = formatResolution(media?.videoResolution);
     const aCodec = media?.audioCodec?.toUpperCase() || '';
-    if (vRes)   tags.push(vRes);
+    if (vRes) tags.push(vRes);
     if (vCodec) tags.push(vCodec);
     if (aCodec) tags.push(aCodec);
   }
 
   return tags;
 }
-

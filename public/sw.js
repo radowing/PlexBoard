@@ -7,34 +7,38 @@ const ASSETS_TO_CACHE = [
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/icon-192-maskable.png',
-  '/icons/icon-512-maskable.png'
+  '/icons/icon-512-maskable.png',
 ];
 
 // Pre-cache app shell and static local assets
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME)
+    caches
+      .open(CACHE_NAME)
       .then((cache) => {
         console.log('[Service Worker] Pre-caching app shell assets');
         return cache.addAll(ASSETS_TO_CACHE);
       })
-      .then(() => self.skipWaiting())
+      .then(() => self.skipWaiting()),
   );
 });
 
 // Clean up old caches on activation
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames.map((cacheName) => {
-          if (cacheName !== CACHE_NAME) {
-            console.log('[Service Worker] Removing old cache:', cacheName);
-            return caches.delete(cacheName);
-          }
-        })
-      );
-    }).then(() => self.clients.claim())
+    caches
+      .keys()
+      .then((cacheNames) => {
+        return Promise.all(
+          cacheNames.map((cacheName) => {
+            if (cacheName !== CACHE_NAME) {
+              console.log('[Service Worker] Removing old cache:', cacheName);
+              return caches.delete(cacheName);
+            }
+          }),
+        );
+      })
+      .then(() => self.clients.claim()),
   );
 });
 
@@ -53,11 +57,10 @@ self.addEventListener('fetch', (event) => {
   //   On Vercel production the font is served from the same domain context.
   // - Dynamic API requests (plex.tv, custom server URLs) -> network only (do NOT cache)
   const isLocalAsset = url.origin === self.location.origin;
-  const isCdnAsset = (
+  const isCdnAsset =
     url.hostname === 'cdn.jsdelivr.net' ||
     url.hostname === 'fonts.googleapis.com' ||
-    url.hostname === 'fonts.gstatic.com'
-  );
+    url.hostname === 'fonts.gstatic.com';
 
   // If it's not a local or known-safe CDN asset, pass straight to the network
   if (!isLocalAsset && !isCdnAsset) {
@@ -81,7 +84,7 @@ self.addEventListener('fetch', (event) => {
         })
         .catch(() => {
           return caches.match(event.request);
-        })
+        }),
     );
   } else {
     // Caching policy for static/CDN assets (Stale-While-Revalidate):
@@ -109,8 +112,7 @@ self.addEventListener('fetch', (event) => {
           }
           return fetchPromise;
         });
-      })
+      }),
     );
   }
 });
-

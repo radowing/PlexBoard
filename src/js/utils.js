@@ -12,7 +12,7 @@ const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'
  */
 export function escapeHtml(value) {
   if (value === null || value === undefined) return '';
-  return String(value).replace(/[&<>"']/g, ch => HTML_ESCAPES[ch]);
+  return String(value).replace(/[&<>"']/g, (ch) => HTML_ESCAPES[ch]);
 }
 
 /**
@@ -63,7 +63,11 @@ export function formatRelativeTime(epochSeconds) {
   if (diff < day) return `${Math.floor(diff / hr)}h ago`;
   if (diff < 2 * day) return 'Yesterday';
 
-  return new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  return new Date(ms).toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
 }
 
 /**
@@ -104,10 +108,10 @@ export function formatDuration(value, inputUnit = 'auto') {
  */
 export function formatStatsDuration(totalSec) {
   if (!totalSec || totalSec <= 0) return '0m';
-  const days  = Math.floor(totalSec / 86400);
+  const days = Math.floor(totalSec / 86400);
   const hours = Math.floor((totalSec % 86400) / 3600);
-  const mins  = Math.floor((totalSec % 3600) / 60);
-  if (days > 0)  return `${days}d ${hours}h`;
+  const mins = Math.floor((totalSec % 3600) / 60);
+  if (days > 0) return `${days}d ${hours}h`;
   if (hours > 0) return `${hours}h ${mins}m`;
   return `${mins}m`;
 }
@@ -124,24 +128,31 @@ export function formatStatsDuration(totalSec) {
  * @returns {string} Normalized, display-ready platform label
  */
 export function normalizePlatform(platform, product, name) {
-  const p  = (platform || '').trim();
-  const pr = (product  || '').trim();
-  const nm = (name     || '').trim();
+  const p = (platform || '').trim();
+  const pr = (product || '').trim();
+  const nm = (name || '').trim();
 
   // ── Framework-based clients ──────────────────────────────────────────────
   // These report the framework name as platform instead of the real OS.
   // We detect them by product/app name and map to a friendlier label.
-  const frameworkPlatforms = ['flutter', 'react native', 'electron', 'capacitor', 'cordova', 'xamarin'];
+  const frameworkPlatforms = [
+    'flutter',
+    'react native',
+    'electron',
+    'capacitor',
+    'cordova',
+    'xamarin',
+  ];
   const isFramework = frameworkPlatforms.includes(p.toLowerCase());
 
   if (isFramework) {
     // Known Flutter / cross-platform Plex clients
     const knownClients = {
-      'plezy'     : 'Plezy',
-      'plexamp'   : 'Plexamp',
-      'infuse'    : 'Infuse',
-      'vidhub'    : 'VidHub',
-      'plex arc'  : 'Plex Arc',
+      plezy: 'Plezy',
+      plexamp: 'Plexamp',
+      infuse: 'Infuse',
+      vidhub: 'VidHub',
+      'plex arc': 'Plex Arc',
     };
 
     const prLower = pr.toLowerCase();
@@ -159,37 +170,36 @@ export function normalizePlatform(platform, product, name) {
 
   // ── Standard OS / platform normalization ─────────────────────────────────
   const canonicalMap = {
-    'android'       : 'Android',
-    'ios'           : 'iOS',
-    'tvos'          : 'tvOS',
-    'macos'         : 'macOS',
-    'osx'           : 'macOS',
-    'mac os x'      : 'macOS',
-    'windows'       : 'Windows',
-    'linux'         : 'Linux',
-    'chrome'        : 'Chrome',
-    'chromecast'    : 'Chromecast',
-    'roku'          : 'Roku',
-    'firetv'        : 'Fire TV',
-    'amazon'        : 'Fire TV',
-    'androidtv'     : 'Android TV',
-    'android tv'    : 'Android TV',
-    'appletv'       : 'Apple TV',
-    'apple tv'      : 'Apple TV',
-    'samsung'       : 'Samsung TV',
-    'lg'            : 'LG TV',
-    'playstation'   : 'PlayStation',
-    'xbox'          : 'Xbox',
-    'webos'         : 'LG TV',
-    'tizen'         : 'Samsung TV',
+    android: 'Android',
+    ios: 'iOS',
+    tvos: 'tvOS',
+    macos: 'macOS',
+    osx: 'macOS',
+    'mac os x': 'macOS',
+    windows: 'Windows',
+    linux: 'Linux',
+    chrome: 'Chrome',
+    chromecast: 'Chromecast',
+    roku: 'Roku',
+    firetv: 'Fire TV',
+    amazon: 'Fire TV',
+    androidtv: 'Android TV',
+    'android tv': 'Android TV',
+    appletv: 'Apple TV',
+    'apple tv': 'Apple TV',
+    samsung: 'Samsung TV',
+    lg: 'LG TV',
+    playstation: 'PlayStation',
+    xbox: 'Xbox',
+    webos: 'LG TV',
+    tizen: 'Samsung TV',
     'unknown platform': 'Unknown',
-    'unknown'       : 'Unknown',
+    unknown: 'Unknown',
   };
 
   const pLower = p.toLowerCase();
   if (canonicalMap[pLower]) return canonicalMap[pLower];
 
   // If nothing matched, capitalise the first letter of the raw value
-  return p ? (p.charAt(0).toUpperCase() + p.slice(1)) : 'Unknown';
+  return p ? p.charAt(0).toUpperCase() + p.slice(1) : 'Unknown';
 }
-

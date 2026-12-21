@@ -67,21 +67,25 @@ export async function discoverAndSelectServer(userToken) {
     const response = await fetch('https://plex.tv/api/v2/resources?includeHttps=1&includeRelay=1', {
       method: 'GET',
       headers: {
-        'Accept': 'application/json',
+        Accept: 'application/json',
         'X-Plex-Client-Identifier': clientId,
-        'X-Plex-Token': userToken
-      }
+        'X-Plex-Token': userToken,
+      },
     });
 
     if (!response.ok) throw new Error('Failed to retrieve servers');
 
     const resources = await response.json();
     state.discoveredServers = resources.filter(
-      res => res.provides && res.provides.split(',').includes('server')
+      (res) => res.provides && res.provides.split(',').includes('server'),
     );
 
     if (state.discoveredServers.length === 0) {
-      setFeedbackMessage(feedback, 'No Plex Media Servers found on your account. Verify your server is online.', 'error');
+      setFeedbackMessage(
+        feedback,
+        'No Plex Media Servers found on your account. Verify your server is online.',
+        'error',
+      );
       progressDiv.style.display = 'none';
       btnPlexLogin.disabled = false;
       return;
@@ -101,15 +105,19 @@ export async function discoverAndSelectServer(userToken) {
       state.discoveredServers.forEach((srv, index) => {
         const opt = document.createElement('option');
         opt.value = index;
-        opt.textContent = `${srv.name} (v${srv.productVersion || 'Unknown'})` + (srv.owned ? '' : ' (Shared)');
+        opt.textContent =
+          `${srv.name} (v${srv.productVersion || 'Unknown'})` + (srv.owned ? '' : ' (Shared)');
         serverSelect.appendChild(opt);
       });
       serverSelectorSection.style.display = 'flex';
     }
-
   } catch (err) {
     console.error('Error discovering servers:', err);
-    setFeedbackMessage(feedback, 'Failed to load servers. Check connection and try again.', 'error');
+    setFeedbackMessage(
+      feedback,
+      'Failed to load servers. Check connection and try again.',
+      'error',
+    );
     progressDiv.style.display = 'none';
     btnPlexLogin.disabled = false;
   }
@@ -148,7 +156,11 @@ export async function attemptConnectToServer(server) {
   const btnPlexLogin = document.getElementById('btnPlexLogin');
 
   if (!server.connections || server.connections.length === 0) {
-    setFeedbackMessage(feedback, `No network connections found for server "${server.name}".`, 'error');
+    setFeedbackMessage(
+      feedback,
+      `No network connections found for server "${server.name}".`,
+      'error',
+    );
     progressDiv.style.display = 'none';
     if (state.discoveredServers.length > 1) serverSelectorSection.style.display = 'flex';
     else btnPlexLogin.disabled = false;
@@ -164,16 +176,16 @@ export async function attemptConnectToServer(server) {
 
     const testRes = await fetch(`${workingUrl}/?X-Plex-Token=${serverToken}`, {
       method: 'GET',
-      headers: { 'Accept': 'application/json' }
+      headers: { Accept: 'application/json' },
     });
 
     if (!testRes.ok) throw new Error('Verification failed');
     const data = await testRes.json();
 
-    state.serverName    = data.MediaContainer.friendlyName || data.MediaContainer.title || server.name;
+    state.serverName = data.MediaContainer.friendlyName || data.MediaContainer.title || server.name;
     state.serverVersion = data.MediaContainer.version || '0.0.0';
-    state.plexUrl       = workingUrl;
-    state.plexToken     = serverToken;
+    state.plexUrl = workingUrl;
+    state.plexToken = serverToken;
     state.connectionStatus = 'connected';
 
     localStorage.setItem('plexUrl', workingUrl);
@@ -191,13 +203,12 @@ export async function attemptConnectToServer(server) {
 
     fetchLatestStats();
     fetchLibraries();
-
   } catch (err) {
     console.error('Failed to connect:', err);
     setFeedbackMessage(
       feedback,
       `Could not reach "${server.name}". Check network or configure Allowed Origins in Plex Settings.`,
-      'error'
+      'error',
     );
     progressDiv.style.display = 'none';
 
@@ -228,14 +239,14 @@ export async function testServerConnections(connections, token) {
     const testUrl = `${url}/?X-Plex-Token=${token}`;
 
     const timeoutPromise = new Promise((_, reject) =>
-      setTimeout(() => reject(new Error('Timeout')), TIMEOUT_MS)
+      setTimeout(() => reject(new Error('Timeout')), TIMEOUT_MS),
     );
 
     const fetchPromise = (async () => {
       const res = await fetch(testUrl, {
         method: 'GET',
-        headers: { 'Accept': 'application/json' },
-        signal: controller.signal
+        headers: { Accept: 'application/json' },
+        signal: controller.signal,
       });
       if (res.ok) return url;
       throw new Error('HTTP status error');
@@ -306,8 +317,8 @@ export async function autoConnect(url, token, silent = false) {
     try {
       testRes = await fetch(`${url}/?X-Plex-Token=${token}`, {
         method: 'GET',
-        headers: { 'Accept': 'application/json' },
-        signal: autoConnectController.signal
+        headers: { Accept: 'application/json' },
+        signal: autoConnectController.signal,
       });
     } finally {
       clearTimeout(autoConnectTimeout);
@@ -316,9 +327,10 @@ export async function autoConnect(url, token, silent = false) {
     if (!testRes.ok) throw new Error('API_ERROR');
 
     const data = await testRes.json();
-    state.plexUrl       = url;
-    state.plexToken     = token;
-    state.serverName    = data.MediaContainer.friendlyName || data.MediaContainer.title || 'Plex Server';
+    state.plexUrl = url;
+    state.plexToken = token;
+    state.serverName =
+      data.MediaContainer.friendlyName || data.MediaContainer.title || 'Plex Server';
     state.serverVersion = data.MediaContainer.version || '0.0.0';
     state.connectionStatus = 'connected';
 
@@ -333,12 +345,11 @@ export async function autoConnect(url, token, silent = false) {
       fetchLatestStats();
       fetchLibraries();
     }
-
   } catch (err) {
     console.warn('Direct connection failed. Attempting recovery via plex.tv...', err);
 
     const userToken = localStorage.getItem('plexUserToken');
-    const serverId  = localStorage.getItem('plexServerId');
+    const serverId = localStorage.getItem('plexServerId');
 
     if (userToken && serverId) {
       setFeedbackMessage(feedback, 'Reconnecting to Plex Server...', 'success');
@@ -347,42 +358,47 @@ export async function autoConnect(url, token, silent = false) {
 
       try {
         const clientId = getOrCreateClientIdentifier();
-        const response = await fetch('https://plex.tv/api/v2/resources?includeHttps=1&includeRelay=1', {
-          method: 'GET',
-          headers: {
-            'Accept': 'application/json',
-            'X-Plex-Client-Identifier': clientId,
-            'X-Plex-Token': userToken
-          }
-        });
+        const response = await fetch(
+          'https://plex.tv/api/v2/resources?includeHttps=1&includeRelay=1',
+          {
+            method: 'GET',
+            headers: {
+              Accept: 'application/json',
+              'X-Plex-Client-Identifier': clientId,
+              'X-Plex-Token': userToken,
+            },
+          },
+        );
 
         if (response.ok) {
           const resources = await response.json();
           const server = resources.find(
-            res => res.provides &&
-                   res.provides.split(',').includes('server') &&
-                   res.clientIdentifier === serverId
+            (res) =>
+              res.provides &&
+              res.provides.split(',').includes('server') &&
+              res.clientIdentifier === serverId,
           );
 
           if (server) {
             const serverToken = server.accessToken || userToken;
-            const workingUrl  = await testServerConnections(server.connections, serverToken);
+            const workingUrl = await testServerConnections(server.connections, serverToken);
 
             if (workingUrl) {
               localStorage.setItem('plexUrl', workingUrl);
               localStorage.setItem('plexToken', serverToken);
 
-              state.plexUrl   = workingUrl;
+              state.plexUrl = workingUrl;
               state.plexToken = serverToken;
 
               const verificationRes = await fetch(`${workingUrl}/?X-Plex-Token=${serverToken}`, {
                 method: 'GET',
-                headers: { 'Accept': 'application/json' }
+                headers: { Accept: 'application/json' },
               });
 
               if (verificationRes.ok) {
                 const data = await verificationRes.json();
-                state.serverName    = data.MediaContainer.friendlyName || data.MediaContainer.title || server.name;
+                state.serverName =
+                  data.MediaContainer.friendlyName || data.MediaContainer.title || server.name;
                 state.serverVersion = data.MediaContainer.version || '0.0.0';
                 state.connectionStatus = 'connected';
 
@@ -423,9 +439,9 @@ export function disconnectServer() {
   localStorage.removeItem('plexUserToken');
   localStorage.removeItem('plexServerId');
 
-  state.plexUrl       = '';
-  state.plexToken     = '';
-  state.serverName    = 'Offline';
+  state.plexUrl = '';
+  state.plexToken = '';
+  state.serverName = 'Offline';
   state.serverVersion = '0.0.0';
   state.connectionStatus = 'disconnected';
   state.accountsMap = {};
@@ -461,6 +477,5 @@ export function disconnectServer() {
 
   switchTab('overview');
 
-  import('./auth.js').then(m => m.showSetupModal());
+  import('./auth.js').then((m) => m.showSetupModal());
 }
-

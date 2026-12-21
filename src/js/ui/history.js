@@ -1,5 +1,12 @@
 import { state, HISTORY_LIMIT } from '../state.js';
-import { getPlexHeaders, fetchDevices, ensureAccountsMapLoaded, resolveAccountName, fetchMissingDurations, getItemDuration } from '../api.js';
+import {
+  getPlexHeaders,
+  fetchDevices,
+  ensureAccountsMapLoaded,
+  resolveAccountName,
+  fetchMissingDurations,
+  getItemDuration,
+} from '../api.js';
 import { formatRelativeTime, formatDuration, escapeHtml } from '../utils.js';
 
 /** Number of columns in the history table (keep in sync with index.html). */
@@ -19,7 +26,8 @@ let historyRequestSeq = 0;
  * @returns {string}
  */
 function buildHistoryUrl(start) {
-  let url = `${state.plexUrl}/status/sessions/history/all?sort=viewedAt:desc` +
+  let url =
+    `${state.plexUrl}/status/sessions/history/all?sort=viewedAt:desc` +
     `&X-Plex-Container-Start=${start}&X-Plex-Container-Size=${HISTORY_LIMIT}`;
   if (state.currentHistoryUserFilter) {
     url += `&accountID=${encodeURIComponent(state.currentHistoryUserFilter)}`;
@@ -42,12 +50,17 @@ async function loadHistoryPage(start) {
   const total = parseInt(data.MediaContainer.totalSize || rows.length, 10);
 
   const keysToFetch = rows
-    .filter(h => h.ratingKey && (
-      state.durationCache[h.ratingKey] === undefined ||
-      (!h.thumb && !h.parentThumb && !h.grandparentThumb && state.thumbCache[h.ratingKey] === undefined) ||
-      (h.type !== 'track' && !h.year && state.yearCache[h.ratingKey] === undefined)
-    ))
-    .map(h => h.ratingKey);
+    .filter(
+      (h) =>
+        h.ratingKey &&
+        (state.durationCache[h.ratingKey] === undefined ||
+          (!h.thumb &&
+            !h.parentThumb &&
+            !h.grandparentThumb &&
+            state.thumbCache[h.ratingKey] === undefined) ||
+          (h.type !== 'track' && !h.year && state.yearCache[h.ratingKey] === undefined)),
+    )
+    .map((h) => h.ratingKey);
 
   await fetchMissingDurations(keysToFetch, true);
   return { rows, total };
@@ -72,11 +85,16 @@ export async function fetchHistory() {
   updateHistoryUserFilterOptions();
   if (requestId !== historyRequestSeq) return;
 
-  tbody.innerHTML = Array(5).fill(0).map(() => `
+  tbody.innerHTML = Array(5)
+    .fill(0)
+    .map(
+      () => `
     <tr>
       <td colspan="${HISTORY_COLUMNS}"><div class="skeleton-pulse skeleton-row"></div></td>
     </tr>
-  `).join('');
+  `,
+    )
+    .join('');
 
   try {
     const { rows, total } = await loadHistoryPage((state.historyPage - 1) * HISTORY_LIMIT);
@@ -88,7 +106,6 @@ export async function fetchHistory() {
     state.historyCacheLoaded = isDefaultView;
 
     renderHistory();
-
   } catch (err) {
     if (requestId !== historyRequestSeq) return;
     console.error('Fetch watch history failed:', err);
@@ -121,22 +138,32 @@ export async function prefetchHistory() {
     const requestId = ++historyRequestSeq;
     const res = await fetch(
       `${state.plexUrl}/status/sessions/history/all?sort=viewedAt:desc&X-Plex-Container-Start=0&X-Plex-Container-Size=${HISTORY_LIMIT}&X-Plex-Token=${state.plexToken}`,
-      { headers: getPlexHeaders() }
+      { headers: getPlexHeaders() },
     );
     if (!res.ok) return; // silently skip on error
     const data = await res.json();
 
     // Only keep the result if the user hasn't moved off the default view meanwhile.
-    if (requestId !== historyRequestSeq || state.historyPage !== 1 || state.currentHistoryUserFilter) return;
+    if (
+      requestId !== historyRequestSeq ||
+      state.historyPage !== 1 ||
+      state.currentHistoryUserFilter
+    )
+      return;
 
     const rows = data.MediaContainer.Metadata || [];
     const keysToFetch = rows
-      .filter(h => h.ratingKey && (
-        state.durationCache[h.ratingKey] === undefined ||
-        (!h.thumb && !h.parentThumb && !h.grandparentThumb && state.thumbCache[h.ratingKey] === undefined) ||
-        (h.type !== 'track' && !h.year && state.yearCache[h.ratingKey] === undefined)
-      ))
-      .map(h => h.ratingKey);
+      .filter(
+        (h) =>
+          h.ratingKey &&
+          (state.durationCache[h.ratingKey] === undefined ||
+            (!h.thumb &&
+              !h.parentThumb &&
+              !h.grandparentThumb &&
+              state.thumbCache[h.ratingKey] === undefined) ||
+            (h.type !== 'track' && !h.year && state.yearCache[h.ratingKey] === undefined)),
+      )
+      .map((h) => h.ratingKey);
     await fetchMissingDurations(keysToFetch, true);
 
     if (requestId !== historyRequestSeq) return;
@@ -169,7 +196,7 @@ export function updateHistoryUserFilterOptions() {
   }
   accounts.sort((a, b) => a.name.localeCompare(b.name));
 
-  const signature = accounts.map(a => `${a.id}:${a.name}`).join('|');
+  const signature = accounts.map((a) => `${a.id}:${a.name}`).join('|');
   if (dropdown.dataset.signature === signature) return;
   dropdown.dataset.signature = signature;
 
@@ -179,7 +206,7 @@ export function updateHistoryUserFilterOptions() {
     optionsHtml.push(`<option value="${escapeHtml(id)}">${escapeHtml(name)}</option>`);
   }
   dropdown.innerHTML = optionsHtml.join('');
-  dropdown.value = accounts.some(a => a.id === currentValue) ? currentValue : '';
+  dropdown.value = accounts.some((a) => a.id === currentValue) ? currentValue : '';
 }
 
 /**
@@ -213,44 +240,56 @@ function renderHistory() {
     return;
   }
 
-  tbody.innerHTML = rows.map(row => {
-    const thumbPath = row.type === 'track'
-      ? (row.parentThumb || row.thumb || row.grandparentThumb || state.thumbCache[row.ratingKey])
-      : (row.thumb || row.parentThumb || row.grandparentThumb || state.thumbCache[row.ratingKey]);
-    let transcodedThumb = '';
-    if (thumbPath) {
-      transcodedThumb = `${state.plexUrl}/photo/:/transcode?url=${encodeURIComponent(thumbPath)}&width=100&height=60&minSize=1&X-Plex-Token=${state.plexToken}`;
-    }
+  tbody.innerHTML = rows
+    .map((row) => {
+      const thumbPath =
+        row.type === 'track'
+          ? row.parentThumb || row.thumb || row.grandparentThumb || state.thumbCache[row.ratingKey]
+          : row.thumb || row.parentThumb || row.grandparentThumb || state.thumbCache[row.ratingKey];
+      let transcodedThumb = '';
+      if (thumbPath) {
+        transcodedThumb = `${state.plexUrl}/photo/:/transcode?url=${encodeURIComponent(thumbPath)}&width=100&height=60&minSize=1&X-Plex-Token=${state.plexToken}`;
+      }
 
-    let mainTitle;
-    let subTitle;
-    if (row.type === 'episode') {
-      mainTitle = row.grandparentTitle || 'TV Show';
-      subTitle = `S${String(row.parentIndex || '').padStart(2, '0')} · E${String(row.index || '').padStart(2, '0')} - ${row.title || ''}`;
-    } else if (row.type === 'track') {
-      mainTitle = row.title || 'Track';
-      subTitle = `${row.grandparentTitle || 'Artist'} - ${row.parentTitle || 'Album'}`;
-    } else {
-      mainTitle = row.title || 'Movie';
-      const movieYear = row.year || state.yearCache[row.ratingKey];
-      subTitle = movieYear ? `${movieYear} · Movie` : 'Movie';
-    }
+      let mainTitle;
+      let subTitle;
+      if (row.type === 'episode') {
+        mainTitle = row.grandparentTitle || 'TV Show';
+        subTitle = `S${String(row.parentIndex || '').padStart(2, '0')} · E${String(row.index || '').padStart(2, '0')} - ${row.title || ''}`;
+      } else if (row.type === 'track') {
+        mainTitle = row.title || 'Track';
+        subTitle = `${row.grandparentTitle || 'Artist'} - ${row.parentTitle || 'Album'}`;
+      } else {
+        mainTitle = row.title || 'Movie';
+        const movieYear = row.year || state.yearCache[row.ratingKey];
+        subTitle = movieYear ? `${movieYear} · Movie` : 'Movie';
+      }
 
-    const dateStr = formatRelativeTime(row.viewedAt);
-    const durSec = getItemDuration(row);
-    const hasRealDur = (row.duration && row.duration > 0) || (row.ratingKey && typeof state.durationCache[row.ratingKey] === 'number');
-    const durationStr = hasRealDur ? formatDuration(durSec, 'sec') : `~${formatDuration(durSec, 'sec')}`;
-    const user = resolveAccountName(row);
-    const deviceObj = state.devicesMap[row.deviceID];
-    const device = deviceObj ? (deviceObj.name || 'Unknown Player') : (row.device || 'Unknown Player');
+      const dateStr = formatRelativeTime(row.viewedAt);
+      const durSec = getItemDuration(row);
+      const hasRealDur =
+        (row.duration && row.duration > 0) ||
+        (row.ratingKey && typeof state.durationCache[row.ratingKey] === 'number');
+      const durationStr = hasRealDur
+        ? formatDuration(durSec, 'sec')
+        : `~${formatDuration(durSec, 'sec')}`;
+      const user = resolveAccountName(row);
+      const deviceObj = state.devicesMap[row.deviceID];
+      const device = deviceObj
+        ? deviceObj.name || 'Unknown Player'
+        : row.device || 'Unknown Player';
 
-    return `
+      return `
       <tr>
         <td>
           <div class="history-thumb-cell">
-            ${transcodedThumb ? `<img src="${escapeHtml(transcodedThumb)}" class="history-thumb" alt="">` : `
+            ${
+              transcodedThumb
+                ? `<img src="${escapeHtml(transcodedThumb)}" class="history-thumb" alt="">`
+                : `
               <div class="bg-surface-elevated w-full h-full flex-col items-center justify-center">🎬</div>
-            `}
+            `
+            }
           </div>
         </td>
         <td>
@@ -265,12 +304,13 @@ function renderHistory() {
         <td title="${escapeHtml(device)}">${escapeHtml(device)}</td>
       </tr>
     `;
-  }).join('');
+    })
+    .join('');
 
   // The server applies the user filter, so its total covers the filtered set.
   state.DOM.historyPagLabel.textContent = `Page ${state.historyPage}`;
   state.DOM.btnPrevHistory.disabled = state.historyPage === 1;
-  state.DOM.btnNextHistory.disabled = (state.historyPage * HISTORY_LIMIT) >= state.historyTotalCount;
+  state.DOM.btnNextHistory.disabled = state.historyPage * HISTORY_LIMIT >= state.historyTotalCount;
 }
 
 export function changeHistoryPage(direction) {
@@ -285,12 +325,12 @@ export function exportHistoryCSV() {
   const headers = ['Title', 'Subtitle', 'User', 'Date Watched', 'Duration (min)', 'Device'];
   const csvLines = [headers.join(',')];
 
-  rows.forEach(row => {
+  rows.forEach((row) => {
     let mainTitle = row.title || '';
     let subTitle;
     if (row.type === 'episode') {
       mainTitle = row.grandparentTitle || 'TV Show';
-      subTitle = `S${String(row.parentIndex || '').padStart(2,'0')}E${String(row.index || '').padStart(2,'0')} - ${row.title || ''}`;
+      subTitle = `S${String(row.parentIndex || '').padStart(2, '0')}E${String(row.index || '').padStart(2, '0')} - ${row.title || ''}`;
     } else if (row.type === 'track') {
       subTitle = `${row.grandparentTitle || ''} - ${row.parentTitle || ''}`;
     } else {
@@ -302,11 +342,11 @@ export function exportHistoryCSV() {
     const durationMin = (durSec / 60).toFixed(1);
     const user = resolveAccountName(row);
     const deviceObj = state.devicesMap[row.deviceID];
-    const device = deviceObj ? (deviceObj.name || '') : (row.device || '');
+    const device = deviceObj ? deviceObj.name || '' : row.device || '';
 
     // Quote every field; prefix values that a spreadsheet would run as a
     // formula (=, +, -, @) so a crafted title can't execute on open.
-    const escape = v => {
+    const escape = (v) => {
       let s = String(v);
       if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
       return `"${s.replace(/"/g, '""')}"`;
@@ -318,7 +358,7 @@ export function exportHistoryCSV() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `plexboard-history-${new Date().toISOString().slice(0,10)}.csv`;
+  a.download = `plexboard-history-${new Date().toISOString().slice(0, 10)}.csv`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

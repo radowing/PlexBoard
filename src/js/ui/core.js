@@ -7,44 +7,45 @@ import { rebuildStatsCharts } from './stats.js';
 
 export function setFeedbackMessage(element, message, type = 'error') {
   if (!element) return;
-  const iconSvg = type === 'success'
-    ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>'
-    : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>';
+  const iconSvg =
+    type === 'success'
+      ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>'
+      : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>';
   element.className = `feedback-message ${type}`;
   element.innerHTML = `${iconSvg} <span>${escapeHtml(message)}</span>`;
   element.style.display = 'flex';
 }
 
 export function initDOMCache() {
-  state.DOM.kpiActiveStreams    = document.getElementById('kpiActiveStreams');
-  state.DOM.kpiTranscoding     = document.getElementById('kpiTranscoding');
-  state.DOM.kpiLibraries       = document.getElementById('kpiLibraries');
-  state.DOM.kpiServerVersion   = document.getElementById('kpiServerVersion');
-  state.DOM.refreshCircle      = document.getElementById('refreshCircle');
+  state.DOM.kpiActiveStreams = document.getElementById('kpiActiveStreams');
+  state.DOM.kpiTranscoding = document.getElementById('kpiTranscoding');
+  state.DOM.kpiLibraries = document.getElementById('kpiLibraries');
+  state.DOM.kpiServerVersion = document.getElementById('kpiServerVersion');
+  state.DOM.refreshCircle = document.getElementById('refreshCircle');
   state.DOM.refreshCircleTrack = document.getElementById('refreshCircleTrack');
-  state.DOM.statusDot          = document.getElementById('statusDot');
-  state.DOM.globalCorsWarning  = document.getElementById('globalCorsWarning');
-  state.DOM.sessionsGrid       = document.getElementById('sessionsGrid');
+  state.DOM.statusDot = document.getElementById('statusDot');
+  state.DOM.globalCorsWarning = document.getElementById('globalCorsWarning');
+  state.DOM.sessionsGrid = document.getElementById('sessionsGrid');
   state.DOM.sessionsCountBadge = document.getElementById('sessionsCountBadge');
-  state.DOM.overviewMiniList   = document.getElementById('overviewMiniSessionsList');
-  state.DOM.historyTableBody   = document.getElementById('historyTableBody');
-  state.DOM.historyUserFilter  = document.getElementById('historyUserFilter');
-  state.DOM.historyPagLabel    = document.getElementById('historyPaginationLabel');
-  state.DOM.btnPrevHistory     = document.getElementById('btnPrevHistory');
-  state.DOM.btnNextHistory     = document.getElementById('btnNextHistory');
-  state.DOM.retryCountdown     = document.getElementById('retryCountdown');
+  state.DOM.overviewMiniList = document.getElementById('overviewMiniSessionsList');
+  state.DOM.historyTableBody = document.getElementById('historyTableBody');
+  state.DOM.historyUserFilter = document.getElementById('historyUserFilter');
+  state.DOM.historyPagLabel = document.getElementById('historyPaginationLabel');
+  state.DOM.btnPrevHistory = document.getElementById('btnPrevHistory');
+  state.DOM.btnNextHistory = document.getElementById('btnNextHistory');
+  state.DOM.retryCountdown = document.getElementById('retryCountdown');
   state.DOM.btnRetryConnection = document.getElementById('btnRetryConnection');
 }
 
 export function switchTab(tabId) {
-  if (state.activeTab === tabId && tabId !== 'history') return; 
+  if (state.activeTab === tabId && tabId !== 'history') return;
   state.activeTab = tabId;
-  
-  document.querySelectorAll('.sidebar-nav-item').forEach(btn => {
+
+  document.querySelectorAll('.sidebar-nav-item').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.tab === tabId);
   });
 
-  document.querySelectorAll('.tab-view').forEach(view => {
+  document.querySelectorAll('.tab-view').forEach((view) => {
     view.classList.toggle('active', view.id === `view-${tabId}`);
   });
 
@@ -69,7 +70,7 @@ export function toggleTheme() {
   }
   localStorage.setItem('plexboardTheme', state.theme);
   updateThemeToggleIcon();
-  
+
   if (state.bandwidthChartInstance) {
     state.bandwidthChartInstance.destroy();
     state.bandwidthChartInstance = null;
@@ -106,7 +107,7 @@ export function updateThemeToggleIcon() {
 }
 
 export function getAvatarColor(username) {
-  if (!username) username = "Unknown";
+  if (!username) username = 'Unknown';
   if (state.avatarColorCache.has(username)) return state.avatarColorCache.get(username);
   let hash = 0;
   for (let i = 0; i < username.length; i++) {
@@ -117,4 +118,3 @@ export function getAvatarColor(username) {
   state.avatarColorCache.set(username, color);
   return color;
 }
-
