@@ -4,7 +4,7 @@
 // server-connection code live in separate, focused modules.
 
 import { state } from './state.js';
-import { getOrCreateClientIdentifier } from './auth.js';
+import { getOrCreateClientIdentifier } from './clientId.js';
 import { setFeedbackMessage, switchTab } from './ui/core.js';
 import { fetchLatestStats } from './ui/overview.js';
 import { fetchLibraries } from './ui/libraries.js';
@@ -430,6 +430,11 @@ export function disconnectServer() {
   state.connectionStatus = 'disconnected';
   state.accountsMap = {};
   state.accountsMapPromise = null;
+  state.lastRenderedSessionIds = null;
+  state.historyCacheLoaded = false;
+  state.historyPage = 1;
+  state.currentHistoryUserFilter = '';
+  document.getElementById('historyUserFilter').value = '';
 
   document.getElementById('topBarServerName').textContent = '';
   document.getElementById('topBarServerVersion').textContent = '';

@@ -26,8 +26,8 @@ A sleek, responsive, and lightweight real-time dashboard for monitoring your Ple
 
 ### 📜 History
 - Paginated log of recently played media with thumbnails.
-- **Filter by user** to isolate specific viewing history.
-- **CSV Export** - download the current filtered history page as a spreadsheet.
+- **Filter by user** - filtering happens on the server, so it covers your whole history, not just the page on screen. Every account on the server is listed.
+- **CSV Export** - download the history page on screen as a spreadsheet.
 
 ### 📈 Statistics *(Last 30 Days)*
 - **KPI Strip**: total plays, total watch time, unique users, unique titles, and average daily plays.
@@ -42,7 +42,7 @@ A sleek, responsive, and lightweight real-time dashboard for monitoring your Ple
 
 ### ⚙️ General
 - **Dark & Light Mode** - follows system preference or toggle manually.
-- **Keyboard Shortcuts**: Press `1`–`4` to jump between tabs (Overview, Sessions, History, Stats), or `R` to manually refresh.
+- **Keyboard Shortcuts**: Press `1`–`4` to jump between tabs (Overview, Sessions, History, Stats), or `R` to manually refresh. Every control can be reached with `Tab` and shows a focus ring.
 - **Installable PWA** - add to your home screen on mobile or desktop.
 
 ---
@@ -86,7 +86,7 @@ PlexBoard fetches data directly from your Plex server in the browser. You **must
 
 1. Open Plex Web App → **Settings** → **Network** (enable "Show Advanced").
 2. Find **Allowed Origins**.
-3. Add your PlexBoard URL (e.g. `https://plexboard-app.vercel.app` or `http://localhost:5173`).
+3. Add your PlexBoard URL (e.g. `https://plexboard-app.vercel.app` or `http://localhost:5173`). Add only that address: don't use `*`, and don't install browser extensions that turn off CORS.
 4. Click **Save Changes**.
 
 ### Log In & Connect
@@ -101,6 +101,9 @@ PlexBoard fetches data directly from your Plex server in the browser. You **must
 
 ```
 ├── index.html            # Single-page app shell & all UI layouts
+├── CLAUDE.md             # Notes for Claude Code sessions (conventions, safety rules)
+├── docs/
+│   └── ROADMAP.md        # Upgrade plan and progress
 ├── package.json
 ├── vite.config.js
 ├── src/
@@ -111,6 +114,7 @@ PlexBoard fetches data directly from your Plex server in the browser. You **must
 │       ├── state.js      # Global reactive state
 │       ├── api.js        # Plex API calls
 │       ├── auth.js       # Plex OAuth flow & setup modal
+│       ├── clientId.js   # Per-browser X-Plex-Client-Identifier
 │       ├── connection.js # Server discovery, testing, & auto-connect
 │       ├── timers.js     # Polling interval and SVG countdown ring
 │       ├── utils.js      # Shared utility functions
@@ -126,6 +130,12 @@ PlexBoard fetches data directly from your Plex server in the browser. You **must
 │   ├── manifest.json     # PWA manifest
 │   └── icons/            # PWA app icons
 ```
+
+---
+
+## 🗺️ Roadmap
+
+PlexBoard is being upgraded in phases: security and bug fixes first, then tooling and performance, then new features. See [docs/ROADMAP.md](./docs/ROADMAP.md) for what's done and what's next.
 
 ---
 

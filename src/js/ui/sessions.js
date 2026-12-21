@@ -3,7 +3,7 @@
 // bar interpolation between API polling cycles.
 
 import { state } from '../state.js';
-import { formatDuration } from '../utils.js';
+import { formatDuration, escapeHtml, formatResolution } from '../utils.js';
 import { getAvatarColor } from './core.js';
 import { resolveAccountName } from '../api.js';
 
@@ -69,6 +69,28 @@ function emptySessionsHTML(size = 'lg') {
       <p class="empty-state-title">No active streams</p>
     </div>
   `;
+}
+
+/**
+ * Build a user avatar: the image when there is one, else the initial.
+ * A broken image is swapped for the initial by the delegated handler in
+ * main.js (data-fallback), so no inline event handler is needed.
+ * @param {string} name
+ * @param {string} src
+ * @param {string} [extraStyle]
+ * @returns {string}
+ */
+function avatarHTML(name, src, extraStyle = '') {
+  const initial = escapeHtml((name || '?').charAt(0));
+  const inner = src
+    ? `<img src="${escapeHtml(src)}" alt="" data-fallback="${initial}">`
+    : initial;
+  return `<div class="user-avatar" style="background-color: ${getAvatarColor(name)};${extraStyle}">${inner}</div>`;
+}
+
+/** Find the element for a session key, escaping the key for the selector. */
+function sessionEl(selector, key) {
+  return document.querySelector(`${selector}[data-session-key="${CSS.escape(String(key))}"]`);
 }
 
 // ── Progress Interpolation ────────────────────────────────────────────────────
@@ -148,16 +170,16 @@ export function startProgressInterpolation(sessions) {
       const liveOffset = Math.min(tracker.startOffset + elapsed, tracker.duration);
       const pct        = Math.min(100, (liveOffset / tracker.duration) * 100);
 
-      const barEl = document.querySelector(`.session-progress-bar[data-session-key="${key}"]`);
+      const barEl = sessionEl('.session-progress-bar', key);
       if (barEl) barEl.style.width = `${pct.toFixed(2)}%`;
 
       const currentStr  = formatDuration(liveOffset, 'ms');
       const durationStr = formatDuration(tracker.duration, 'ms');
 
-      const textEl = document.querySelector(`.session-progress-text[data-session-key="${key}"]`);
+      const textEl = sessionEl('.session-progress-text', key);
       if (textEl) textEl.textContent = `${currentStr} / ${durationStr}`;
 
-      const pctEl = document.querySelector(`.session-progress-pct[data-session-key="${key}"]`);
+      const pctEl = sessionEl('.session-progress-pct', key);
       if (pctEl) pctEl.textContent = `${Math.round(pct)}%`;
     }
 
@@ -189,35 +211,6 @@ export function renderActiveSessions(sessions) {
 
   badge.textContent = `${sessions.length} Active`;
 
-  // ── Mini sessions list (Overview sidebar) ─────────────────────────────────
-  if (sessions.length === 0) {
-    miniList.innerHTML = emptySessionsHTML('sm');
-  } else {
-    miniList.innerHTML = sessions.slice(0, 3).map(session => {
-      const user      = resolveSessionUsername(session);
-      const userThumb = session.User ? session.User.thumb : '';
-      const device    = session.Player ? session.Player.title : 'Unknown Device';
-      const titleStr  = session.type === 'episode'
-        ? `${session.grandparentTitle} - S${String(session.parentIndex || '').padStart(2, '0')}E${String(session.index || '').padStart(2, '0')}`
-        : session.title;
-
-      return `
-        <div class="mini-session-row">
-          <div class="user-avatar" style="background-color: ${getAvatarColor(user)}; font-size: 11px; width: 24px; height: 24px;">
-            ${userThumb
-              ? `<img src="${userThumb}" alt="${user}" onerror="this.style.display='none'; this.parentElement.textContent='${user.charAt(0)}';">`
-              : user.charAt(0)
-            }
-          </div>
-          <div class="mini-session-info">
-            <div class="mini-session-title" title="${titleStr}">${titleStr}</div>
-            <div class="mini-session-subtitle">${user} • ${device}</div>
-          </div>
-        </div>
-      `;
-    }).join('');
-  }
-
   // ── Optimised update path: only patch icons when sessions unchanged ────────
   if (!sessionsChanged) {
     for (const stream of sessions) {
@@ -227,7 +220,7 @@ export function renderActiveSessions(sessions) {
                         : playerState === 'PAUSED'    ? 'is-paused'
                         :                               'is-buffering';
 
-      const iconEl = document.querySelector(`.session-play-icon[data-session-key="${key}"]`);
+      const iconEl = sessionEl('.session-play-icon', key);
       if (iconEl && iconEl.dataset.state !== playerState) {
         iconEl.dataset.state = playerState;
         iconEl.innerHTML     = getStateIcon(playerState);
@@ -238,6 +231,10 @@ export function renderActiveSessions(sessions) {
   }
 
   // ── Full rebuild (session list changed) ───────────────────────────────────
+  // The mini list only changes when the set of sessions does, so it is
+  // rebuilt here rather than on every poll (which re-requested its images).
+  renderMiniSessions(miniList, sessions);
+
   if (sessions.length === 0) {
     grid.innerHTML = emptySessionsHTML('lg');
     return;
@@ -276,7 +273,7 @@ export function renderActiveSessions(sessions) {
 
     // ── Media info badges ──
     const mediaTags = _buildMediaTags(stream);
-    const mediaTagsHtml = mediaTags.map(tag => `<span class="badge badge-info">${tag}</span>`).join('');
+    const mediaTagsHtml = mediaTags.map(tag => `<span class="badge badge-info">${escapeHtml(tag)}</span>`).join('');
 
     // ── Thumbnails ──
     let thumbPath;
@@ -304,7 +301,7 @@ export function renderActiveSessions(sessions) {
 
         <div class="session-thumb-col">
           ${transcodedThumb
-            ? `<img src="${transcodedThumb}" class="session-media-thumb" alt="${mainTitle}">`
+            ? `<img src="${escapeHtml(transcodedThumb)}" class="session-media-thumb" alt="${escapeHtml(mainTitle)}">`
             : `<div class="session-thumb-placeholder">
                 <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
                   <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect>
@@ -324,8 +321,8 @@ export function renderActiveSessions(sessions) {
 
           <div class="session-header">
             <div class="session-titles">
-              <div class="session-main-title" title="${mainTitle}">${mainTitle}</div>
-              <div class="session-sub-title"  title="${subTitle}">${subTitle}</div>
+              <div class="session-main-title" title="${escapeHtml(mainTitle)}">${escapeHtml(mainTitle)}</div>
+              <div class="session-sub-title"  title="${escapeHtml(subTitle)}">${escapeHtml(subTitle)}</div>
             </div>
           </div>
 
@@ -335,32 +332,57 @@ export function renderActiveSessions(sessions) {
 
           <div class="session-progress-group">
             <div class="session-progress-row">
-              <span class="session-play-icon ${stateDotClass}" data-session-key="${sessionKey}" data-state="${playerState}">${getStateIcon(playerState)}</span>
+              <span class="session-play-icon ${stateDotClass}" data-session-key="${escapeHtml(sessionKey)}" data-state="${playerState}">${getStateIcon(playerState)}</span>
               <div class="session-progress-bar-container">
-                <div class="session-progress-bar" data-session-key="${sessionKey}" style="width: ${progressPct}%"></div>
+                <div class="session-progress-bar" data-session-key="${escapeHtml(sessionKey)}" style="width: ${progressPct}%"></div>
               </div>
             </div>
             <div class="session-progress-info">
-              <span class="session-progress-text" data-session-key="${sessionKey}">${currentStr} / ${durationStr}</span>
-              <span class="session-progress-pct"  data-session-key="${sessionKey}">${progressPct}%</span>
+              <span class="session-progress-text" data-session-key="${escapeHtml(sessionKey)}">${currentStr} / ${durationStr}</span>
+              <span class="session-progress-pct"  data-session-key="${escapeHtml(sessionKey)}">${progressPct}%</span>
             </div>
           </div>
 
           <div class="session-footer">
             <div class="session-user">
-              <div class="user-avatar" style="background-color: ${getAvatarColor(username)};">
-                ${avatarSrc
-                  ? `<img src="${avatarSrc}" alt="${username}" onerror="this.style.display='none';this.parentElement.textContent='${username.charAt(0)}';">`
-                  : username.charAt(0)
-                }
-              </div>
-              <span class="session-username" title="${username}">${username}</span>
+              ${avatarHTML(username, avatarSrc)}
+              <span class="session-username" title="${escapeHtml(username)}">${escapeHtml(username)}</span>
               <span class="session-sep">·</span>
-              <span class="session-device"   title="${playerDevice}">${playerDevice}</span>
+              <span class="session-device"   title="${escapeHtml(playerDevice)}">${escapeHtml(playerDevice)}</span>
             </div>
             <span class="session-bw">${bwMbps} Mbps</span>
           </div>
 
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+/**
+ * Render the compact session list in the Overview sidebar card.
+ * @param {HTMLElement} miniList
+ * @param {object[]} sessions
+ */
+function renderMiniSessions(miniList, sessions) {
+  if (sessions.length === 0) {
+    miniList.innerHTML = emptySessionsHTML('sm');
+    return;
+  }
+  miniList.innerHTML = sessions.slice(0, 3).map(session => {
+    const user      = resolveSessionUsername(session);
+    const userThumb = session.User ? session.User.thumb : '';
+    const device    = session.Player ? session.Player.title : 'Unknown Device';
+    const titleStr  = session.type === 'episode'
+      ? `${session.grandparentTitle} - S${String(session.parentIndex || '').padStart(2, '0')}E${String(session.index || '').padStart(2, '0')}`
+      : session.title;
+
+    return `
+      <div class="mini-session-row">
+        ${avatarHTML(user, userThumb, ' font-size: 11px; width: 24px; height: 24px;')}
+        <div class="mini-session-info">
+          <div class="mini-session-title" title="${escapeHtml(titleStr)}">${escapeHtml(titleStr)}</div>
+          <div class="mini-session-subtitle">${escapeHtml(user)} • ${escapeHtml(device)}</div>
         </div>
       </div>
     `;
@@ -396,7 +418,7 @@ function _buildMediaTags(stream) {
     } else {
       // Direct stream - show native specs.
       const vCodec = media?.videoCodec?.toUpperCase() || '';
-      const vRes   = media?.videoResolution ? `${String(media.videoResolution).replace(/p$/i, '')}p` : '';
+      const vRes   = formatResolution(media?.videoResolution);
       const aCodec = media?.audioCodec?.toUpperCase() || '';
       if (vRes)   tags.push(vRes);
       if (vCodec) tags.push(vCodec);
@@ -404,7 +426,7 @@ function _buildMediaTags(stream) {
     }
   } else {
     const vCodec = media?.videoCodec?.toUpperCase() || '';
-    const vRes   = media?.videoResolution ? `${media.videoResolution}p` : '';
+    const vRes   = formatResolution(media?.videoResolution);
     const aCodec = media?.audioCodec?.toUpperCase() || '';
     if (vRes)   tags.push(vRes);
     if (vCodec) tags.push(vCodec);

@@ -1,6 +1,48 @@
 // ── Pure utility functions (no shared state) ─────────────────────────────────
 // These helpers are stateless and can be imported anywhere.
 
+const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+
+/**
+ * Escape a value for safe interpolation into HTML text or a quoted attribute.
+ * Every string that comes from Plex (titles, user names, device names, library
+ * names, image paths) must pass through this before it reaches innerHTML.
+ * @param {*} value
+ * @returns {string}
+ */
+export function escapeHtml(value) {
+  if (value === null || value === undefined) return '';
+  return String(value).replace(/[&<>"']/g, ch => HTML_ESCAPES[ch]);
+}
+
+/**
+ * Calendar-day key ("YYYY-MM-DD") in the browser's local time zone.
+ * Use this, not toISOString(), whenever days are shown to the user:
+ * toISOString() is UTC and shifts evening plays onto the next day.
+ * @param {Date} date
+ * @returns {string}
+ */
+export function localDateKey(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+/**
+ * Format a Plex resolution value for a badge.
+ * Plex reports "4k", "sd", "1080", "720p" or a number; this yields
+ * "4K", "SD", "1080p", "720p".
+ * @param {string|number} resolution
+ * @returns {string}
+ */
+export function formatResolution(resolution) {
+  if (resolution === null || resolution === undefined || resolution === '') return '';
+  const r = String(resolution).trim().toLowerCase().replace(/p$/, '');
+  if (/^\d+$/.test(r)) return `${r}p`;
+  return r.toUpperCase();
+}
+
 /**
  * Format a relative timestamp ("Just now", "3m ago", "Yesterday", etc.)
  * @param {number} epochSeconds

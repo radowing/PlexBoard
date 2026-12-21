@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>PlexBoard - Plex Media Server Dashboard</title>
   <meta name="description" content="PlexBoard is a sleek, real-time dashboard for monitoring active streams, watch history, and statistics on your Plex Media Server.">
 
@@ -114,9 +114,8 @@
           <h4>Connection Blocked (CORS)</h4>
           <p>Your browser blocked requests to the Plex Server. To resolve this:</p>
           <ul>
-            <li>Go to <strong>Plex Settings → Server → Network → Allowed Origins</strong> and enter <code>*</code> (or your server domain), save, and retry.</li>
-            <li>Or install a browser extension such as <em>Allow CORS: Access-Control-Allow-Origin</em> and enable it.</li>
-            <li>Or ensure you are connecting via HTTP if your server does not have SSL enabled.</li>
+            <li>Go to <strong>Plex Settings → Server → Network → Allowed Origins</strong>, add <code data-page-origin></code> (this page's address only), save, and retry.</li>
+            <li>This page is served over HTTPS, so your browser blocks plain-HTTP server addresses. Make sure your server offers a secure (HTTPS) connection.</li>
           </ul>
         </div>
       </div>
@@ -221,7 +220,7 @@
           <p>
             Could not communicate with your Plex server. Please check your network connection
             and verify the server is online. If credentials are correct, this may be a CORS
-            block - add this page's origin to your Plex <strong>Allowed Origins</strong> config.
+            block - add <code data-page-origin></code> to your Plex <strong>Allowed Origins</strong> config.
           </p>
           <div class="retry-bar mt-12">
             <button class="btn-secondary py-6 px-14" id="btnRetryConnection">Retry Now</button>

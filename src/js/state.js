@@ -67,14 +67,14 @@ export const state = {
   filteredHistory: [],
   historyPage: 1,
   historyTotalCount: 0,
-  historyUsersSet: new Set(),
-  currentHistoryUserFilter: '',
-  historyCacheLoaded: false, // true once background prefetch has completed
+  currentHistoryUserFilter: '', // Plex account ID to filter on, '' for all users
+  historyCacheLoaded: false, // true while historyCached holds page 1 for all users
 
   // Sessions state
   allSessions: [],
   progressTrackers: new Map(),
   progressRafId: null,
+  sessionsFetchInFlight: false, // true while a /status/sessions poll is pending
   lastRenderedSessionIds: null,  // null forces a full rebuild on the very first render
 
   // Error retry state
@@ -85,7 +85,6 @@ export const state = {
   DOM: {},
   avatarColorCache: new Map(),
   devicesMap: {},
-  lastHistoryUserSetSize: -1,
 };
 
 // ── Persistence: Duration Cache ──────────────────────────────────────────────

@@ -6,6 +6,7 @@ import { state } from './state.js';
 import { setFeedbackMessage } from './ui/core.js';
 import { stopTimers, startTimers } from './timers.js';
 import { discoverAndSelectServer } from './connection.js';
+import { getOrCreateClientIdentifier } from './clientId.js';
 
 // ── Modal visibility ──────────────────────────────────────────────────────────
 
@@ -30,24 +31,6 @@ export function hideSetupModal() {
   document.getElementById('setupModal').classList.add('hidden');
   document.getElementById('app').classList.remove('hidden');
   startTimers();
-}
-
-// ── Client identifier ─────────────────────────────────────────────────────────
-
-/**
- * Return a persistent UUID-like client identifier stored in localStorage.
- * A new one is generated using crypto.getRandomValues on first call.
- * @returns {string}
- */
-export function getOrCreateClientIdentifier() {
-  let clientId = localStorage.getItem('plexClientIdentifier');
-  if (!clientId) {
-    const array = new Uint8Array(16);
-    window.crypto.getRandomValues(array);
-    clientId = Array.from(array, byte => byte.toString(16).padStart(2, '0')).join('');
-    localStorage.setItem('plexClientIdentifier', clientId);
-  }
-  return clientId;
 }
 
 // ── Plex OAuth PIN flow ───────────────────────────────────────────────────────

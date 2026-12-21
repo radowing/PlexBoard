@@ -11,7 +11,7 @@ import {
   fetchMissingDurations,
   getItemDuration
 } from '../api.js';
-import { formatStatsDuration, normalizePlatform } from '../utils.js';
+import { formatStatsDuration, normalizePlatform, escapeHtml, localDateKey } from '../utils.js';
 import { renderStatsCharts, rebuildStatsCharts, renderStatsHeatmap } from './charts.js';
 import { getContentIcon } from './icons.js';
 
@@ -96,7 +96,7 @@ export async function fetchStatsTab(force = false) {
     for (let i = STATS_DAYS - 1; i >= 0; i--) {
       const d = new Date();
       d.setDate(d.getDate() - i);
-      const key = d.toISOString().slice(0, 10);
+      const key = localDateKey(d); // local day, to match the local-date labels
       dayLabels.push(d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
       dayBuckets[key] = 0;
     }
@@ -143,7 +143,7 @@ export async function fetchStatsTab(force = false) {
 
       // ── Time buckets ──
       if (r.viewedAt) {
-        const dateKey = new Date(r.viewedAt * 1000).toISOString().slice(0, 10);
+        const dateKey = localDateKey(new Date(r.viewedAt * 1000));
         if (dayBuckets[dateKey] !== undefined) {
           dayBuckets[dateKey]++;
           dayDuration[dateKey] = (dayDuration[dateKey] || 0) + durSec;
@@ -192,7 +192,7 @@ export async function fetchStatsTab(force = false) {
         return `
           <div class="stats-title-row">
             <span class="stats-title-rank">${i + 1}</span>
-            <span class="stats-title-name" title="${t.title}">${t.title}</span>
+            <span class="stats-title-name" title="${escapeHtml(t.title)}">${escapeHtml(t.title)}</span>
             <span class="stats-title-type">${icon}</span>
             <div class="stats-title-bar-wrap"><div class="stats-title-bar" style="width:${pct}%"></div></div>
             <span class="stats-title-plays">${t.plays}×</span>
