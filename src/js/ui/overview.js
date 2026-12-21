@@ -279,7 +279,7 @@ async function fetchSessions() {
  * Start a countdown in the CORS warning banner showing when the next
  * auto-retry will fire. Only starts one timer at a time.
  */
-export function startRetryCountdown() {
+function startRetryCountdown() {
   if (state.retryTimer) return;
   state.retryCountdown = state.pollingInterval > 0 ? Math.round(state.pollingInterval / 1000) : 30;
   updateRetryLabel();
@@ -295,7 +295,7 @@ export function startRetryCountdown() {
 }
 
 /** Refresh the retry countdown label in the DOM. */
-export function updateRetryLabel() {
+function updateRetryLabel() {
   state.DOM.retryCountdown.textContent =
     state.retryCountdown > 0 ? `Auto-retry in ${state.retryCountdown}s` : '';
 }

@@ -24,7 +24,7 @@ import {
 } from './ui/history.js';
 import { fetchStatsTab } from './ui/stats.js';
 import { retryConnection } from './ui/overview.js';
-import { startTimers, stopTimers, handlePollingIntervalChange } from './timers.js';
+import { startTimers, stopTimers } from './timers.js';
 
 // ── Keyboard shortcuts ────────────────────────────────────────────────────────
 
@@ -58,21 +58,6 @@ function handleKeyboardShortcut(e) {
   }
 }
 
-// ── Password visibility toggle ────────────────────────────────────────────────
-
-/**
- * Toggle an input between password and text modes.
- * @param {string} inputId - The id of the <input> element.
- * @param {HTMLButtonElement} btn - The toggle button element.
- */
-function togglePasswordVisibility(inputId, btn) {
-  const input = document.getElementById(inputId);
-  if (!input) return;
-  const isHidden = input.type === 'password';
-  input.type = isHidden ? 'text' : 'password';
-  btn.textContent = isHidden ? 'Hide' : 'Show';
-}
-
 // ── Event wiring ──────────────────────────────────────────────────────────────
 
 /**
@@ -91,7 +76,6 @@ function wireEventListeners() {
   const btnPrevHistory = document.getElementById('btnPrevHistory');
   const btnNextHistory = document.getElementById('btnNextHistory');
   const historyFilter = document.getElementById('historyUserFilter');
-  const pollingSelect = document.getElementById('pollingIntervalSelect');
   const btnRefreshStats = document.getElementById('btnRefreshStats');
 
   if (btnPlexLogin) btnPlexLogin.addEventListener('click', loginWithPlex);
@@ -108,19 +92,10 @@ function wireEventListeners() {
 
   if (historyFilter)
     historyFilter.addEventListener('change', (e) => handleHistoryUserFilter(e.target.value));
-  if (pollingSelect)
-    pollingSelect.addEventListener('change', (e) => handlePollingIntervalChange(e.target.value));
 
   // ── Navigation (sidebar items + any inline [data-tab] link buttons) ──
   document.querySelectorAll('[data-tab]').forEach((btn) => {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-  });
-
-  // ── Password visibility toggles ──
-  document.querySelectorAll('[data-toggle-password]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      togglePasswordVisibility(btn.dataset.togglePassword, btn);
-    });
   });
 }
 

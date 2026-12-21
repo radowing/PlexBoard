@@ -182,7 +182,7 @@ export async function prefetchHistory() {
  * picked, not just those who appear on the pages loaded so far.
  * Option values are Plex account IDs, used for server-side filtering.
  */
-export function updateHistoryUserFilterOptions() {
+function updateHistoryUserFilterOptions() {
   const dropdown = state.DOM.historyUserFilter;
   if (!dropdown) return;
 

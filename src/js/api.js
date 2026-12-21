@@ -133,7 +133,7 @@ export function getItemDuration(item) {
   return 1800;
 }
 
-export async function fetchAccountsMap() {
+async function fetchAccountsMap() {
   const tempMap = {};
 
   try {

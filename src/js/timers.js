@@ -63,19 +63,4 @@ export function stopTimers() {
     clearInterval(state.counterTimer);
     state.counterTimer = null;
   }
-  if (state.statusPollTimer) {
-    clearInterval(state.statusPollTimer);
-    state.statusPollTimer = null;
-  }
-}
-
-/**
- * Update the polling interval and restart timers immediately.
- * @param {string|number} value - New interval in milliseconds.
- */
-export function handlePollingIntervalChange(value) {
-  state.pollingInterval = parseInt(value, 10);
-  if (state.connectionStatus === 'connected') {
-    startTimers();
-  }
 }

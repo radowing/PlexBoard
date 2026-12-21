@@ -14,7 +14,7 @@ import { getAvatarColor } from './core.js';
  * @param {object} session
  * @returns {string}
  */
-export function resolveSessionUsername(session) {
+function resolveSessionUsername(session) {
   if (session.User && session.User.id !== undefined) {
     return state.accountsMap[String(session.User.id)] || session.User.title;
   }

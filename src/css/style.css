@@ -17,25 +17,24 @@
  *  13.  Component: Button System
  *  14.  Component: Badges
  *  15.  Component: Inputs & Form
- *  16.  Component: Toggle Switch
- *  17.  Component: Spinner & Skeleton
- *  18.  Component: Empty State
- *  19.  Component: Warning / Feedback Banners
- *  20.  Overview Tab
- *  21.  Sessions Tab
- *  22.  History Tab
- *  23.  Stats Tab (charts, heatmap, titles)
- *  24.  Modal & Auth Screen
- *  25.  Splash Loader
- *  26.  Light Theme Overrides
- *  27.  Responsive - Tablet (≤1200px)
- *  28.  Responsive - Overview KPI Graceful Degradation
- *  29.  Responsive - Mobile (≤768px) - Bottom Nav
- *  30.  Responsive - Extra Small (≤480px)
- *  31.  Responsive - Tiny (≤360px)
- *  32.  PWA Safe-Area Insets
- *  33.  Utility Classes
- *  34.  iOS PWA Fixes
+ *  16.  Component: Spinner & Skeleton
+ *  17.  Component: Empty State
+ *  18.  Component: Warning / Feedback Banners
+ *  19.  Overview Tab
+ *  20.  Sessions Tab
+ *  21.  History Tab
+ *  22.  Stats Tab (charts, heatmap, titles)
+ *  23.  Modal & Auth Screen
+ *  24.  Splash Loader
+ *  25.  Light Theme Overrides
+ *  26.  Responsive - Tablet (≤1200px)
+ *  27.  Responsive - Overview KPI Graceful Degradation
+ *  28.  Responsive - Mobile (≤768px) - Bottom Nav
+ *  29.  Responsive - Extra Small (≤480px)
+ *  30.  Responsive - Tiny (≤360px)
+ *  31.  PWA Safe-Area Insets
+ *  32.  Utility Classes
+ *  33.  iOS PWA Fixes
  */
 
 /* ─────────────────────────────────────────────────────────────────────────── */
@@ -455,12 +454,6 @@ body {
   gap: 10px;
 }
 
-.last-updated {
-  font-size: var(--font-xs);
-  color: var(--text-faint);
-  font-variant-numeric: tabular-nums;
-}
-
 /* Icon-only action buttons in the top bar (refresh ring, theme toggle, logout) */
 .theme-toggle {
   background: var(--bg-surface-elevated);
@@ -648,21 +641,6 @@ h3 {
   color: var(--text-muted);
 }
 
-/* Keyboard shortcut hint pill */
-.kbd {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1px 6px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xs);
-  font-size: var(--font-2xs);
-  font-family: monospace;
-  color: var(--text-muted);
-  background-color: var(--bg-surface-hover);
-  line-height: 1.6;
-}
-
 /* ─────────────────────────────────────────────────────────────────────────── */
 /* 11. COMPONENT: CARDS                                                        */
 /* ─────────────────────────────────────────────────────────────────────────── */
@@ -676,16 +654,6 @@ h3 {
   transition:
     border-color var(--duration-fast) var(--ease-out),
     box-shadow var(--duration-fast) var(--ease-out);
-}
-
-.card-interactive {
-  cursor: pointer;
-}
-
-.card-interactive:hover {
-  border-color: var(--border-hover);
-  box-shadow: var(--shadow);
-  transform: translateY(-1px);
 }
 
 /* Chart card - extends .card with flex column and overflow guard */
@@ -816,8 +784,6 @@ h3 {
 /* Base button reset applied to all named variants */
 .btn-primary,
 .btn-secondary,
-.btn-ghost,
-.btn-danger,
 .btn-plex {
   display: inline-flex;
   align-items: center;
@@ -841,8 +807,6 @@ h3 {
 
 .btn-primary:active,
 .btn-secondary:active,
-.btn-ghost:active,
-.btn-danger:active,
 .btn-plex:active {
   transform: scale(0.97);
 }
@@ -888,32 +852,6 @@ h3 {
   opacity: 0.4;
   cursor: not-allowed;
   transform: none;
-}
-
-/* Ghost - no border, very subtle hover */
-.btn-ghost {
-  background-color: transparent;
-  color: var(--text-muted);
-  padding: 7px 12px;
-}
-
-.btn-ghost:hover {
-  color: var(--text-primary);
-  background-color: var(--bg-surface-elevated);
-}
-
-/* Danger - destructive action with red tint */
-.btn-danger {
-  background-color: var(--error-light);
-  color: var(--error-fg);
-  border: 1px solid color-mix(in srgb, var(--error) 25%, transparent);
-  padding: 8px 14px;
-}
-
-.btn-danger:hover {
-  background-color: var(--error);
-  color: #ffffff;
-  border-color: var(--error);
 }
 
 /* Plex Gold - sign-in brand button */
@@ -981,39 +919,6 @@ h3 {
   transform: scale(0.97);
 }
 
-/* Inline password visibility toggle */
-.btn-toggle-password {
-  position: absolute;
-  right: 12px;
-  background: none;
-  border: none;
-  color: var(--text-muted);
-  font-family: inherit;
-  font-size: var(--font-xs);
-  font-weight: 600;
-  cursor: pointer;
-  transition: color var(--duration-fast) var(--ease-out);
-}
-
-.btn-toggle-password:hover {
-  color: var(--text-primary);
-}
-
-/* Scan library buttons on dark card surface need elevated secondary style */
-.library-card-actions .btn-secondary {
-  background-color: var(--bg-surface-elevated);
-  border-color: var(--border-hover);
-  color: var(--text-secondary);
-  padding: 7px 14px;
-}
-
-.library-card-actions .btn-secondary:hover {
-  background-color: var(--bg-surface-hover);
-  border-color: var(--border-focus);
-  color: var(--text-primary);
-  transform: translateY(-1px);
-}
-
 /* ─────────────────────────────────────────────────────────────────────────── */
 /* 14. COMPONENT: BADGES                                                       */
 /* ─────────────────────────────────────────────────────────────────────────── */
@@ -1029,24 +934,6 @@ h3 {
   white-space: nowrap;
 }
 
-.badge-success {
-  background-color: var(--success-light);
-  color: var(--success-fg);
-  border: 1px solid color-mix(in srgb, var(--success) 25%, transparent);
-}
-
-.badge-warning {
-  background-color: var(--warning-light);
-  color: var(--warning-fg);
-  border: 1px solid color-mix(in srgb, var(--warning) 25%, transparent);
-}
-
-.badge-error {
-  background-color: var(--error-light);
-  color: var(--error-fg);
-  border: 1px solid color-mix(in srgb, var(--error) 25%, transparent);
-}
-
 .badge-info {
   background-color: var(--bg-surface-elevated);
   color: var(--text-primary);
@@ -1058,9 +945,7 @@ h3 {
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 /* Base styles shared by select dropdowns and form inputs */
-.select-dropdown,
-.form-group input,
-.form-group select {
+.select-dropdown {
   width: 100%;
   padding: 9px 12px;
   background-color: var(--bg-surface-elevated);
@@ -1078,38 +963,17 @@ h3 {
     background-color var(--duration-fast) var(--ease-out);
 }
 
-.select-dropdown:focus,
-.form-group input:focus,
-.form-group select:focus {
+.select-dropdown:focus {
   border-color: var(--border-focus);
   box-shadow: 0 0 0 3px var(--accent-ring);
 }
 
-.select-dropdown option,
-.form-group select option {
+.select-dropdown option {
   background-color: var(--bg-surface-elevated);
   color: var(--text-primary);
 }
 
 /* Form group layout */
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 18px;
-}
-
-.form-group label {
-  font-size: var(--font-sm);
-  font-weight: 500;
-  color: var(--text-secondary);
-}
-
-.password-input-wrapper {
-  display: flex;
-  position: relative;
-  align-items: center;
-}
 
 .help-text {
   font-size: var(--font-xs);
@@ -1126,97 +990,8 @@ h3 {
   text-decoration: underline;
 }
 
-/* Settings card - used for the connection/settings section */
-.settings-card {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: 24px;
-  box-shadow: var(--shadow-sm);
-  max-width: 600px;
-}
-
-.settings-card h3 {
-  font-size: var(--font-lg);
-  font-weight: 600;
-  margin-bottom: 20px;
-  border-bottom: 1px solid var(--divider);
-  padding-bottom: 12px;
-}
-
-.settings-actions {
-  display: flex;
-  gap: 10px;
-  margin-top: 24px;
-  flex-wrap: wrap;
-}
-
 /* ─────────────────────────────────────────────────────────────────────────── */
-/* 16. COMPONENT: TOGGLE SWITCH                                                */
-/* ─────────────────────────────────────────────────────────────────────────── */
-
-.toggle-switch {
-  position: relative;
-  display: inline-block;
-  width: 34px;
-  height: 20px;
-  flex-shrink: 0;
-}
-
-.toggle-switch input {
-  opacity: 0;
-  width: 0;
-  height: 0;
-}
-
-.toggle-slider {
-  position: absolute;
-  cursor: pointer;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: var(--bg-surface-active);
-  border: 1px solid var(--border-hover);
-  border-radius: var(--radius-pill);
-  transition:
-    background-color var(--duration-base) var(--ease-out),
-    border-color var(--duration-base) var(--ease-out);
-}
-
-.toggle-slider::before {
-  content: '';
-  position: absolute;
-  height: 12px;
-  width: 12px;
-  left: 3px;
-  bottom: 3px;
-  background-color: var(--text-faint);
-  border-radius: 50%;
-  transition:
-    transform var(--duration-base) var(--ease-spring),
-    background-color var(--duration-base) var(--ease-out);
-}
-
-.toggle-switch input:checked + .toggle-slider {
-  background-color: var(--accent-light);
-  border-color: var(--accent-dim);
-}
-
-.toggle-switch input:checked + .toggle-slider::before {
-  /* Travel = switch width (34px) - left inset (3px) - thumb width (12px) - right inset (3px) - 2 borders ≈ 14px */
-  transform: translateX(14px);
-  background-color: var(--accent);
-}
-
-.toggle-label {
-  font-size: var(--font-sm);
-  color: var(--text-muted);
-  user-select: none;
-}
-
-/* ─────────────────────────────────────────────────────────────────────────── */
-/* 17. COMPONENT: SPINNER & SKELETON                                           */
+/* 16. COMPONENT: SPINNER & SKELETON                                           */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 .spinner {
@@ -1251,31 +1026,13 @@ h3 {
   background-size: 400% 100%;
   animation: skeleton-loading 1.4s ease infinite;
 }
-
-.skeleton-kpi {
-  height: 98px;
-  border-radius: var(--radius-lg);
-}
-.skeleton-chart {
-  height: 250px;
-  border-radius: var(--radius-lg);
-}
-.skeleton-card {
-  height: 360px;
-  border-radius: var(--radius-lg);
-}
 .skeleton-row {
   height: 50px;
   border-radius: var(--radius-xs);
 }
-.skeleton-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
 
 /* ─────────────────────────────────────────────────────────────────────────── */
-/* 18. COMPONENT: EMPTY STATE                                                  */
+/* 17. COMPONENT: EMPTY STATE                                                  */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 /* Grid helper — lets any element span all columns of an auto-fill grid.
@@ -1330,16 +1087,8 @@ h3 {
   margin: 0;
 }
 
-.empty-state-subtitle {
-  font-size: var(--font-xs);
-  color: var(--text-faint);
-  max-width: 280px;
-  line-height: 1.5;
-  margin: 0;
-}
-
 /* ─────────────────────────────────────────────────────────────────────────── */
-/* 19. COMPONENT: WARNING / FEEDBACK BANNERS                                   */
+/* 18. COMPONENT: WARNING / FEEDBACK BANNERS                                   */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 /* Warning / CORS alert banner */
@@ -1434,7 +1183,7 @@ h3 {
 }
 
 /* ─────────────────────────────────────────────────────────────────────────── */
-/* 20. OVERVIEW TAB                                                            */
+/* 19. OVERVIEW TAB                                                            */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 .overview-layout {
@@ -1612,7 +1361,7 @@ h3 {
 }
 
 /* ─────────────────────────────────────────────────────────────────────────── */
-/* 21. SESSIONS TAB                                                            */
+/* 20. SESSIONS TAB                                                            */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 .sessions-header {
@@ -1907,7 +1656,7 @@ h3 {
 }
 
 /* ─────────────────────────────────────────────────────────────────────────── */
-/* 22. HISTORY TAB                                                             */
+/* 21. HISTORY TAB                                                             */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 .history-header {
@@ -2025,7 +1774,7 @@ h3 {
 }
 
 /* ─────────────────────────────────────────────────────────────────────────── */
-/* 23. STATS TAB                                                               */
+/* 22. STATS TAB                                                               */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 .stats-header {
@@ -2078,13 +1827,6 @@ h3 {
   align-items: center;
   gap: 8px;
   font-size: var(--font-xs);
-}
-
-.stats-legend-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex-shrink: 0;
 }
 
 .stats-legend-label {
@@ -2243,98 +1985,8 @@ h3 {
   flex-shrink: 0;
 }
 
-/* Leaderboard rows (top users) */
-.stats-leaderboard {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  margin-top: 8px;
-}
-
-.stats-leader-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 12px;
-  background-color: var(--bg-surface-elevated);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  transition:
-    border-color var(--duration-fast) var(--ease-out),
-    background-color var(--duration-fast) var(--ease-out);
-}
-
-.stats-leader-row:hover {
-  border-color: var(--border-hover);
-  background-color: var(--bg-surface-hover);
-}
-
-.stats-leader-rank {
-  font-size: var(--font-xs);
-  font-weight: 700;
-  color: var(--text-faint);
-  width: 18px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-  flex-shrink: 0;
-}
-
-.stats-leader-rank.gold {
-  color: var(--accent);
-}
-.stats-leader-rank.silver {
-  color: #9e9e9e;
-}
-.stats-leader-rank.bronze {
-  color: #cd7f32;
-}
-
-.stats-leader-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.stats-leader-name {
-  font-size: var(--font-sm);
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.stats-leader-meta {
-  font-size: var(--font-xs);
-  color: var(--text-muted);
-}
-
-.stats-leader-bar-wrap {
-  flex: 1;
-  max-width: 90px;
-  height: 3px;
-  background-color: var(--divider);
-  border-radius: var(--radius-pill);
-  overflow: hidden;
-}
-
-.stats-leader-bar {
-  height: 100%;
-  background: linear-gradient(90deg, var(--accent), var(--accent-hover));
-  border-radius: var(--radius-pill);
-  transition: width 0.7s var(--ease-out);
-}
-
-.stats-leader-plays {
-  font-size: var(--font-xs);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--accent);
-  min-width: 28px;
-  text-align: right;
-  flex-shrink: 0;
-}
-
 /* ─────────────────────────────────────────────────────────────────────────── */
-/* 24. MODAL & AUTH SCREEN                                                     */
+/* 23. MODAL & AUTH SCREEN                                                     */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 .modal-overlay {
@@ -2412,7 +2064,7 @@ h3 {
 }
 
 /* ─────────────────────────────────────────────────────────────────────────── */
-/* 25. SPLASH LOADER                                                           */
+/* 24. SPLASH LOADER                                                           */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 .splash-loader {
@@ -2449,7 +2101,7 @@ html.fast-boot #app {
 }
 
 /* ─────────────────────────────────────────────────────────────────────────── */
-/* 26. LIGHT THEME OVERRIDES                                                   */
+/* 25. LIGHT THEME OVERRIDES                                                   */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 body.light-theme {
@@ -2532,7 +2184,7 @@ body.light-theme .sessions-empty-state {
 }
 
 /* ─────────────────────────────────────────────────────────────────────────── */
-/* 27. RESPONSIVE - TABLET (≤1200px)                                          */
+/* 26. RESPONSIVE - TABLET (≤1200px)                                          */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 @media (max-width: 1200px) {
@@ -2579,7 +2231,7 @@ body.light-theme .sessions-empty-state {
 }
 
 /* ─────────────────────────────────────────────────────────────────────────── */
-/* 28. RESPONSIVE - OVERVIEW KPI GRACEFUL DEGRADATION                         */
+/* 27. RESPONSIVE - OVERVIEW KPI GRACEFUL DEGRADATION                         */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 /* Hide 4th KPI card before it wraps (at 1080px and below) */
@@ -2597,7 +2249,7 @@ body.light-theme .sessions-empty-state {
 }
 
 /* ─────────────────────────────────────────────────────────────────────────── */
-/* 29. RESPONSIVE - MOBILE (≤768px) - BOTTOM NAV                              */
+/* 28. RESPONSIVE - MOBILE (≤768px) - BOTTOM NAV                              */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 @media (max-width: 768px) {
@@ -2721,8 +2373,7 @@ body.light-theme .sessions-empty-state {
     font-size: var(--font-sm);
   }
 
-  .server-version,
-  .last-updated {
+  .server-version {
     display: none;
   }
 
@@ -2764,7 +2415,7 @@ body.light-theme .sessions-empty-state {
 }
 
 /* ─────────────────────────────────────────────────────────────────────────── */
-/* 30. RESPONSIVE - EXTRA SMALL (≤480px)                                      */
+/* 29. RESPONSIVE - EXTRA SMALL (≤480px)                                      */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 @media (max-width: 480px) {
@@ -2821,23 +2472,13 @@ body.light-theme .sessions-empty-state {
   }
 
   /* Hide progress bars on very small screens to save space */
-  .stats-leader-bar-wrap,
   .stats-title-bar-wrap {
     display: none;
-  }
-
-  .settings-actions {
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .settings-actions button {
-    width: 100%;
   }
 }
 
 /* ─────────────────────────────────────────────────────────────────────────── */
-/* 31. RESPONSIVE - TINY (≤360px)                                              */
+/* 30. RESPONSIVE - TINY (≤360px)                                              */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 @media (max-width: 360px) {
@@ -2855,7 +2496,7 @@ body.light-theme .sessions-empty-state {
 }
 
 /* ─────────────────────────────────────────────────────────────────────────── */
-/* 32. PWA SAFE-AREA INSETS                                                    */
+/* 31. PWA SAFE-AREA INSETS                                                    */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 @supports (padding-bottom: env(safe-area-inset-bottom)) {
@@ -2867,7 +2508,7 @@ body.light-theme .sessions-empty-state {
 }
 
 /* ─────────────────────────────────────────────────────────────────────────── */
-/* 33. UTILITY CLASSES                                                         */
+/* 32. UTILITY CLASSES                                                         */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 /* Display */
@@ -2884,21 +2525,11 @@ body.light-theme .sessions-empty-state {
   display: flex;
   flex-direction: column;
 }
-.flex-row {
-  display: flex;
-  flex-direction: row;
-}
 .items-center {
   align-items: center;
 }
 .justify-center {
   justify-content: center;
-}
-.justify-between {
-  justify-content: space-between;
-}
-.overflow-hidden {
-  overflow: hidden;
 }
 .overflow-y-auto {
   overflow-y: auto;
@@ -2922,22 +2553,6 @@ body.light-theme .sessions-empty-state {
 }
 .mt-12 {
   margin-top: 12px;
-}
-.mt-20 {
-  margin-top: 20px;
-}
-.mt-24 {
-  margin-top: 24px;
-}
-.mb-18 {
-  margin-bottom: 18px;
-}
-.mb-20 {
-  margin-bottom: 20px;
-}
-.my-8 {
-  margin-top: 8px;
-  margin-bottom: 8px;
 }
 .p-30 {
   padding: 30px;
@@ -2964,9 +2579,6 @@ body.light-theme .sessions-empty-state {
 .h-full {
   height: 100%;
 }
-.h-160 {
-  height: 160px;
-}
 .h-200 {
   height: 200px;
 }
@@ -2975,9 +2587,6 @@ body.light-theme .sessions-empty-state {
 }
 .col-span-full {
   grid-column: 1 / -1;
-}
-.object-cover {
-  object-fit: cover;
 }
 
 /* Typography */
@@ -3006,7 +2615,7 @@ body.light-theme .sessions-empty-state {
 }
 
 /* ─────────────────────────────────────────────────────────────────────────── */
-/* 34. iOS PWA FIXES                                                           */
+/* 33. iOS PWA FIXES                                                           */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 @media all and (display-mode: standalone) {

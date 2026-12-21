@@ -149,7 +149,7 @@ export async function connectToChosenServer() {
  *
  * @param {{ name: string, connections: Array, accessToken: string }} server
  */
-export async function attemptConnectToServer(server) {
+async function attemptConnectToServer(server) {
   const feedback = getFeedbackEl();
   const progressDiv = getProgressEl();
   const serverSelectorSection = document.getElementById('serverSelectorSection');
@@ -230,7 +230,7 @@ export async function attemptConnectToServer(server) {
  * @param {string} token
  * @returns {Promise<string|null>} Working URL, or null if all fail.
  */
-export async function testServerConnections(connections, token) {
+async function testServerConnections(connections, token) {
   const controller = new AbortController();
   const TIMEOUT_MS = 4000;
 

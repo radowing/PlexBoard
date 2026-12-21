@@ -25,7 +25,6 @@ export const state = {
 
   // Polling Intervals
   pollingInterval: 2000, // ms
-  statusPollTimer: null,
   secondsSinceUpdate: 0,
   counterTimer: null,
 
@@ -47,7 +46,6 @@ export const state = {
   accountsMap: {},
   accountsMapPromise: null,
   statsPlaysChartInstance: null,
-  statsPlaybackMethodChartInstance: null,
   statsContentTypeChartInstance: null,
   statsAvgDurationChartInstance: null,
   statsPlatformChartInstance: null,
