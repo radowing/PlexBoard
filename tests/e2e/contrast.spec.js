@@ -1,0 +1,41 @@
+import AxeBuilder from '@axe-core/playwright';
+import { test, expect } from './fixtures.js';
+import { openTab } from './helpers.js';
+
+// Text must be readable in both themes: axe's colour-contrast rule (WCAG AA,
+// 4.5:1, or 3:1 for large text) on every tab, with the demo's data on screen.
+
+for (const theme of ['dark', 'light']) {
+  test.describe(`${theme} theme`, () => {
+    test.use({ signedIn: false, colorScheme: theme });
+
+    test('every tab has enough text contrast', async ({ page }) => {
+      await page.goto('/?demo');
+      await expect(page.locator('#overviewMiniSessionsList .mini-session-row')).toHaveCount(3);
+
+      for (const tab of ['overview', 'sessions', 'history', 'stats']) {
+        await openTab(page, tab);
+        if (tab === 'history') await expect(page.locator('#historyTableBody tr')).toHaveCount(20);
+        if (tab === 'stats') await expect(page.locator('.stats-title-row')).toHaveCount(10);
+        // Let entrance animations finish, so colours are measured at rest.
+        await page.waitForTimeout(600);
+
+        const { violations } = await new AxeBuilder({ page })
+          .withRules(['color-contrast'])
+          .analyze();
+        const problems = violations.flatMap((v) =>
+          v.nodes.map((n) => `${tab}: ${n.target.join(' ')} - ${n.any[0]?.message}`),
+        );
+        expect(problems).toEqual([]);
+      }
+    });
+
+    test('the sign-in screen has enough text contrast', async ({ page }) => {
+      await page.goto('/');
+      await expect(page.locator('#btnPlexLogin')).toBeVisible();
+      await page.waitForTimeout(600);
+      const { violations } = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
+      expect(violations.flatMap((v) => v.nodes.map((n) => n.target.join(' ')))).toEqual([]);
+    });
+  });
+}
