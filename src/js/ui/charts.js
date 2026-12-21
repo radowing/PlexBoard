@@ -37,7 +37,7 @@ const CHART_FONT_FAMILY = "'Geist', 'Inter', sans-serif";
 export function renderStatsCharts() {
   if (!state.statsAggregated) return;
 
-  const { dayLabels, dayCounts, contentType, totalPlays, avgDurationPerDay, topPlatforms } =
+  const { dayLabels, dayCounts, contentType, totalPlays, hoursPerDay, topPlatforms } =
     state.statsAggregated;
 
   const isLight = document.body.classList.contains('light-theme');
@@ -47,7 +47,7 @@ export function renderStatsCharts() {
 
   _renderPlaysOverTime(dayLabels, dayCounts, gridColor, labelColor, chartFont);
   _renderContentTypeDonut(contentType, totalPlays);
-  _renderDailyWatchTime(dayLabels, avgDurationPerDay, gridColor, labelColor, chartFont);
+  _renderDailyWatchTime(dayLabels, hoursPerDay, gridColor, labelColor, chartFont);
   _renderPlatformDonut(topPlatforms, totalPlays);
 }
 
@@ -246,7 +246,7 @@ function _renderContentTypeDonut(contentType, totalPlays) {
 }
 
 /** Daily Watch Time - area line chart */
-function _renderDailyWatchTime(dayLabels, avgDurationPerDay, gridColor, labelColor, chartFont) {
+function _renderDailyWatchTime(dayLabels, hoursPerDay, gridColor, labelColor, chartFont) {
   const ctx = document.getElementById('statsAvgDurationChart');
   if (!ctx) return;
 
@@ -262,7 +262,7 @@ function _renderDailyWatchTime(dayLabels, avgDurationPerDay, gridColor, labelCol
       datasets: [
         {
           label: 'Watch Time (hours)',
-          data: avgDurationPerDay,
+          data: hoursPerDay,
           borderColor: purple,
           backgroundColor: purpleFill,
           borderWidth: 2,
