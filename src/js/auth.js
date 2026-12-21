@@ -3,9 +3,10 @@
 // Server discovery, connection testing, and disconnect live in connection.js.
 
 import { state } from './state.js';
-import { setFeedbackMessage } from './ui/core.js';
+import { setFeedbackMessage, setVisible } from './ui/core.js';
 import { discoverAndSelectServer } from './connection.js';
 import { getOrCreateClientIdentifier } from './clientId.js';
+import { plexRequest, PLEX_TV } from './http.js';
 
 // ── Plex OAuth PIN flow ───────────────────────────────────────────────────────
 
@@ -24,29 +25,19 @@ export async function loginWithPlex() {
   const linkUrl = document.getElementById('authLinkUrl');
   const btnPlexLogin = document.getElementById('btnPlexLogin');
 
-  feedback.style.display = 'none';
-  progressDiv.style.display = 'flex';
+  setVisible(feedback, false);
+  setVisible(progressDiv, true);
   statusText.textContent = 'Generating sign-in code...';
-  manualLink.style.display = 'none';
+  setVisible(manualLink, false);
   btnPlexLogin.disabled = true;
 
   const clientId = getOrCreateClientIdentifier();
 
   try {
-    const response = await fetch('https://plex.tv/api/v2/pins', {
+    const pinData = await plexRequest(`${PLEX_TV}/api/v2/pins`, {
       method: 'POST',
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-        'X-Plex-Client-Identifier': clientId,
-        'X-Plex-Product': 'PlexBoard',
-      },
-      body: JSON.stringify({ strong: true }),
+      body: { strong: true },
     });
-
-    if (!response.ok) throw new Error('Failed to generate PIN');
-
-    const pinData = await response.json();
     state.currentPinId = pinData.id;
     const code = pinData.code;
 
@@ -54,7 +45,7 @@ export async function loginWithPlex() {
 
     const authUrl = `https://app.plex.tv/auth#?clientID=${clientId}&code=${code}&context%5Bdevice%5D%5Bproduct%5D=PlexBoard`;
     linkUrl.href = authUrl;
-    manualLink.style.display = 'block';
+    setVisible(manualLink, true);
 
     const width = 600;
     const height = 700;
@@ -79,17 +70,11 @@ export async function loginWithPlex() {
     // Poll until the user completes authorization.
     state.plexPollInterval = setInterval(async () => {
       try {
-        const pollResponse = await fetch(`https://plex.tv/api/v2/pins/${state.currentPinId}`, {
-          method: 'GET',
-          headers: {
-            Accept: 'application/json',
-            'X-Plex-Client-Identifier': clientId,
-          },
-        });
-
-        if (!pollResponse.ok) return;
-
-        const pollData = await pollResponse.json();
+        // No retries: the next tick (1.5 s) is the retry.
+        const pollData = await plexRequest(
+          `${PLEX_TV}/api/v2/pins/${encodeURIComponent(state.currentPinId)}`,
+          { retries: 0 },
+        );
 
         if (pollData.authToken) {
           clearInterval(state.plexPollInterval);
@@ -99,12 +84,12 @@ export async function loginWithPlex() {
             state.authPopup.close();
           }
 
-          manualLink.style.display = 'none';
-          progressDiv.style.display = 'none';
+          setVisible(manualLink, false);
+          setVisible(progressDiv, false);
           localStorage.setItem('plexUserToken', pollData.authToken);
 
           statusText.textContent = 'Plex authorized! Finding servers...';
-          progressDiv.style.display = 'flex';
+          setVisible(progressDiv, true);
 
           await discoverAndSelectServer(pollData.authToken);
         }
@@ -119,7 +104,7 @@ export async function loginWithPlex() {
       'Failed to initiate Plex authentication. Try again or connect manually.',
       'error',
     );
-    progressDiv.style.display = 'none';
+    setVisible(progressDiv, false);
     btnPlexLogin.disabled = false;
   }
 }

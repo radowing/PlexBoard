@@ -39,6 +39,7 @@ test('a 401 from the server signs out instead of looping', async ({ page }) => {
   await page.goto('/');
 
   await expect(page.locator('#setupModal')).toBeVisible();
+  await expect(page.locator('#setupFeedback')).toBeVisible();
   await expect(page.locator('#setupFeedback')).toContainText('expired');
   expect(await page.evaluate(() => localStorage.getItem('plexToken'))).toBeNull();
 });
@@ -105,4 +106,44 @@ test('the theme toggle switches theme, remembers it and redraws charts', async (
 
   await page.reload();
   expect(await isLight()).toBe(!before);
+});
+
+test('the token is sent in a header, and in a URL only for images', async ({ page }) => {
+  const leaks = [];
+  let withHeader = 0;
+  page.on('request', (req) => {
+    const url = new URL(req.url());
+    if (url.origin !== MOCK_URL) return;
+    if (req.method() === 'OPTIONS') return;
+    if (url.searchParams.has('X-Plex-Token') && url.pathname !== '/photo/:/transcode') {
+      leaks.push(url.pathname);
+    }
+    if (req.headers()['x-plex-token']) withHeader++;
+  });
+
+  await page.goto('/');
+  await openTab(page, 'history');
+  await expect(page.locator('#historyTableBody tr')).toHaveCount(20);
+  await openTab(page, 'stats');
+  await expect(page.locator('#statsKpiPlays')).not.toHaveText('-');
+
+  expect(leaks).toEqual([]);
+  expect(withHeader).toBeGreaterThan(5);
+});
+
+test('shows the connection warning when the server stops answering, and recovers', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(page.locator('#kpiActiveStreams')).toHaveText('3');
+  const warning = page.locator('#globalCorsWarning');
+  await expect(warning).toBeHidden();
+
+  await page.route(`${MOCK_URL}/status/sessions*`, (route) => route.abort('connectionrefused'));
+  await expect(warning).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('#retryCountdown')).toContainText('Auto-retry');
+
+  await page.unroute(`${MOCK_URL}/status/sessions*`);
+  await page.locator('#btnRetryConnection').click();
+  await expect(warning).toBeHidden();
 });

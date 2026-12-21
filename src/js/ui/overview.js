@@ -4,14 +4,15 @@
 
 import { Chart } from '../chartSetup.js';
 import { state } from '../state.js';
-import { getPlexHeaders, ensureAccountsMapLoaded } from '../api.js';
+import { ensureAccountsMapLoaded } from '../api.js';
+import { setVisible } from './core.js';
+import { serverGet, PlexHttpError } from '../http.js';
 import { renderActiveSessions, startProgressInterpolation } from './sessions.js';
-import { emit } from '../events.js';
 
 /** Font family applied to all Chart.js axes / legends in this module. */
 const CHART_FONT = "'Geist Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
 
-/** Give up on a /status/sessions request after this long. */
+/** Give up on a /status/sessions request after this long, so polling can't stall. */
 const SESSIONS_TIMEOUT_MS = 10000;
 
 // ── Internal helper ───────────────────────────────────────────────────────────
@@ -134,7 +135,7 @@ export function initBandwidthChart() {
  * advance the bandwidth chart, and re-render session cards.
  *
  * Handles:
- *  - 401 Unauthorized → disconnects and shows the setup modal.
+ *  - 401 Unauthorized → 'unauthorized' event: sign out, show the setup modal.
  *  - Other errors     → shows the CORS/connection warning banner.
  */
 export async function fetchLatestStats() {
@@ -155,26 +156,14 @@ export async function fetchLatestStats() {
 
 /** The body of fetchLatestStats; split out so the in-flight flag always clears. */
 async function fetchSessions() {
-  // Abort a request that hangs, so the in-flight guard can't block polling forever.
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), SESSIONS_TIMEOUT_MS);
-
   try {
-    const res = await fetch(`${state.plexUrl}/status/sessions?X-Plex-Token=${state.plexToken}`, {
-      headers: getPlexHeaders(),
-      signal: controller.signal,
+    // No retries: the next poll is the retry. A 401 signs the user out (main.js).
+    const data = await serverGet('/status/sessions', null, {
+      timeoutMs: SESSIONS_TIMEOUT_MS,
+      retries: 0,
+      expireOn401: true,
     });
-
-    if (!res.ok) {
-      if (res.status === 401) {
-        emit('unauthorized');
-        return;
-      }
-      throw new Error('API_ERROR');
-    }
-
-    const data = await res.json();
-    state.DOM.globalCorsWarning.style.display = 'none';
+    setVisible(state.DOM.globalCorsWarning, false);
     state.DOM.statusDot.className = 'status-dot green';
 
     const sessions = data.MediaContainer.Metadata || [];
@@ -252,12 +241,11 @@ async function fetchSessions() {
 
     state.secondsSinceUpdate = 0;
   } catch (err) {
+    if (err instanceof PlexHttpError && err.status === 401) return;
     console.error('Fetch stats failed:', err);
     state.DOM.statusDot.className = 'status-dot red';
-    state.DOM.globalCorsWarning.style.display = 'block';
+    setVisible(state.DOM.globalCorsWarning, true);
     startRetryCountdown();
-  } finally {
-    clearTimeout(timeoutId);
   }
 }
 
@@ -295,6 +283,6 @@ export function retryConnection() {
     state.retryTimer = null;
   }
   state.DOM.retryCountdown.textContent = '';
-  state.DOM.globalCorsWarning.style.display = 'none';
+  setVisible(state.DOM.globalCorsWarning, false);
   fetchLatestStats();
 }

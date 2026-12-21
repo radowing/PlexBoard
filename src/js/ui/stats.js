@@ -4,7 +4,6 @@
 
 import { state, STATS_DAYS } from '../state.js';
 import {
-  getPlexHeaders,
   fetchDevices,
   ensureAccountsMapLoaded,
   resolveAccountName,
@@ -13,8 +12,10 @@ import {
 } from '../api.js';
 import { formatStatsDuration, normalizePlatform, escapeHtml } from '../utils.js';
 import { aggregateStats } from '../statsAggregate.js';
+import { serverGet } from '../http.js';
 import { renderStatsCharts, rebuildStatsCharts, renderStatsHeatmap } from './charts.js';
 import { getContentIcon } from './icons.js';
+import { setVisible } from './core.js';
 
 // Re-export so callers that imported rebuildStatsCharts from this file don't break.
 export { rebuildStatsCharts };
@@ -33,8 +34,8 @@ export async function fetchStatsTab(force = false) {
 
   const overlay = document.getElementById('statsLoadingOverlay');
   const errBanner = document.getElementById('statsErrorBanner');
-  overlay.style.display = 'flex';
-  errBanner.style.display = 'none';
+  setVisible(overlay, true);
+  setVisible(errBanner, false);
 
   await ensureAccountsMapLoaded();
 
@@ -49,15 +50,11 @@ export async function fetchStatsTab(force = false) {
     let totalSize = Infinity;
 
     while (start < totalSize) {
-      const res = await fetch(
-        `${state.plexUrl}/status/sessions/history/all?sort=viewedAt:desc` +
-          `&X-Plex-Container-Start=${start}&X-Plex-Container-Size=${pageSize}` +
-          `&X-Plex-Token=${state.plexToken}`,
-        { headers: getPlexHeaders() },
-      );
-      if (!res.ok) throw new Error('API_ERROR');
-
-      const data = await res.json();
+      const data = await serverGet('/status/sessions/history/all', {
+        sort: 'viewedAt:desc',
+        'X-Plex-Container-Start': start,
+        'X-Plex-Container-Size': pageSize,
+      });
       const mc = data.MediaContainer;
       totalSize = parseInt(mc.totalSize || mc.size || 0, 10);
       const records = mc.Metadata || [];
@@ -131,10 +128,10 @@ export async function fetchStatsTab(force = false) {
     renderStatsHeatmap(hourBuckets);
 
     state.statsLoaded = true;
-    overlay.style.display = 'none';
+    setVisible(overlay, false);
   } catch (err) {
     console.error('fetchStatsTab failed:', err);
-    overlay.style.display = 'none';
-    errBanner.style.display = 'block';
+    setVisible(overlay, false);
+    setVisible(errBanner, true);
   }
 }

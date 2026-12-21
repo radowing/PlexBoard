@@ -48,3 +48,13 @@ test('charts, heatmap and top titles render', async ({ page }) => {
     expect(hasChart, id).toBe(true);
   }
 });
+
+test('shows an error banner when the history cannot be loaded', async ({ page }) => {
+  await page.route(`${MOCK_URL}/status/sessions/history/all*`, (route) =>
+    route.fulfill({ status: 500, body: 'boom' }),
+  );
+  await page.goto('/');
+  await openTab(page, 'stats');
+  await expect(page.locator('#statsErrorBanner')).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('#statsLoadingOverlay')).toBeHidden();
+});

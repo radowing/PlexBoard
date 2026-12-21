@@ -1,6 +1,5 @@
 import { state, HISTORY_LIMIT } from '../state.js';
 import {
-  getPlexHeaders,
   fetchDevices,
   ensureAccountsMapLoaded,
   ensureCurrentAccountIdsLoaded,
@@ -8,6 +7,7 @@ import {
   fetchMissingDurations,
   getItemDuration,
 } from '../api.js';
+import { serverGet, imageUrl } from '../http.js';
 import { formatRelativeTime, formatDuration, escapeHtml, localDateKey } from '../utils.js';
 
 /** Number of columns in the history table (keep in sync with index.html). */
@@ -21,19 +21,17 @@ const HISTORY_COLUMNS = 6;
 let historyRequestSeq = 0;
 
 /**
- * Build the history endpoint URL for a page, filtered on the server by
+ * Fetch one page of history from the server, filtered on the server by
  * account when a user filter is active.
  * @param {number} start - Zero-based offset into the history.
- * @returns {string}
  */
-function buildHistoryUrl(start) {
-  let url =
-    `${state.plexUrl}/status/sessions/history/all?sort=viewedAt:desc` +
-    `&X-Plex-Container-Start=${start}&X-Plex-Container-Size=${HISTORY_LIMIT}`;
-  if (state.currentHistoryUserFilter) {
-    url += `&accountID=${encodeURIComponent(state.currentHistoryUserFilter)}`;
-  }
-  return `${url}&X-Plex-Token=${state.plexToken}`;
+function requestHistoryPage(start) {
+  return serverGet('/status/sessions/history/all', {
+    sort: 'viewedAt:desc',
+    'X-Plex-Container-Start': start,
+    'X-Plex-Container-Size': HISTORY_LIMIT,
+    accountID: state.currentHistoryUserFilter,
+  });
 }
 
 /**
@@ -43,9 +41,7 @@ function buildHistoryUrl(start) {
  * @returns {Promise<{ rows: object[], total: number }>}
  */
 async function loadHistoryPage(start) {
-  const res = await fetch(buildHistoryUrl(start), { headers: getPlexHeaders() });
-  if (!res.ok) throw new Error('API_ERROR');
-  const data = await res.json();
+  const data = await requestHistoryPage(start);
 
   const rows = data.MediaContainer.Metadata || [];
   const total = parseInt(data.MediaContainer.totalSize || rows.length, 10);
@@ -135,12 +131,11 @@ export async function prefetchHistory() {
     updateHistoryUserFilterOptions();
 
     const requestId = ++historyRequestSeq;
-    const res = await fetch(
-      `${state.plexUrl}/status/sessions/history/all?sort=viewedAt:desc&X-Plex-Container-Start=0&X-Plex-Container-Size=${HISTORY_LIMIT}&X-Plex-Token=${state.plexToken}`,
-      { headers: getPlexHeaders() },
-    );
-    if (!res.ok) return; // silently skip on error
-    const data = await res.json();
+    const data = await serverGet('/status/sessions/history/all', {
+      sort: 'viewedAt:desc',
+      'X-Plex-Container-Start': 0,
+      'X-Plex-Container-Size': HISTORY_LIMIT,
+    });
 
     // Only keep the result if the user hasn't moved off the default view meanwhile.
     if (
@@ -250,7 +245,12 @@ function renderHistory() {
           : row.thumb || row.parentThumb || row.grandparentThumb || state.thumbCache[row.ratingKey];
       let transcodedThumb = '';
       if (thumbPath) {
-        transcodedThumb = `${state.plexUrl}/photo/:/transcode?url=${encodeURIComponent(thumbPath)}&width=100&height=60&minSize=1&X-Plex-Token=${state.plexToken}`;
+        transcodedThumb = imageUrl('/photo/:/transcode', {
+          url: thumbPath,
+          width: 100,
+          height: 60,
+          minSize: 1,
+        });
       }
 
       let mainTitle;

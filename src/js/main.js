@@ -22,7 +22,13 @@ import {
   disconnectServer,
   expireSession,
 } from './connection.js';
-import { initDOMCache, switchTab, toggleTheme, updateThemeToggleIcon } from './ui/core.js';
+import {
+  initDOMCache,
+  setVisible,
+  switchTab,
+  toggleTheme,
+  updateThemeToggleIcon,
+} from './ui/core.js';
 import {
   fetchHistory,
   handleHistoryUserFilter,
@@ -196,7 +202,7 @@ window.addEventListener('DOMContentLoaded', () => {
     document.getElementById('topBarServerName').textContent = state.serverName;
     document.getElementById('topBarServerVersion').textContent = `v${state.serverVersion}`;
     document.getElementById('statusDot').className = 'status-dot green';
-    document.getElementById('globalCorsWarning').style.display = 'none';
+    setVisible(document.getElementById('globalCorsWarning'), false);
 
     hideSetupModal();
 

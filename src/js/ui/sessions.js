@@ -5,6 +5,7 @@
 import { state } from '../state.js';
 import { formatDuration, escapeHtml, formatResolution } from '../utils.js';
 import { getAvatarColor } from './core.js';
+import { imageUrl } from '../http.js';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -301,12 +302,12 @@ export function renderActiveSessions(sessions) {
         thumbPath = stream.thumb || stream.parentThumb;
       }
       const transcodedThumb = thumbPath
-        ? `${state.plexUrl}/photo/:/transcode?url=${encodeURIComponent(thumbPath)}&width=300&height=300&minSize=1&X-Plex-Token=${state.plexToken}`
+        ? imageUrl('/photo/:/transcode', { url: thumbPath, width: 300, height: 300, minSize: 1 })
         : '';
 
       // Route avatar through Plex photo proxy so it loads with authentication.
       const avatarSrc = userThumb
-        ? `${state.plexUrl}/photo/:/transcode?url=${encodeURIComponent(userThumb)}&width=64&height=64&minSize=1&X-Plex-Token=${state.plexToken}`
+        ? imageUrl('/photo/:/transcode', { url: userThumb, width: 64, height: 64, minSize: 1 })
         : '';
 
       const bwMbps = stream.Session

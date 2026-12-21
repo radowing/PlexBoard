@@ -2,6 +2,17 @@ import { state } from '../state.js';
 import { escapeHtml } from '../utils.js';
 import { emit } from '../events.js';
 
+/**
+ * Show or hide an element with the `hidden` class. Use this, not
+ * style.display: `.hidden` is `display: none !important`, which wins over any
+ * inline display value, so setting style.display never showed these elements.
+ * @param {HTMLElement|null} element
+ * @param {boolean} visible
+ */
+export function setVisible(element, visible) {
+  if (element) element.classList.toggle('hidden', !visible);
+}
+
 export function setFeedbackMessage(element, message, type = 'error') {
   if (!element) return;
   const iconSvg =
@@ -10,7 +21,6 @@ export function setFeedbackMessage(element, message, type = 'error') {
       : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>';
   element.className = `feedback-message ${type}`;
   element.innerHTML = `${iconSvg} <span>${escapeHtml(message)}</span>`;
-  element.style.display = 'flex';
 }
 
 export function initDOMCache() {

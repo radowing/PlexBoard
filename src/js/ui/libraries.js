@@ -3,7 +3,7 @@
 // Library counts are retrieved in parallel to minimise total load time.
 
 import { state } from '../state.js';
-import { getPlexHeaders } from '../api.js';
+import { serverGet } from '../http.js';
 import { formatRelativeTime, escapeHtml } from '../utils.js';
 
 /**
@@ -41,12 +41,7 @@ export async function fetchLibraries(force = false) {
   if (!force && state.librariesLoaded) return;
 
   try {
-    const res = await fetch(`${state.plexUrl}/library/sections?X-Plex-Token=${state.plexToken}`, {
-      headers: getPlexHeaders(),
-    });
-
-    if (!res.ok) throw new Error('API_ERROR');
-    const data = await res.json();
+    const data = await serverGet('/library/sections');
 
     const libraries = data.MediaContainer.Directory || [];
     state.librariesCache = libraries;
@@ -67,17 +62,13 @@ export async function fetchLibraries(force = false) {
           latestScannedAt = lib.scannedAt;
         }
         try {
-          const sizeRes = await fetch(
-            `${state.plexUrl}/library/sections/${lib.key}/all` +
-              `?X-Plex-Container-Start=0&X-Plex-Container-Size=0&X-Plex-Token=${state.plexToken}`,
-            { headers: getPlexHeaders() },
-          );
-          if (sizeRes.ok) {
-            const sizeData = await sizeRes.json();
-            const count = sizeData.MediaContainer.totalSize || sizeData.MediaContainer.size || 0;
-            lib.itemCount = count;
-            totalItems += count;
-          }
+          const sizeData = await serverGet(`/library/sections/${encodeURIComponent(lib.key)}/all`, {
+            'X-Plex-Container-Start': 0,
+            'X-Plex-Container-Size': 0,
+          });
+          const count = sizeData.MediaContainer.totalSize || sizeData.MediaContainer.size || 0;
+          lib.itemCount = count;
+          totalItems += count;
         } catch (e) {
           console.warn('Failed to fetch size for library:', lib.key, e);
         }
@@ -121,15 +112,11 @@ export async function scanAllLibraries() {
   try {
     await Promise.all(
       state.librariesCache.map((lib) =>
-        fetch(
-          `${state.plexUrl}/library/sections/${lib.key}/refresh?X-Plex-Token=${state.plexToken}`,
-          {
-            method: 'GET',
-            headers: getPlexHeaders(),
-          },
-        ).catch((err) => {
+        serverGet(`/library/sections/${encodeURIComponent(lib.key)}/refresh`, null, {
+          responseType: 'none',
+          retries: 0, // a retry could start a second scan
+        }).catch((err) => {
           console.error(`Scan library ${lib.key} failed in scanAll:`, err);
-          return { ok: false };
         }),
       ),
     );
