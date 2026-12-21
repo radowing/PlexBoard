@@ -26,7 +26,7 @@ Merged in [radowing/PlexBoard#2](https://github.com/radowing/PlexBoard/pull/2), 
 
 ## Phase 2 - Foundation 🔄
 
-All items done on branch `claude/phase2-foundation`; one pull request for the whole phase, to be reviewed and merged by the user.
+All items done on branch `claude/phase2-foundation`, in review in [radowing/PlexBoard#4](https://github.com/radowing/PlexBoard/pull/4) (one PR for the whole phase).
 
 - 🔄 Mock Plex server (`tests/mock-plex`) + Playwright e2e tests (`tests/e2e`, desktop and phone), run in GitHub Actions (`.github/workflows/ci.yml`)
 - 🔄 ESLint + Prettier (+ `madge` against import cycles); Vitest unit tests
