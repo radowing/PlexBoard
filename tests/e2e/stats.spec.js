@@ -33,7 +33,7 @@ test('charts, heatmap and top titles render', async ({ page }) => {
   await expect(page.locator('#statsTitlesList')).toContainText('Show <img src=x');
   await expect(page.locator('#statsHeatmap > *')).not.toHaveCount(0);
 
-  // Chart.js has drawn onto each canvas.
+  // Chart.js has drawn something onto each canvas.
   for (const id of [
     'statsPlaysChart',
     'statsContentTypeChart',
@@ -42,7 +42,8 @@ test('charts, heatmap and top titles render', async ({ page }) => {
   ]) {
     const hasChart = await page.evaluate((canvasId) => {
       const canvas = document.getElementById(canvasId);
-      return !!(window.Chart && window.Chart.getChart(canvas));
+      const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+      return data.some((v, i) => i % 4 === 3 && v > 0);
     }, id);
     expect(hasChart, id).toBe(true);
   }

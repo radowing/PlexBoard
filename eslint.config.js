@@ -10,11 +10,7 @@ export default [
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',
-      globals: {
-        ...globals.browser,
-        // Chart.js is loaded from a <script> tag in index.html for now.
-        Chart: 'readonly',
-      },
+      globals: globals.browser,
     },
   },
   {

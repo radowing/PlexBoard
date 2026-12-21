@@ -2,6 +2,7 @@
 // Initialises and updates the bandwidth chart, fetches live session stats,
 // and manages the connection error / retry UI.
 
+import { Chart } from '../chart.js';
 import { state } from '../state.js';
 import { getPlexHeaders, ensureAccountsMapLoaded } from '../api.js';
 import { renderActiveSessions, startProgressInterpolation } from './sessions.js';
