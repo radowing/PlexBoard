@@ -1,12 +1,13 @@
 import { state, saveDurationCache } from './state.js';
 import { normalizePlatform } from './utils.js';
+import { getOrCreateClientIdentifier } from './clientId.js';
 
 /** Returns the standard Plex request headers for the current session. */
 export function getPlexHeaders() {
   return {
     'Accept': 'application/json',
     'X-Plex-Token': state.plexToken,
-    'X-Plex-Client-Identifier': 'plexboard-webapp',
+    'X-Plex-Client-Identifier': getOrCreateClientIdentifier(),
     'X-Plex-Product': 'PlexBoard',
     'X-Plex-Version': '1.0.0'
   };
@@ -36,9 +37,52 @@ export async function fetchDevices() {
   }
 }
 
+/**
+ * Metadata requests that are still running, keyed by ratingKey. The History
+ * prefetch and the Stats tab load at the same time and often need the same
+ * items; sharing one request per item stops them fetching everything twice.
+ * @type {Map<string, Promise<void>>}
+ */
+const metadataInFlight = new Map();
+
+/**
+ * Fetch full metadata for one item and fill the duration, thumbnail and year
+ * caches. Fields the item doesn't have are cached as null, so they are not
+ * requested again on every load.
+ * @param {string} key - ratingKey
+ */
+async function fetchItemMetadata(key) {
+  try {
+    const res = await fetch(`${state.plexUrl}/library/metadata/${key}?X-Plex-Token=${state.plexToken}`, {
+      headers: getPlexHeaders()
+    });
+    if (res.ok) {
+      const data = await res.json();
+      const metadata = data.MediaContainer?.Metadata?.[0];
+      if (metadata) {
+        // Cache thumb from full metadata (history endpoint omits these fields)
+        const thumb = metadata.type === 'track'
+          ? (metadata.parentThumb || metadata.thumb || metadata.grandparentThumb)
+          : (metadata.thumb || metadata.parentThumb || metadata.grandparentThumb);
+        state.thumbCache[key] = thumb || null;
+        state.yearCache[key] = metadata.year || null;
+        if (metadata.duration) {
+          const durMs = parseInt(metadata.duration);
+          state.durationCache[key] = durMs > 100000 ? Math.floor(durMs / 1000) : Math.floor(durMs);
+          return;
+        }
+      }
+    }
+  } catch (e) {
+    console.warn(`Failed to fetch duration for key ${key}:`, e);
+  }
+  // Fallback flag to prevent redundant API queries for unavailable/deleted items
+  state.durationCache[key] = null;
+}
+
 export async function fetchMissingDurations(ratingKeys, fetchMissingThumbs = false) {
   if (state.connectionStatus !== 'connected') return;
-  const missingKeys = [...new Set(ratingKeys)].filter(key => 
+  const missingKeys = [...new Set(ratingKeys)].filter(key =>
     key && (
       state.durationCache[key] === undefined ||
       (fetchMissingThumbs && state.thumbCache[key] === undefined) ||
@@ -50,33 +94,13 @@ export async function fetchMissingDurations(ratingKeys, fetchMissingThumbs = fal
   const batchSize = 10;
   for (let i = 0; i < missingKeys.length; i += batchSize) {
     const batch = missingKeys.slice(i, i + batchSize);
-    await Promise.all(batch.map(async (key) => {
-      try {
-        const res = await fetch(`${state.plexUrl}/library/metadata/${key}?X-Plex-Token=${state.plexToken}`, {
-          headers: getPlexHeaders()
-        });
-        if (res.ok) {
-          const data = await res.json();
-          const metadata = data.MediaContainer?.Metadata?.[0];
-          if (metadata) {
-            if (metadata.duration) {
-              const durMs = parseInt(metadata.duration);
-              state.durationCache[key] = durMs > 100000 ? Math.floor(durMs / 1000) : Math.floor(durMs);
-            }
-            // Cache thumb from full metadata (history endpoint omits these fields)
-            const thumb = metadata.type === 'track'
-              ? (metadata.parentThumb || metadata.thumb || metadata.grandparentThumb)
-              : (metadata.thumb || metadata.parentThumb || metadata.grandparentThumb);
-            if (thumb) state.thumbCache[key] = thumb;
-            if (metadata.year) state.yearCache[key] = metadata.year;
-            if (metadata.duration) return;
-          }
-        }
-      } catch (e) {
-        console.warn(`Failed to fetch duration for key ${key}:`, e);
+    await Promise.all(batch.map(key => {
+      let pending = metadataInFlight.get(key);
+      if (!pending) {
+        pending = fetchItemMetadata(key).finally(() => metadataInFlight.delete(key));
+        metadataInFlight.set(key, pending);
       }
-      // Fallback flag to prevent redundant API queries for unavailable/deleted items
-      state.durationCache[key] = null;
+      return pending;
     }));
   }
   saveDurationCache();

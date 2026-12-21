@@ -3,12 +3,16 @@
 // and manages the connection error / retry UI.
 
 import { state } from '../state.js';
-import { getPlexHeaders } from '../api.js';
+import { getPlexHeaders, ensureAccountsMapLoaded } from '../api.js';
 import { renderActiveSessions, startProgressInterpolation } from './sessions.js';
 import { showSetupModal } from '../auth.js';
+import { setFeedbackMessage } from './core.js';
 
 /** Font family applied to all Chart.js axes / legends in this module. */
 const CHART_FONT = "'Geist', 'Inter', sans-serif";
+
+/** Give up on a /status/sessions request after this long. */
+const SESSIONS_TIMEOUT_MS = 10000;
 
 // ── Internal helper ───────────────────────────────────────────────────────────
 
@@ -135,20 +139,46 @@ export function initBandwidthChart() {
  */
 export async function fetchLatestStats() {
   if (state.connectionStatus !== 'connected') return;
+  // The poll timer fires on schedule whether or not the last request has
+  // answered. On a slow or relayed connection, skip this tick rather than
+  // stacking up requests.
+  if (state.sessionsFetchInFlight) return;
+  state.sessionsFetchInFlight = true;
 
-  const { ensureAccountsMapLoaded } = await import('../api.js');
-  await ensureAccountsMapLoaded();
+  try {
+    await ensureAccountsMapLoaded();
+    await fetchSessions();
+  } finally {
+    state.sessionsFetchInFlight = false;
+  }
+}
+
+/** The body of fetchLatestStats; split out so the in-flight flag always clears. */
+async function fetchSessions() {
+  // Abort a request that hangs, so the in-flight guard can't block polling forever.
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), SESSIONS_TIMEOUT_MS);
 
   try {
     const res = await fetch(`${state.plexUrl}/status/sessions?X-Plex-Token=${state.plexToken}`, {
-      headers: getPlexHeaders()
+      headers: getPlexHeaders(),
+      signal: controller.signal
     });
 
     if (!res.ok) {
       if (res.status === 401) {
+        // The stored server token is no longer valid. Forget it, otherwise
+        // every reload would fast-boot with it and fail again.
         state.connectionStatus = 'disconnected';
         state.DOM.statusDot.className = 'status-dot red';
+        localStorage.removeItem('plexUrl');
+        localStorage.removeItem('plexToken');
         showSetupModal();
+        setFeedbackMessage(
+          document.getElementById('setupFeedback'),
+          'Your Plex session has expired. Sign in again to continue.',
+          'error'
+        );
         return;
       }
       throw new Error('API_ERROR');
@@ -232,6 +262,8 @@ export async function fetchLatestStats() {
     state.DOM.statusDot.className = 'status-dot red';
     state.DOM.globalCorsWarning.style.display = 'block';
     startRetryCountdown();
+  } finally {
+    clearTimeout(timeoutId);
   }
 }
 

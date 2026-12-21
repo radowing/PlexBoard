@@ -121,6 +121,11 @@ window.addEventListener('DOMContentLoaded', () => {
   initDOMCache();
   wireEventListeners();
 
+  // Show this page's exact origin in the connection help text.
+  document.querySelectorAll('[data-page-origin]').forEach(el => {
+    el.textContent = window.location.origin;
+  });
+
   // Restore theme from localStorage or honour the OS preference.
   const savedTheme = localStorage.getItem('plexboardTheme');
   if (
@@ -145,6 +150,16 @@ window.addEventListener('DOMContentLoaded', () => {
   });
 
   document.addEventListener('keydown', handleKeyboardShortcut);
+
+  // Broken avatar images fall back to the text in their data-fallback
+  // attribute. Image error events don't bubble, so listen in the capture phase.
+  // This replaces inline onerror="" handlers, which mixed user data into JS.
+  document.addEventListener('error', (e) => {
+    const img = e.target;
+    if (!(img instanceof HTMLImageElement) || img.dataset.fallback === undefined) return;
+    const parent = img.parentElement;
+    if (parent) parent.textContent = img.dataset.fallback;
+  }, true);
 
   // ── Restore stored session ──
   const storedUrl   = localStorage.getItem('plexUrl');

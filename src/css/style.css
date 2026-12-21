@@ -455,7 +455,6 @@ body {
   text-align: left;
   cursor: pointer;
   width: 100%;
-  outline: none;
   position: relative;
   transition:
     color            var(--duration-fast) var(--ease-out),
@@ -572,7 +571,6 @@ h3 {
   font-weight: 500;
   font-family: inherit;
   cursor: pointer;
-  outline: none;
   text-decoration: none;
   transition: color var(--duration-fast) var(--ease-out);
 }
@@ -764,7 +762,6 @@ h3 {
   font-size: var(--font-sm);
   font-weight: 500;
   cursor: pointer;
-  outline: none;
   border: none;
   white-space: nowrap;
   transition:
@@ -929,7 +926,6 @@ h3 {
   font-size: var(--font-xs);
   font-weight: 600;
   cursor: pointer;
-  outline: none;
   transition: color var(--duration-fast) var(--ease-out);
 }
 
@@ -2506,6 +2502,12 @@ body.light-theme .sessions-empty-state {
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 @media (max-width: 768px) {
+  /* iOS zooms the page when a control under 16px gets focus. With pinch-zoom
+     no longer disabled in the viewport tag, keep selects at 16px on phones. */
+  .select-dropdown {
+    font-size: 16px;
+  }
+
   /* App container stacks vertically; bottom padding reserves bottom nav space */
   .app-container {
     flex-direction: column;

@@ -8,6 +8,7 @@
 
 import { state } from '../state.js';
 import { getPlatformIcon, getContentIcon } from './icons.js';
+import { escapeHtml } from '../utils.js';
 
 // ── Shared helpers ────────────────────────────────────────────────────────────
 
@@ -230,7 +231,7 @@ function _renderContentTypeDonut(contentType, totalPlays) {
           <div style="color:${colors[i]}; display:flex; align-items:center; justify-content:center; width:14px; height:14px; flex-shrink:0;">
             ${getContentIcon(lbl)}
           </div>
-          <span class="stats-legend-label">${lbl}</span>
+          <span class="stats-legend-label">${escapeHtml(lbl)}</span>
           <span class="stats-legend-val">${val} <span class="text-muted" style="font-weight:400">(${pct}%)</span></span>
         </div>
       `;
@@ -346,7 +347,7 @@ function _renderPlatformDonut(topPlatforms, totalPlays) {
           <div style="color:${platColors[i]}; display:flex; align-items:center; justify-content:center; width:14px; height:14px; flex-shrink:0;">
             ${getPlatformIcon(lbl)}
           </div>
-          <span class="stats-legend-label">${lbl}</span>
+          <span class="stats-legend-label">${escapeHtml(lbl)}</span>
           <span class="stats-legend-val">${val} <span class="text-muted" style="font-weight:400">(${pct}%)</span></span>
         </div>
       `;

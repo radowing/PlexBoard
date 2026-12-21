@@ -4,7 +4,7 @@
 
 import { state } from '../state.js';
 import { getPlexHeaders } from '../api.js';
-import { formatRelativeTime } from '../utils.js';
+import { formatRelativeTime, escapeHtml } from '../utils.js';
 
 /**
  * Ordered chart palette sourced from CSS custom properties.
@@ -185,11 +185,11 @@ function _renderCompositionBar(libraries, totalItems) {
     const pct   = (count / totalItems) * 100;
     const color = palette[idx % palette.length];
 
-    barHtml    += `<div style="width: ${pct}%; background-color: ${color}; transition: width 0.3s ease;" title="${lib.title}: ${count.toLocaleString()} (${pct.toFixed(1)}%)"></div>`;
+    barHtml    += `<div style="width: ${pct}%; background-color: ${color}; transition: width 0.3s ease;" title="${escapeHtml(lib.title)}: ${count.toLocaleString()} (${pct.toFixed(1)}%)"></div>`;
     legendHtml += `
       <div class="library-composition-legend-item">
         <div class="library-composition-legend-dot" style="background-color: ${color};"></div>
-        <span class="library-composition-legend-label">${lib.title}</span>
+        <span class="library-composition-legend-label">${escapeHtml(lib.title)}</span>
         <span class="stats-num library-composition-legend-value">${count.toLocaleString()}</span>
       </div>
     `;
