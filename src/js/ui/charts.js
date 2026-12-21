@@ -26,7 +26,8 @@ function cssVar(prop) {
  * Font family string used across all Chart.js instances.
  * Kept as a constant so it is defined in one place.
  */
-const CHART_FONT_FAMILY = "'Geist', 'Inter', sans-serif";
+const CHART_FONT_FAMILY =
+  "'Geist Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
 
 // ── Public API ────────────────────────────────────────────────────────────────
 

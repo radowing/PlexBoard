@@ -10,7 +10,7 @@ import { showSetupModal } from '../auth.js';
 import { setFeedbackMessage } from './core.js';
 
 /** Font family applied to all Chart.js axes / legends in this module. */
-const CHART_FONT = "'Geist', 'Inter', sans-serif";
+const CHART_FONT = "'Geist Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
 
 /** Give up on a /status/sessions request after this long. */
 const SESSIONS_TIMEOUT_MS = 10000;

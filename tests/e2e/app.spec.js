@@ -70,3 +70,21 @@ test('nav buttons open each tab', async ({ page }) => {
     await openTab(page, tab);
   }
 });
+
+test('loads Geist from this site and talks only to Plex', async ({ page }) => {
+  const hosts = new Set();
+  page.on('request', (req) => hosts.add(new URL(req.url()).hostname));
+
+  await page.goto('/');
+  await expect(page.locator('#kpiActiveStreams')).toHaveText('3');
+  await page.evaluate(() => document.fonts.ready);
+
+  expect(await page.evaluate(() => document.fonts.check('14px "Geist Variable"'))).toBe(true);
+  const loaded = await page.evaluate(() =>
+    [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family),
+  );
+  expect(loaded).toContain('Geist Variable');
+
+  // The page itself, the mock Plex server and plex.tv; no CDNs or font hosts.
+  expect([...hosts].sort()).toEqual(['127.0.0.1', 'localhost', 'plex.tv']);
+});

@@ -7,6 +7,8 @@
 // free of inline onclick attributes and the coupling between markup and logic
 // is minimal.
 
+// Geist, self-hosted: per-script subsets, so a page only loads the ones it uses.
+import '@fontsource-variable/geist';
 import '../css/style.css';
 import { state } from './state.js';
 import { fetchLatestStats } from './ui/overview.js';

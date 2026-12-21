@@ -42,13 +42,8 @@
 /* 1. FONTS                                                                    */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
-@font-face {
-  font-family: 'Geist';
-  src: url('https://vercel.com/font/geist/geist.woff2') format('woff2');
-  font-weight: 100 900;
-  font-style: normal;
-  font-display: swap;
-}
+/* Geist ('Geist Variable') is self-hosted from @fontsource-variable/geist,
+   imported in src/js/main.js. */
 
 /* ─────────────────────────────────────────────────────────────────────────── */
 /* 2. DESIGN TOKENS                                                            */
@@ -184,8 +179,7 @@ body {
   background-color: var(--bg-base);
   color: var(--text-primary);
   font-family:
-    'Geist',
-    'Inter',
+    'Geist Variable',
     -apple-system,
     BlinkMacSystemFont,
     'Segoe UI',
