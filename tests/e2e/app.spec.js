@@ -45,6 +45,8 @@ test('a 401 from the server signs out instead of looping', async ({ page }) => {
 });
 
 test('session polls never overlap when the server is slow', async ({ page }) => {
+  // Without the notification socket, polls are 2 s apart.
+  await page.routeWebSocket(/websockets\/notifications/, (ws) => ws.close());
   let inFlight = 0;
   let maxInFlight = 0;
   let requests = 0;

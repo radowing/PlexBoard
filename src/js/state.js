@@ -4,6 +4,9 @@
 // write app state. Never create local copies - always mutate the same object.
 
 const MAX_CHART_POINTS = 60;
+/** Poll every 2 s, or every 10 s while Plex's notification socket is open. */
+export const DEFAULT_POLL_MS = 2000;
+export const LIVE_POLL_MS = 10000;
 export const STATS_DAYS = 30;
 export const HISTORY_LIMIT = 20;
 
@@ -24,7 +27,7 @@ export const state = {
   theme: 'dark',
 
   // Polling Intervals
-  pollingInterval: 2000, // ms
+  pollingInterval: DEFAULT_POLL_MS,
   secondsSinceUpdate: 0,
   counterTimer: null,
 

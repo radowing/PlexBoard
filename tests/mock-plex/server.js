@@ -3,12 +3,17 @@
 //   npm run mock                 # http://127.0.0.1:32400, token "mock-token"
 //   PORT=32401 SLOW_MS=3000 npm run mock
 //
+// Live updates: the app's websocket to /:/websockets/notifications gets
+// whatever is POSTed (as JSON) to /__mock/notify, e.g.
+//   {"NotificationContainer":{"type":"playing","PlaySessionStateNotification":[{"state":"stopped"}]}}
+//
 // Then open the app with localStorage.plexUrl = 'http://127.0.0.1:32400' and
 // localStorage.plexToken = 'mock-token' (the e2e fixtures do this).
 // It answers only what PlexBoard asks for, in Plex's JSON shape, with CORS
 // open to any origin. A wrong or missing token gets 401, like Plex.
 
 import http from 'node:http';
+import { WebSocketServer } from 'ws';
 import { fileURLToPath } from 'node:url';
 import {
   MOCK_TOKEN,
@@ -51,6 +56,18 @@ export function startMockPlex({ port = 32400, host = '127.0.0.1', slowMs = 0 } =
 
     if (req.method === 'OPTIONS') {
       res.writeHead(204).end();
+      return;
+    }
+
+    // Test hook: push a notification to every open websocket.
+    if (path === '/__mock/notify' && req.method === 'POST') {
+      let body = '';
+      req.on('data', (chunk) => (body += chunk));
+      req.on('end', () => {
+        for (const client of sockets.clients) client.send(body);
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ sent: sockets.clients.size }));
+      });
       return;
     }
 
@@ -143,6 +160,18 @@ export function startMockPlex({ port = 32400, host = '127.0.0.1', slowMs = 0 } =
     }
 
     json({ error: `mock-plex: no route for ${path}` }, 404);
+  });
+
+  // Plex's notification socket. Like Plex, a wrong token gets 401.
+  const sockets = new WebSocketServer({ noServer: true });
+  server.on('upgrade', (req, socket, head) => {
+    const url = new URL(req.url, origin);
+    if (url.pathname !== '/:/websockets/notifications') return socket.destroy();
+    if (url.searchParams.get('X-Plex-Token') !== MOCK_TOKEN) {
+      socket.end('HTTP/1.1 401 Unauthorized\r\n\r\n');
+      return;
+    }
+    sockets.handleUpgrade(req, socket, head, (ws) => sockets.emit('connection', ws, req));
   });
 
   return new Promise((resolve, reject) => {

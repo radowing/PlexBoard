@@ -10,7 +10,7 @@
 // Geist, self-hosted: per-script subsets, so a page only loads the ones it uses.
 import '@fontsource-variable/geist';
 import '../css/style.css';
-import { state } from './state.js';
+import { state, DEFAULT_POLL_MS, LIVE_POLL_MS } from './state.js';
 import { on } from './events.js';
 import { fetchLatestStats, initBandwidthChart, retryConnection } from './ui/overview.js';
 import { fetchLibraries, scanAllLibraries } from './ui/libraries.js';
@@ -38,6 +38,7 @@ import {
 } from './ui/history.js';
 import { fetchStatsTab, rebuildStatsCharts } from './ui/stats.js';
 import { startTimers, stopTimers } from './timers.js';
+import { startLiveUpdates, stopLiveUpdates } from './liveUpdates.js';
 
 // ── App events (see events.js) ────────────────────────────────────────────────
 
@@ -64,6 +65,20 @@ on('theme', () => {
 });
 
 on('unauthorized', () => expireSession());
+
+// With the notification socket open, changes arrive straight away; polling
+// slows down and only keeps the bandwidth chart moving.
+on('live', (connected) => {
+  state.pollingInterval = connected ? LIVE_POLL_MS : DEFAULT_POLL_MS;
+  if (!document.hidden) startTimers();
+});
+on('refresh', () => fetchLatestStats());
+on('playbackStopped', () => {
+  // A finished play is a new history row: load it next time those tabs open.
+  state.historyCacheLoaded = false;
+  state.statsLoaded = false;
+  if (state.activeTab === 'history') fetchHistory();
+});
 
 // ── Keyboard shortcuts ────────────────────────────────────────────────────────
 
@@ -164,8 +179,10 @@ window.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       stopTimers();
+      stopLiveUpdates();
     } else {
       startTimers();
+      startLiveUpdates();
       if (state.connectionStatus === 'connected') {
         fetchLatestStats();
       }

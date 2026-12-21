@@ -2,6 +2,7 @@
 // Switches between the sign-in screen and the app shell.
 
 import { stopTimers, startTimers } from '../timers.js';
+import { startLiveUpdates, stopLiveUpdates } from '../liveUpdates.js';
 
 // ── Modal visibility ──────────────────────────────────────────────────────────
 
@@ -16,6 +17,7 @@ export function showSetupModal() {
   document.getElementById('setupModal').classList.remove('hidden');
   document.getElementById('app').classList.add('hidden');
   stopTimers();
+  stopLiveUpdates();
 }
 
 /**
@@ -26,4 +28,5 @@ export function hideSetupModal() {
   document.getElementById('setupModal').classList.add('hidden');
   document.getElementById('app').classList.remove('hidden');
   startTimers();
+  startLiveUpdates();
 }
