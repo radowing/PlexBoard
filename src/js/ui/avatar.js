@@ -6,47 +6,52 @@ import { imageUrl } from '../http.js';
 import { getAvatarColor } from './core.js';
 import { html, until } from './lit.js';
 
-/** @type {Map<string, boolean|Promise<boolean>>} Whether an image loads, by URL. */
-const loads = new Map();
+/** @type {Map<string, string|Promise<string>>} The address that works, '' for none. */
+const found = new Map();
 
-/** Whether an image can be shown: the answer if it is known, else a promise. */
-function canLoad(src) {
-  if (!loads.has(src)) {
-    const probe = new Promise((resolve) => {
-      const image = new Image();
-      image.onload = () => resolve(true);
-      image.onerror = () => resolve(false);
-      image.src = src;
-    });
-    loads.set(src, probe);
-    probe.then((ok) => loads.set(src, ok));
+const loads = (src) =>
+  new Promise((resolve) => {
+    const image = new Image();
+    image.onload = () => resolve(true);
+    image.onerror = () => resolve(false);
+    image.src = src;
+  });
+
+/** The first address that gives an image: right away if known, else a promise. */
+function firstThatLoads(sources) {
+  const key = sources.join(' ');
+  if (!found.has(key)) {
+    const search = (async () => {
+      for (const src of sources) if (await loads(src)) return src;
+      return '';
+    })();
+    found.set(key, search);
+    search.then((src) => found.set(key, src));
   }
-  return loads.get(src);
+  return found.get(key);
+}
+
+/**
+ * Where to get a picture: through the server's photo proxy, which works without
+ * reaching plex.tv, then from where it is kept.
+ */
+function sourcesOf(thumb) {
+  const proxied = imageUrl('/photo/:/transcode', { url: thumb, width: 64, height: 64, minSize: 1 });
+  return [proxied, thumb.startsWith('https://') && thumb].filter(Boolean);
 }
 
 /**
  * @param {string} name
- * @param {string} [thumb] - The picture's address, as Plex gives it.
+ * @param {string[]} [thumbs] - Addresses of the picture as Plex gives them, best first.
  */
-export function userAvatar(name, thumb) {
+export function userAvatar(name, thumbs = []) {
   const initial = (name || '?').charAt(0);
-  let content = initial;
-  if (thumb) {
-    // Through the server's photo proxy, so it loads with authentication.
-    const src = imageUrl('/photo/:/transcode', { url: thumb, width: 64, height: 64, minSize: 1 });
-    const picture = html`<img src=${src} alt="" />`;
-    const known = src ? canLoad(src) : false;
-    if (known === true) content = picture;
-    else if (known)
-      content = until(
-        known.then((ok) => (ok ? picture : initial)),
-        initial,
-      );
-  }
+  const picture = (src) => (src ? html`<img src=${src} alt="" />` : initial);
+  const source = thumbs.length > 0 ? firstThatLoads(thumbs.flatMap(sourcesOf)) : '';
   return html`<span
     class="user-avatar"
     aria-hidden="true"
     style=${`background-color: ${getAvatarColor(name)}`}
-    >${content}</span
+    >${source instanceof Promise ? until(source.then(picture), initial) : picture(source)}</span
   >`;
 }

@@ -110,6 +110,11 @@ export function startMockPlex({ port = 32400, host = '127.0.0.1', slowMs = 0 } =
       return slowMs ? setTimeout(send, slowMs) : send();
     }
 
+    // Accepted, but nothing stops: the server is shared by tests that run together.
+    if (path === '/status/sessions/terminate') {
+      return json({}, url.searchParams.get('sessionId') ? 200 : 400);
+    }
+
     if (path === '/status/sessions/history/all') {
       const start = parseInt(url.searchParams.get('X-Plex-Container-Start') || '0', 10);
       const size = parseInt(url.searchParams.get('X-Plex-Container-Size') || '50', 10);

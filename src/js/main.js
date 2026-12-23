@@ -42,11 +42,19 @@ import {
   exportHistoryCSV,
   forgetHistory,
   prefetchHistory,
+  refreshHistoryPictures,
   resetHistory,
   searchHistory,
   setHistoryFilters,
 } from './ui/history.js';
-import { fetchStatsTab, changeStatsRange, initStatsTips, resetStats } from './ui/stats.js';
+import {
+  fetchStatsTab,
+  changeStatsRange,
+  initStatsTips,
+  renderRankings,
+  resetStats,
+} from './ui/stats.js';
+import { closeSessionDetails, initSessionDetails } from './ui/sessionDetails.js';
 import { hideTooltip, initTooltip } from './ui/tooltip.js';
 import { renderStatsCharts, setActivityMeasure } from './ui/charts.js';
 import { startTimers, stopTimers } from './timers.js';
@@ -60,6 +68,7 @@ on('poll', () => fetchLatestStats());
 
 on('tab', (tabId) => {
   hideTooltip();
+  closeSessionDetails();
   if (tabId === 'overview') {
     if (!state.bandwidthChartInstance) initBandwidthChart();
   } else if (tabId === 'history') {
@@ -80,6 +89,12 @@ on('theme', () => {
 });
 
 on('unauthorized', () => expireSession());
+
+on('pictures', () => {
+  // Sessions draw themselves with every poll.
+  refreshHistoryPictures();
+  renderRankings();
+});
 
 on('signedOut', () => {
   resetHistory();
@@ -127,6 +142,7 @@ function handleKeyboardShortcut(e) {
   const tag = document.activeElement ? document.activeElement.tagName : '';
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
   if (e.ctrlKey || e.altKey || e.metaKey) return;
+  if (document.querySelector('dialog[open]')) return;
 
   if (TAB_KEY_MAP[e.key] && state.connectionStatus === 'connected') {
     e.preventDefault();
@@ -204,6 +220,7 @@ window.addEventListener('DOMContentLoaded', () => {
   initDOMCache();
   wireEventListeners();
   initTooltip();
+  initSessionDetails();
   initStatsTips();
 
   // Show this page's exact origin in the connection help text.

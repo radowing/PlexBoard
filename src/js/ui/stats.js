@@ -4,7 +4,12 @@
 
 import { state } from '../state.js';
 import { emit } from '../events.js';
-import { fetchDevices, ensureAccountsMapLoaded, fetchDurations } from '../api.js';
+import {
+  fetchDevices,
+  ensureAccountsMapLoaded,
+  ensureCurrentAccountIdsLoaded,
+  fetchDurations,
+} from '../api.js';
 import { formatStatsDuration } from '../utils.js';
 import { fetchPlaysPage, loadPlays } from '../plays.js';
 import { computeStats } from '../statsCompute.js';
@@ -156,6 +161,7 @@ async function loadStats(range, force, isCancelled) {
   const now = new Date();
   const startSec = rangeStartSec(range, now);
   const before = previousPeriod(range, now);
+  ensureCurrentAccountIdsLoaded(); // brings profile pictures too; nothing waits for it
   await Promise.all([fetchDevices(), ensureAccountsMapLoaded()]);
 
   // ── 1. Plays of the range and of the period before it: stored ones plus new ──
@@ -248,7 +254,15 @@ function renderStats(agg, range) {
   }
 
   renderStatsCharts();
+  renderRankings();
+}
 
+/** The ranked lists of the numbers on screen. Again when a picture turns up. */
+export function renderRankings() {
+  if (!shownRange || !state.statsAggregated) return;
+  const agg = state.statsAggregated;
+  const range = shownRange;
+  const { totals } = agg;
   const { plays } = totals;
   const time = (entry) => formatStatsDuration(entry.durationSec);
   const share = (entry) => `${Math.round((entry.plays / plays) * 100)}%`;

@@ -56,7 +56,7 @@ export const state = {
   statsRange: null, // a key of STATS_RANGES; null until the tab first loads
   statsAdminUsername: null,
   accountsMap: {},
-  accountThumbs: {}, // account ID -> address of the profile picture
+  accountThumbs: {}, // account ID -> addresses of the profile picture, best first
   accountsMapPromise: null,
   currentAccountIds: null, // Set of account IDs that can use the server now; null = unknown
   currentAccountIdsPromise: null,
@@ -84,6 +84,7 @@ export const state = {
   // Sessions state
   allSessions: [],
   progressTrackers: new Map(),
+  sourceMedia: {}, // ratingKey -> the file's Media versions; null while unknown
   progressRafId: null,
   sessionsFetchInFlight: false, // true while a /status/sessions poll is pending
 

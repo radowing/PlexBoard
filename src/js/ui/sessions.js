@@ -3,9 +3,24 @@
 // the progress bars smoothly between API polls.
 
 import { state } from '../state.js';
-import { formatDuration, formatResolution } from '../utils.js';
-import { userAvatar } from './avatar.js';
+import { fetchSourceMedia } from '../api.js';
+import { playTitles, posterOf } from '../historyFilters.js';
 import { imageUrl } from '../http.js';
+import {
+  METHOD_LABELS,
+  describeStream,
+  formatBandwidth,
+  formatClock,
+  playbackMethod,
+} from '../sessionInfo.js';
+import { formatDuration } from '../utils.js';
+import { userAvatar } from './avatar.js';
+import {
+  closeSessionDetails,
+  openSessionDetails,
+  shownSessionKey,
+  updateSessionDetails,
+} from './sessionDetails.js';
 import { html, renderInto, repeat, styleMap, trusted } from './lit.js';
 
 /** Sessions from the latest poll. */
@@ -105,25 +120,9 @@ const posterPlaceholder = html`
   </div>
 `;
 
-/** The profile picture of who is watching. */
-const pictureOf = ({ User }) => User?.thumb || state.accountThumbs[User?.id] || '';
-
-/** Main and sub title for a session card. */
-function titlesOf(stream) {
-  if (stream.type === 'episode') {
-    return [
-      stream.grandparentTitle || 'TV Show',
-      `S${String(stream.parentIndex || '').padStart(2, '0')} · E${String(stream.index || '').padStart(2, '0')} - ${stream.title || ''}`,
-    ];
-  }
-  if (stream.type === 'track') {
-    return [
-      stream.title || 'Track',
-      `${stream.grandparentTitle || 'Artist'} - ${stream.parentTitle || 'Album'}`,
-    ];
-  }
-  return [stream.title || 'Movie', stream.year ? `Movie · ${stream.year}` : 'Movie'];
-}
+/** Where the profile picture of who is watching may be. */
+const picturesOf = ({ User }) =>
+  [User?.thumb, ...(state.accountThumbs[User?.id] || [])].filter(Boolean);
 
 /** Playback position in ms: interpolated while playing, else as last reported. */
 function liveOffset(stream) {
@@ -222,15 +221,40 @@ export function startProgressInterpolation(sessions) {
 // ── Render ────────────────────────────────────────────────────────────────────
 
 /**
- * Show the sessions from a poll in the Sessions grid and the Overview mini
- * list. lit-html only updates what changed, so images aren't re-requested.
+ * Show the sessions from a poll in the Sessions grid, the open details and the
+ * Overview mini list. lit-html only updates what changed, so images aren't
+ * re-requested.
  * @param {object[]} sessions
  */
 export function renderActiveSessions(sessions) {
   currentSessions = sessions;
-  state.DOM.sessionsCountBadge.textContent = `${sessions.length} Active`;
+  for (const s of sessions) {
+    if (playbackMethod(s) === 'transcode') fetchSourceMedia(s.ratingKey);
+  }
+
+  state.DOM.sessionsSummary.textContent = summaryOf(sessions);
   renderInto(miniListTemplate(sessions), state.DOM.overviewMiniList);
   renderSessions();
+
+  const openKey = shownSessionKey();
+  if (openKey !== null) {
+    const session = sessions.find((s) => sessionKeyOf(s) === openKey);
+    if (session) updateSessionDetails(detailsOf(session));
+    else closeSessionDetails();
+  }
+}
+
+/** '- 5 active, 1 transcoding, 44.3 Mbps' */
+function summaryOf(sessions) {
+  if (sessions.length === 0) return '';
+  const transcoding = sessions.filter((s) => playbackMethod(s) === 'transcode').length;
+  const kbps = sessions.reduce((sum, s) => sum + (Number(s.Session?.bandwidth) || 0), 0);
+  const parts = [
+    `${sessions.length} active`,
+    transcoding > 0 && `${transcoding} transcoding`,
+    formatBandwidth(kbps),
+  ];
+  return `- ${parts.filter(Boolean).join(', ')}`;
 }
 
 /** Render the Sessions grid from the latest poll (also called every animation frame). */
@@ -241,52 +265,93 @@ function renderSessions() {
   );
 }
 
-/** One card in the Sessions grid. */
+/** How the stream is delivered, compared with its file where that is known. */
+function infoOf(stream) {
+  const versions = state.sourceMedia[stream.ratingKey];
+  const id = stream.Media?.[0]?.id;
+  const source = versions?.find((media) => String(media.id) === String(id)) ?? versions?.[0];
+  return describeStream(stream, source);
+}
+
+/** '49m / 2h 8m', and when it will end if it goes on like this. */
+function progressOf(stream) {
+  const offset = liveOffset(stream);
+  const duration = stream.duration || 0;
+  const isTrack = stream.type === 'track';
+  const format = (ms) => (isTrack ? formatClock(ms) : formatDuration(ms, 'ms'));
+  const isPaused = playerStateOf(stream) === 'PAUSED';
+
+  let ending = '';
+  if (isPaused) ending = 'Paused';
+  else if (!isTrack && duration > offset) {
+    const end = new Date(Date.now() + duration - offset);
+    ending = `Ends ${end.toLocaleTimeString(undefined, { timeStyle: 'short' })}`;
+  }
+  return {
+    position: `${format(offset)} / ${format(duration)}`,
+    ending,
+    pct: duration > 0 ? Math.min(100, (offset / duration) * 100) : 0,
+  };
+}
+
+/** A poster by its path on the server. The dialog shares the card's image. */
+const posterUrl = (stream) => {
+  const url = posterOf(stream);
+  return url ? imageUrl('/photo/:/transcode', { url, width: 300, height: 300, minSize: 1 }) : '';
+};
+
+/** What the details dialog shows of a session. */
+function detailsOf(stream) {
+  const { position, ending } = progressOf(stream);
+  const user = resolveSessionUsername(stream);
+  return {
+    key: sessionKeyOf(stream),
+    stopId: stream.Session?.id,
+    ...playTitles(stream),
+    poster: posterUrl(stream),
+    user,
+    accountID: stream.User?.id === undefined ? '' : String(stream.User.id),
+    avatar: userAvatar(user, picturesOf(stream)),
+    progress: [position, ending.replace(/^./, (c) => c.toLowerCase())].filter(Boolean).join(', '),
+    player: stream.Player,
+    info: infoOf(stream),
+  };
+}
+
+/** One card in the Sessions grid. Its title is a button that covers the card. */
 function sessionCard(stream) {
   const username = resolveSessionUsername(stream);
-  const userThumb = pictureOf(stream);
-  const playerDevice = stream.Player ? stream.Player.title : 'Unknown Player';
-  const [mainTitle, subTitle] = titlesOf(stream);
-
-  const duration = stream.duration || 0;
-  const offset = liveOffset(stream);
-  const pct = duration > 0 ? Math.min(100, (offset / duration) * 100) : 0;
-
+  const playerDevice = stream.Player?.title || 'Unknown Player';
+  const { title, subtitle } = playTitles(stream);
+  const { position, ending, pct } = progressOf(stream);
+  const info = infoOf(stream);
   const playerState = playerStateOf(stream);
-
-  let thumbPath;
-  if (stream.type === 'episode') {
-    thumbPath = stream.grandparentThumb || stream.parentThumb || stream.thumb;
-  } else if (stream.type === 'track') {
-    thumbPath = stream.parentThumb || stream.grandparentThumb || stream.thumb;
-  } else {
-    thumbPath = stream.thumb || stream.parentThumb;
-  }
-  const poster = thumbPath
-    ? imageUrl('/photo/:/transcode', { url: thumbPath, width: 300, height: 300, minSize: 1 })
-    : '';
-  const bwMbps = stream.Session ? (parseInt(stream.Session.bandwidth, 10) / 1000).toFixed(1) : '0';
+  const poster = posterUrl(stream);
+  const network = { 'Local network': 'LAN', Remote: 'WAN' }[info.network];
 
   return html`
     <div class="session-card">
       <div class="session-thumb-col">
-        ${
-          poster
-            ? html`<img src=${poster} class="session-media-thumb" alt=${mainTitle} />`
-            : posterPlaceholder
-        }
+        ${poster ? html`<img src=${poster} class="session-media-thumb" alt="" />` : posterPlaceholder}
       </div>
 
       <div class="session-content">
-        <div class="session-header">
-          <div class="session-titles">
-            <div class="session-main-title" title=${mainTitle}>${mainTitle}</div>
-            <div class="session-sub-title" title=${subTitle}>${subTitle}</div>
-          </div>
+        <div class="session-titles">
+          <button
+            type="button"
+            class="session-main-title"
+            title=${title}
+            aria-haspopup="dialog"
+            @click=${() => openSessionDetails(detailsOf(stream))}
+          >
+            ${title}
+          </button>
+          <div class="session-sub-title" title=${subtitle}>${subtitle}</div>
         </div>
 
-        <div class="session-meta-badges">
-          ${_buildMediaTags(stream).map((tag) => html`<span class="badge badge-info">${tag}</span>`)}
+        <div class="session-delivery">
+          <span class="play-method" data-method=${info.method}>${METHOD_LABELS[info.method]}</span>
+          <span class="session-quality" title=${info.quality}>${info.quality}</span>
         </div>
 
         <div class="session-progress-group">
@@ -302,21 +367,21 @@ function sessionCard(stream) {
             </div>
           </div>
           <div class="session-progress-info">
-            <span class="session-progress-text"
-              >${formatDuration(offset, 'ms')} / ${formatDuration(duration, 'ms')}</span
-            >
-            <span class="session-progress-pct">${Math.round(pct)}%</span>
+            <span class="session-progress-text">${position}</span>
+            <span class="session-ending">${ending}</span>
           </div>
         </div>
 
         <div class="session-footer">
           <div class="session-user">
-            ${userAvatar(username, userThumb)}
+            ${userAvatar(username, picturesOf(stream))}
             <span class="session-username" title=${username}>${username}</span>
             <span class="session-sep">·</span>
             <span class="session-device" title=${playerDevice}>${playerDevice}</span>
           </div>
-          <span class="session-bw">${bwMbps} Mbps</span>
+          <span class="session-bw"
+            >${[network, formatBandwidth(info.kbps)].filter(Boolean).join(' · ')}</span
+          >
         </div>
       </div>
     </div>
@@ -328,7 +393,7 @@ function miniListTemplate(sessions) {
   if (sessions.length === 0) return emptyMini;
   return repeat(sessions.slice(0, 3), sessionKeyOf, (session) => {
     const user = resolveSessionUsername(session);
-    const userThumb = pictureOf(session);
+    const pictures = picturesOf(session);
     const device = session.Player ? session.Player.title : 'Unknown Device';
     const titleStr =
       session.type === 'episode'
@@ -337,7 +402,7 @@ function miniListTemplate(sessions) {
 
     return html`
       <div class="mini-session-row">
-        ${userAvatar(user, userThumb)}
+        ${userAvatar(user, pictures)}
         <div class="mini-session-info">
           <div class="mini-session-title" title=${titleStr}>${titleStr}</div>
           <div class="mini-session-subtitle">${user} • ${device}</div>
@@ -345,51 +410,4 @@ function miniListTemplate(sessions) {
       </div>
     `;
   });
-}
-
-// ── Private helpers ───────────────────────────────────────────────────────────
-
-/**
- * Build the array of short badge strings (resolution, codec, audio) for a
- * session card. Handles both direct-play and transcode sessions.
- * @param {object} stream
- * @returns {string[]}
- */
-function _buildMediaTags(stream) {
-  const tags = [];
-  const ts = stream.TranscodeSession;
-  const media = stream.Media?.[0];
-
-  if (ts) {
-    const isVideoTranscode = ts.videoDecision === 'transcode';
-    const isAudioTranscode = ts.audioDecision === 'transcode';
-
-    if (isVideoTranscode || isAudioTranscode) {
-      const fromCodec = media?.videoCodec?.toUpperCase() || '';
-      const height = ts.height ? `${ts.height}p` : '';
-      const audioTag = isAudioTranscode
-        ? ts.audioCodec?.toUpperCase() || ''
-        : media?.audioCodec?.toUpperCase() || '';
-      if (height) tags.push(height);
-      if (fromCodec) tags.push(fromCodec);
-      if (audioTag) tags.push(audioTag);
-    } else {
-      // Direct stream - show native specs.
-      const vCodec = media?.videoCodec?.toUpperCase() || '';
-      const vRes = formatResolution(media?.videoResolution);
-      const aCodec = media?.audioCodec?.toUpperCase() || '';
-      if (vRes) tags.push(vRes);
-      if (vCodec) tags.push(vCodec);
-      if (aCodec) tags.push(aCodec);
-    }
-  } else {
-    const vCodec = media?.videoCodec?.toUpperCase() || '';
-    const vRes = formatResolution(media?.videoResolution);
-    const aCodec = media?.audioCodec?.toUpperCase() || '';
-    if (vRes) tags.push(vRes);
-    if (vCodec) tags.push(vCodec);
-    if (aCodec) tags.push(aCodec);
-  }
-
-  return tags;
 }

@@ -1,6 +1,7 @@
 import { state, saveDurationCache } from './state.js';
 import { normalizePlatform } from './utils.js';
-import { parseCurrentAccountIds } from './currentAccounts.js';
+import { parseCurrentAccountIds, parsePictures } from './currentAccounts.js';
+import { emit } from './events.js';
 import { itemDurationSec, accountNameFor } from './statsAggregate.js';
 import { serverGet, plexTvRequest, PlexHttpError } from './http.js';
 
@@ -142,6 +143,24 @@ async function fetchDurationGroup(keys) {
   else for (const key of wanted) await fetchItemMetadata(key);
 }
 
+/**
+ * Look up the file behind a session, once per item: a transcoding session only
+ * describes what is sent. Fills state.sourceMedia.
+ * @param {string} ratingKey
+ */
+export async function fetchSourceMedia(ratingKey) {
+  if (!ratingKey || ratingKey in state.sourceMedia) return;
+  state.sourceMedia[ratingKey] = null; // asked; stays so if there is no answer
+  try {
+    const data = await serverGet(`/library/metadata/${encodeURIComponent(ratingKey)}`, null, {
+      retries: 1,
+    });
+    state.sourceMedia[ratingKey] = data.MediaContainer?.Metadata?.[0]?.Media || null;
+  } catch (err) {
+    console.warn(`Could not look up the file of ${ratingKey}:`, err);
+  }
+}
+
 /** Seconds watched for a history row (see itemDurationSec). */
 export function getItemDuration(item) {
   return itemDurationSec(item, state.durationCache);
@@ -158,7 +177,7 @@ async function fetchAccountsMap() {
       if (a.id !== undefined && a.name) {
         tempMap[String(a.id)] = a.name;
       }
-      if (a.thumb) thumbs[String(a.id)] = a.thumb;
+      if (a.thumb) thumbs[String(a.id)] = [a.thumb];
     });
   } catch (_) {
     // No account list: names fall back to "Account <id>".
@@ -169,7 +188,7 @@ async function fetchAccountsMap() {
     const friendlyName = userData?.friendly_name || userData?.title || userData?.username;
     if (friendlyName) {
       tempMap['1'] = friendlyName;
-      thumbs['1'] ||= userData.thumb;
+      if (userData.thumb) thumbs['1'] = [...(thumbs['1'] || []), userData.thumb];
     }
   } catch (_) {
     // plex.tv unreachable: the owner falls back to the server name below.
@@ -185,7 +204,7 @@ async function fetchAccountsMap() {
     tempMap['0'] = state.statsAdminUsername;
   }
 
-  thumbs['0'] = thumbs['1'];
+  thumbs['0'] = thumbs['1'] ||= [];
 
   state.accountsMap = tempMap;
   state.accountThumbs = thumbs;
@@ -203,6 +222,46 @@ export function resolveAccountName(row) {
   return accountNameFor(row, state.accountsMap, state.statsAdminUsername);
 }
 
+const plexTvXml = (path) =>
+  plexTvRequest(path, {
+    headers: { Accept: 'application/xml' },
+    responseType: 'text',
+    retries: 0,
+  });
+
+/** Add profile pictures from plex.tv to the ones the server knows. */
+async function addPictures(users) {
+  await ensureAccountsMapLoaded();
+  const idOfName = new Map(
+    Object.entries(state.accountsMap).map(([id, name]) => [name.toLowerCase(), id]),
+  );
+  let added = false;
+  for (const { id, name, thumb } of users) {
+    const account = id in state.accountsMap ? id : idOfName.get(name.toLowerCase());
+    if (account === undefined) continue;
+    const known = (state.accountThumbs[account] ||= []);
+    if (known.includes(thumb)) continue;
+    known.push(thumb);
+    added = true;
+  }
+  if (added) emit('pictures');
+}
+
+/**
+ * The server and plex.tv's list of friends can both lack the pictures of the
+ * profiles in a Plex Home. The Home's own list has them.
+ */
+async function fetchHomePictures() {
+  try {
+    await ensureAccountsMapLoaded();
+    const isMissing = (id) => id !== '0' && !state.accountThumbs[id]?.length;
+    if (!Object.keys(state.accountsMap).some(isMissing)) return;
+    await addPictures(parsePictures(await plexTvXml('/api/home/users')));
+  } catch (err) {
+    console.warn('Could not read the Plex Home profiles:', err);
+  }
+}
+
 /**
  * Ask plex.tv which accounts can use this server now (see currentAccounts.js).
  * Needs the owner's plex.tv token, so it only works on servers you own.
@@ -213,11 +272,8 @@ async function fetchCurrentAccountIds() {
     const machineId = await getServerMachineId();
     if (!machineId) return null;
 
-    const xml = await plexTvRequest('/api/users', {
-      headers: { Accept: 'application/xml' },
-      responseType: 'text',
-      retries: 0,
-    });
+    const xml = await plexTvXml('/api/users');
+    addPictures(parsePictures(xml));
     return parseCurrentAccountIds(xml, machineId);
   } catch (err) {
     console.warn('Could not read the current accounts from plex.tv:', err);
@@ -230,6 +286,7 @@ export function ensureCurrentAccountIdsLoaded() {
   if (!state.currentAccountIdsPromise) {
     state.currentAccountIdsPromise = fetchCurrentAccountIds().then((ids) => {
       state.currentAccountIds = ids;
+      fetchHomePictures(); // nothing waits for these
     });
   }
   return state.currentAccountIdsPromise;

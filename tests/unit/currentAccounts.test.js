@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, it, expect } from 'vitest';
-import { parseCurrentAccountIds } from '../../src/js/currentAccounts.js';
+import { parseCurrentAccountIds, parsePictures } from '../../src/js/currentAccounts.js';
 
 const THIS = 'server-a';
 
@@ -52,5 +52,26 @@ describe('parseCurrentAccountIds', () => {
     expect(parseCurrentAccountIds('{"users": []}', THIS)).toBeNull();
     expect(parseCurrentAccountIds('<MediaContainer><User', THIS)).toBeNull();
     expect(parseCurrentAccountIds(xml([]), '')).toBeNull();
+  });
+});
+
+describe('parsePictures', () => {
+  it('lists the people who have a picture', () => {
+    const people = parsePictures(
+      xml([
+        '<User id="5" title="Kid" restricted="1" thumb="https://plex.tv/users/abc/avatar?c=1"/>',
+        '<User id="6" title="Guest" thumb=""/>',
+        '<User id="7" username="bob" thumb="https://plex.tv/users/def/avatar"/>',
+      ]),
+    );
+    expect(people).toEqual([
+      { id: '5', name: 'Kid', thumb: 'https://plex.tv/users/abc/avatar?c=1' },
+      { id: '7', name: 'bob', thumb: 'https://plex.tv/users/def/avatar' },
+    ]);
+  });
+
+  it('is empty for an answer it cannot read', () => {
+    expect(parsePictures('')).toEqual([]);
+    expect(parsePictures('nonsense')).toEqual([]);
   });
 });

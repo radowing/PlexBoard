@@ -1,5 +1,5 @@
 import { test as base, expect } from '@playwright/test';
-import { MOCK_TOKEN, PLEX_TV_USERS_XML } from '../mock-plex/data.js';
+import { MOCK_TOKEN, PLEX_TV_HOME_XML, PLEX_TV_USERS_XML } from '../mock-plex/data.js';
 
 export { expect };
 
@@ -28,6 +28,9 @@ export const test = base.extend({
         }
         if (url.hostname === 'plex.tv' && url.pathname === '/api/users') {
           return route.fulfill({ body: PLEX_TV_USERS_XML, contentType: 'application/xml' });
+        }
+        if (url.hostname === 'plex.tv' && url.pathname === '/api/home/users') {
+          return route.fulfill({ body: PLEX_TV_HOME_XML, contentType: 'application/xml' });
         }
         return route.abort('blockedbyclient');
       },

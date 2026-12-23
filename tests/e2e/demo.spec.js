@@ -87,6 +87,31 @@ test('History opened before the app is ready still fills in', async ({ page }) =
   await expect(page.locator('#historyList .play-row')).toHaveCount(20);
 });
 
+test('each tab keeps its own scroll position', async ({ page }) => {
+  await page.goto('/?demo');
+  const scroller = page.locator('.main-content');
+  const top = () => scroller.evaluate((el) => el.scrollTop);
+
+  await openTab(page, 'history');
+  await expect(page.locator('#historyList .play-row')).toHaveCount(20);
+  await scroller.evaluate((el) => (el.scrollTop = 400));
+
+  await openTab(page, 'stats');
+  await expect(page.locator('#statsShows .rank-row')).toHaveCount(5);
+  expect(await top()).toBe(0);
+  await scroller.evaluate((el) => (el.scrollTop = 150));
+
+  await openTab(page, 'history');
+  expect(await top()).toBe(400);
+  await openTab(page, 'stats');
+  expect(await top()).toBe(150);
+
+  // From Stats to the plays behind a number: a new list, from its start.
+  await page.locator('#statsUsers .rank-link').first().click();
+  await expect(page.locator('#view-history')).toHaveClass(/\bactive\b/);
+  expect(await top()).toBe(0);
+});
+
 // Small phone, phone, phone held sideways (narrow and wide), tablet, desktop.
 const SCREENS = [
   [320, 568],
