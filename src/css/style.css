@@ -334,27 +334,34 @@ body {
 /* 6. LAYOUT SHELL                                                             */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
+/* The app is pinned to the edges of the screen, and flexbox shares that box
+   between the content and the nav. Nothing in it has a vh/dvh height, and the
+   nav is not fixed on top of the content: browsers and installed apps disagree
+   about those heights, which hid the end of each tab on Android and left a gap
+   above the nav on iPhone. */
 .app-container {
   display: flex;
-  height: 100vh;
-  height: 100dvh;
-  width: 100vw;
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   overflow: hidden;
+  overflow: clip; /* unlike hidden, focus and scripts can't scroll it either */
 }
 
 /* ── Sidebar (desktop) ── */
 .sidebar {
-  width: var(--sidebar-width);
+  /* The insets keep clear of the status bar, notch and home indicator. */
+  width: calc(var(--sidebar-width) + env(safe-area-inset-left, 0px));
   background-color: var(--bg-surface);
   border-right: 1px solid var(--border);
   display: flex;
   flex-direction: column;
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  height: 100dvh;
+  position: relative;
   z-index: 10;
-  padding: 20px 0;
+  padding: calc(20px + env(safe-area-inset-top, 0px)) 0
+    calc(20px + env(safe-area-inset-bottom, 0px)) env(safe-area-inset-left, 0px);
   flex-shrink: 0;
   transition:
     background-color var(--duration-slow) var(--ease-out),
@@ -389,9 +396,9 @@ body {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 24px 28px;
-  height: 100vh;
-  height: 100dvh;
+  min-height: 0;
+  padding: calc(24px + env(safe-area-inset-top, 0px)) calc(28px + env(safe-area-inset-right, 0px))
+    24px 28px;
   overflow-y: auto;
   overflow-x: hidden;
 }
@@ -2348,35 +2355,22 @@ body.light-theme .sessions-empty-state {
     font-size: 16px;
   }
 
-  /* App container stacks vertically; bottom padding reserves bottom nav space.
-     It is pinned to the same box as the fixed nav instead of being sized with
-     100dvh: if the two disagree (seen in the installed app on Android), the
-     end of every tab is hidden behind the nav. */
+  /* App container stacks vertically: content, then the nav */
   .app-container {
-    position: fixed;
-    inset: 0;
-    width: auto;
-    height: auto;
     flex-direction: column;
-    overflow: hidden;
-    padding-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px));
   }
 
   /* ── Sidebar → Bottom Tab Bar ── */
   .sidebar {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    top: auto;
+    order: 1;
     height: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px));
     width: 100%;
     flex-direction: row;
     border-right: none;
     border-top: 1px solid var(--border);
     z-index: 100;
-    padding: 0;
-    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
+      env(safe-area-inset-left, 0px);
     background-color: var(--bg-surface);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
@@ -2394,7 +2388,6 @@ body.light-theme .sessions-empty-state {
     justify-content: space-around;
     align-items: stretch;
     width: 100%;
-    height: var(--bottom-nav-height);
     margin-top: 0;
     padding: 0;
     gap: 0;
@@ -2448,14 +2441,8 @@ body.light-theme .sessions-empty-state {
 
   /* ── Main content ── */
   .main-content {
-    order: unset;
-    flex: 1;
-    height: auto;
-    min-height: 0;
-    padding: 16px;
-    padding-top: calc(16px + env(safe-area-inset-top, 0px));
-    overflow-y: auto;
-    overflow-x: hidden;
+    padding: calc(16px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px))
+      16px calc(16px + env(safe-area-inset-left, 0px));
     -webkit-overflow-scrolling: touch;
   }
 
@@ -2579,7 +2566,7 @@ body.light-theme .sessions-empty-state {
 
 @media (max-width: 360px) {
   .main-content {
-    padding: 12px;
+    padding: calc(12px + env(safe-area-inset-top, 0px)) 12px 12px;
   }
 
   .stats-kpi-strip {
@@ -2592,19 +2579,7 @@ body.light-theme .sessions-empty-state {
 }
 
 /* ─────────────────────────────────────────────────────────────────────────── */
-/* 31. PWA SAFE-AREA INSETS                                                    */
-/* ─────────────────────────────────────────────────────────────────────────── */
-
-@supports (padding-bottom: env(safe-area-inset-bottom)) {
-  @media (max-width: 768px) {
-    .sidebar {
-      padding-bottom: env(safe-area-inset-bottom, 0px);
-    }
-  }
-}
-
-/* ─────────────────────────────────────────────────────────────────────────── */
-/* 32. UTILITY CLASSES                                                         */
+/* 31. UTILITY CLASSES                                                         */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 /* Display */
@@ -2711,14 +2686,14 @@ body.light-theme .sessions-empty-state {
 }
 
 /* ─────────────────────────────────────────────────────────────────────────── */
-/* 33. iOS PWA FIXES                                                           */
+/* 32. iOS PWA FIXES                                                           */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 @media all and (display-mode: standalone) {
   @supports (-webkit-touch-callout: none) {
+    /* Only the page behind the app: .app-container sizes itself. */
     html,
-    body,
-    .app-container {
+    body {
       height: 100vh !important;
       height: -webkit-fill-available !important;
     }
