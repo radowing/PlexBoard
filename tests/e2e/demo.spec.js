@@ -76,26 +76,47 @@ test('the demo leaves a stored sign-in alone', async ({ page }) => {
   expect(await page.evaluate(() => localStorage.getItem('plexUrl'))).toBe(MOCK_URL);
 });
 
-test('on a phone, the end of every tab stays above the bottom nav', async ({ page, isMobile }) => {
-  test.skip(!isMobile, 'the bottom nav exists only on narrow screens');
-  await page.goto('/?demo');
-  const nav = page.locator('.sidebar');
-  for (const item of await page.locator('.sidebar-nav-item').all()) {
-    await item.click();
-    await expect
-      .poll(async () => {
-        const navTop = (await nav.boundingBox()).y;
-        return page.evaluate((top) => {
-          const main = document.querySelector('.main-content');
-          main.scrollTop = main.scrollHeight;
-          const view = document.querySelector('.tab-view.active');
-          const last = [...view.children].filter((el) => el.offsetHeight).pop();
-          return last.getBoundingClientRect().bottom <= top;
-        }, navTop);
-      })
-      .toBe(true);
-  }
-  // The app must end where the screen (and so the fixed nav) ends.
-  const box = await page.locator('#app').boundingBox();
-  expect(box.y + box.height).toBe(page.viewportSize().height);
-});
+// Small phone, phone, phone held sideways (narrow and wide), tablet, desktop.
+const SCREENS = [
+  [320, 568],
+  [390, 844],
+  [667, 375],
+  [844, 390],
+  [768, 1024],
+  [1280, 800],
+];
+
+for (const [width, height] of SCREENS) {
+  test(`content and nav share the whole screen at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/?demo');
+    // Installed apps can report a page height that is not the screen's. The
+    // layout must not depend on it.
+    await page.evaluate(() => {
+      document.documentElement.style.height = '130vh';
+      document.body.style.height = '130vh';
+    });
+    for (const item of await page.locator('.sidebar-nav-item').all()) {
+      await item.click();
+      await expect
+        .poll(() =>
+          page.evaluate(() => {
+            const box = (sel) => document.querySelector(sel).getBoundingClientRect();
+            const main = document.querySelector('.main-content');
+            main.scrollTop = main.scrollHeight;
+            const nav = box('.sidebar');
+            const contentEnd = nav.width > nav.height ? nav.top : innerHeight;
+            const last = [...document.querySelector('.tab-view.active').children]
+              .filter((el) => el.offsetHeight)
+              .pop();
+            return {
+              navReachesBottom: nav.bottom === innerHeight,
+              noGapOrOverlap: box('.main-content').bottom === contentEnd,
+              endVisible: last.getBoundingClientRect().bottom <= contentEnd,
+            };
+          }),
+        )
+        .toEqual({ navReachesBottom: true, noGapOrOverlap: true, endVisible: true });
+    }
+  });
+}

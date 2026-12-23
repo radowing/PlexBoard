@@ -4,7 +4,8 @@ What changed in PlexBoard, newest first. The hosted app at [plexboard-app.vercel
 
 ## Unreleased
 
-- **Fixed:** on phones the end of a tab could be hidden behind the bottom navigation bar (installed app on Android).
+- **Fixed:** the bottom navigation bar no longer hides the end of a tab (installed app on Android) or leaves a gap above itself (iPhone). One layout now works the same on every device.
+- **Fixed:** the page keeps clear of the status bar on very small phones and tablets, and of the notch when a phone is held sideways.
 
 ## Open-source release - December 2026
 
