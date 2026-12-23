@@ -4,15 +4,12 @@
 
 import { state } from '../state.js';
 import { formatDuration, formatResolution } from '../utils.js';
-import { getAvatarColor } from './core.js';
+import { userAvatar } from './avatar.js';
 import { imageUrl } from '../http.js';
 import { html, renderInto, repeat, styleMap, trusted } from './lit.js';
 
 /** Sessions from the latest poll. */
 let currentSessions = [];
-
-/** Avatar URLs that failed to load; those users get their initial instead. */
-const brokenAvatars = new Set();
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -108,29 +105,8 @@ const posterPlaceholder = html`
   </div>
 `;
 
-/** An avatar image goes on the broken list and the cards re-render with the initial. */
-function onAvatarError(e) {
-  brokenAvatars.add(e.target.getAttribute('src'));
-  renderSessions();
-}
-
-/**
- * A user avatar: the image when there is one that loads, else the initial.
- * @param {string} name
- * @param {string} src
- * @param {object} [extraStyle] - CSS properties, e.g. { width: '24px' }
- */
-function avatar(name, src, extraStyle = {}) {
-  const initial = (name || '?').charAt(0);
-  const style = styleMap({ 'background-color': getAvatarColor(name), ...extraStyle });
-  return html`<div class="user-avatar" style=${style}>
-    ${
-      src && !brokenAvatars.has(src)
-        ? html`<img src=${src} alt="" @error=${onAvatarError} />`
-        : initial
-    }
-  </div>`;
-}
+/** The profile picture of who is watching. */
+const pictureOf = ({ User }) => User?.thumb || state.accountThumbs[User?.id] || '';
 
 /** Main and sub title for a session card. */
 function titlesOf(stream) {
@@ -268,7 +244,7 @@ function renderSessions() {
 /** One card in the Sessions grid. */
 function sessionCard(stream) {
   const username = resolveSessionUsername(stream);
-  const userThumb = stream.User ? stream.User.thumb : '';
+  const userThumb = pictureOf(stream);
   const playerDevice = stream.Player ? stream.Player.title : 'Unknown Player';
   const [mainTitle, subTitle] = titlesOf(stream);
 
@@ -289,11 +265,6 @@ function sessionCard(stream) {
   const poster = thumbPath
     ? imageUrl('/photo/:/transcode', { url: thumbPath, width: 300, height: 300, minSize: 1 })
     : '';
-  // Avatars go through the Plex photo proxy so they load with authentication.
-  const avatarSrc = userThumb
-    ? imageUrl('/photo/:/transcode', { url: userThumb, width: 64, height: 64, minSize: 1 })
-    : '';
-
   const bwMbps = stream.Session ? (parseInt(stream.Session.bandwidth, 10) / 1000).toFixed(1) : '0';
 
   return html`
@@ -340,7 +311,7 @@ function sessionCard(stream) {
 
         <div class="session-footer">
           <div class="session-user">
-            ${avatar(username, avatarSrc)}
+            ${userAvatar(username, userThumb)}
             <span class="session-username" title=${username}>${username}</span>
             <span class="session-sep">·</span>
             <span class="session-device" title=${playerDevice}>${playerDevice}</span>
@@ -357,7 +328,7 @@ function miniListTemplate(sessions) {
   if (sessions.length === 0) return emptyMini;
   return repeat(sessions.slice(0, 3), sessionKeyOf, (session) => {
     const user = resolveSessionUsername(session);
-    const userThumb = session.User ? session.User.thumb : '';
+    const userThumb = pictureOf(session);
     const device = session.Player ? session.Player.title : 'Unknown Device';
     const titleStr =
       session.type === 'episode'
@@ -366,7 +337,7 @@ function miniListTemplate(sessions) {
 
     return html`
       <div class="mini-session-row">
-        ${avatar(user, userThumb, { 'font-size': '11px', width: '24px', height: '24px' })}
+        ${userAvatar(user, userThumb)}
         <div class="mini-session-info">
           <div class="mini-session-title" title=${titleStr}>${titleStr}</div>
           <div class="mini-session-subtitle">${user} • ${device}</div>

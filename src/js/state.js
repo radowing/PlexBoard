@@ -3,6 +3,8 @@
 // Import `state` (mutable reference) into any module that needs to read or
 // write app state. Never create local copies - always mutate the same object.
 
+import { NO_FILTERS } from './historyFilters.js';
+
 const MAX_CHART_POINTS = 60;
 /**
  * Poll the sessions every 2 s. The refresh ring fills (or empties) once per
@@ -54,6 +56,7 @@ export const state = {
   statsRange: null, // a key of STATS_RANGES; null until the tab first loads
   statsAdminUsername: null,
   accountsMap: {},
+  accountThumbs: {}, // account ID -> address of the profile picture
   accountsMapPromise: null,
   currentAccountIds: null, // Set of account IDs that can use the server now; null = unknown
   currentAccountIdsPromise: null,
@@ -72,11 +75,11 @@ export const state = {
 
   // History state
   historyCached: [],
-  filteredHistory: [],
   historyPage: 1,
   historyTotalCount: 0,
-  currentHistoryUserFilter: '', // Plex account ID to filter on, '' for all users
-  historyCacheLoaded: false, // true while historyCached holds page 1 for all users
+  historyFilters: { ...NO_FILTERS },
+  historyCacheLoaded: false, // true while historyCached holds page 1 without filters
+  historyPlays: null, // { sinceSec, rows }: the plays the filters search, once loaded
 
   // Sessions state
   allSessions: [],

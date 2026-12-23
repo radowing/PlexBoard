@@ -260,3 +260,69 @@ test('after a reload only new plays are downloaded; Refresh downloads all again'
   expect(logs[2].downloaded).toBe(logs[0].plays);
   await expect(page.locator('#statsKpiPlays')).toHaveText(plays);
 });
+
+test('signing out clears the numbers, as the next server may be another one', async ({ page }) => {
+  await page.goto('/');
+  await openTab(page, 'stats');
+  await expect(page.locator('#statsContent')).toBeVisible();
+  await page.locator('#btnSignOut').click();
+  await expect(page.locator('#setupModal')).toBeVisible();
+  await expect(page.locator('#statsContent')).toHaveClass(/\bhidden\b/);
+  await expect(page.locator('#historyList .play-row')).toHaveCount(0);
+});
+
+const tooltip = (page) => page.locator('#tooltip.is-visible');
+
+test('hovering shows what is behind a bar, a cell and a row', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'needs a mouse');
+  await page.goto('/');
+  await openTab(page, 'stats');
+  await expect(page.locator('#statsShows .rank-row').first()).toBeVisible();
+  await expect(tooltip(page)).toHaveCount(0);
+
+  // The parts of a day add up to its total.
+  await page.locator('#statsActivityChart').hover();
+  await expect(tooltip(page).locator('.tooltip-value')).toHaveText(/^\s*\d+ plays?\s/);
+  const total = parseInt(await tooltip(page).locator('.tooltip-value').innerText(), 10);
+  const parts = await tooltip(page).locator('.tooltip-row-value').allInnerTexts();
+  expect(parts.reduce((sum, n) => sum + Number(n), 0)).toBe(total);
+
+  await page.locator('#statsHeatmap .heatmap-cell').nth(30).hover();
+  await expect(tooltip(page).locator('.tooltip-title')).toHaveText(/^\w+day 6am-7am$/);
+
+  // Hostile names stay text here too.
+  await page.locator('#statsShows .rank-row', { hasText: 'Show <img' }).hover();
+  await expect(tooltip(page).locator('.tooltip-title')).toContainText('Show <img src=x');
+  await expect(tooltip(page).locator('img')).toHaveCount(0);
+
+  await page.mouse.move(0, 0);
+  await expect(tooltip(page)).toHaveCount(0);
+
+  // The keyboard gets it too.
+  await page.locator('#statsUsers .rank-link').first().focus();
+  await page.keyboard.press('Tab');
+  await expect(tooltip(page)).toContainText('Open in History');
+  await page.keyboard.press('Escape');
+  await expect(tooltip(page)).toHaveCount(0);
+});
+
+test('a tap on the heatmap shows its numbers', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'needs a touch screen');
+  await page.goto('/');
+  await openTab(page, 'stats');
+  await page.locator('#statsHeatmap .heatmap-cell').nth(20).tap();
+  await expect(tooltip(page).locator('.tooltip-value')).toHaveText(/plays?/);
+  await openTab(page, 'overview');
+  await expect(tooltip(page)).toHaveCount(0);
+});
+
+test('users have their picture, or an initial when it does not load', async ({ page }) => {
+  await page.goto('/');
+  await openTab(page, 'stats');
+  const avatarOf = (name) =>
+    page.locator('#statsUsers .rank-row', { hasText: name }).locator('.user-avatar');
+  await expect(avatarOf('Mock Owner').locator('img')).toHaveCount(1);
+  await expect(avatarOf('alice')).toHaveText('a'); // has none
+  await expect(avatarOf('mallory')).toHaveText('m'); // answers 404
+  await expect(avatarOf('mallory').locator('img')).toHaveCount(0);
+});

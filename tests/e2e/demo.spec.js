@@ -38,7 +38,7 @@ test.describe('signed out', () => {
     );
 
     await openTab(page, 'history');
-    await expect(page.locator('#historyTableBody tr')).toHaveCount(20);
+    await expect(page.locator('#historyList .play-row')).toHaveCount(20);
     // Theo no longer has access, so he isn't offered as a filter.
     const users = await page.locator('#historyUserFilter option').allTextContents();
     expect(users).toContain('maria');
@@ -74,6 +74,17 @@ test('the demo leaves a stored sign-in alone', async ({ page }) => {
   await expect(page.locator('#topBarServerName')).toHaveText('Mock Server');
   await expect(page.locator('#demoBadge')).toBeHidden();
   expect(await page.evaluate(() => localStorage.getItem('plexUrl'))).toBe(MOCK_URL);
+});
+
+test('History opened before the app is ready still fills in', async ({ page }) => {
+  await page.route(/\/assets\/demoServer-.*\.js/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await route.continue();
+  });
+  await page.goto('/?demo', { waitUntil: 'commit' });
+  await openTab(page, 'history');
+  await expect(page.locator('#topBarServerName')).not.toHaveText('Demo Server');
+  await expect(page.locator('#historyList .play-row')).toHaveCount(20);
 });
 
 // Small phone, phone, phone held sideways (narrow and wide), tablet, desktop.

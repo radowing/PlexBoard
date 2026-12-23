@@ -1012,6 +1012,9 @@ a.btn-secondary {
   outline: none;
   cursor: pointer;
   appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%23888' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
   transition:
     border-color var(--duration-fast) var(--ease-out),
     box-shadow var(--duration-fast) var(--ease-out),
@@ -1080,10 +1083,6 @@ a.btn-secondary {
   );
   background-size: 400% 100%;
   animation: skeleton-loading 1.4s ease infinite;
-}
-.skeleton-row {
-  height: 50px;
-  border-radius: var(--radius-xs);
 }
 
 /* ─────────────────────────────────────────────────────────────────────────── */
@@ -1406,6 +1405,12 @@ a.btn-secondary {
 .mini-session-row:hover {
   border-color: var(--border-hover);
   background-color: var(--bg-surface-hover);
+}
+
+.mini-session-row .user-avatar {
+  width: 24px;
+  height: 24px;
+  font-size: 11px;
 }
 
 .mini-session-info {
@@ -1737,96 +1742,162 @@ a.btn-secondary {
   gap: 14px;
 }
 
-.table-container {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  overflow-x: auto;
-  box-shadow: var(--shadow-sm);
+/* Search, then what to narrow down to */
+.history-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin-bottom: 16px;
 }
 
-.history-table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-  font-size: var(--font-sm);
-  white-space: nowrap;
-}
-
-.history-table th {
-  padding: 12px 18px;
-  font-weight: 500;
-  color: var(--text-muted);
-  border-bottom: 1px solid var(--border);
-  font-size: var(--font-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  background-color: var(--bg-surface);
-  position: sticky;
-  top: 0;
-  z-index: 1;
-}
-
-.history-table td {
-  padding: 11px 18px;
-  border-bottom: 1px solid var(--divider);
+.search-input {
+  flex: 1;
+  min-width: 0;
+  max-width: 340px;
+  padding: 7px 12px;
+  background-color: var(--bg-surface-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
   color: var(--text-primary);
-  vertical-align: middle;
+  font-family: inherit;
+  font-size: var(--font-sm);
 }
 
-.history-table tbody tr {
-  transition: background-color var(--duration-fast) var(--ease-out);
+/* The browser's own clear button, without its blue */
+.search-input::-webkit-search-cancel-button {
+  filter: grayscale(1);
 }
 
-.history-table tbody tr:last-child td {
-  border-bottom: none;
+.search-input::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
 }
 
-.history-table tbody tr:hover {
+.history-filters .select-dropdown {
+  width: auto;
+  max-width: 180px;
+  padding: 7px 30px 7px 12px;
+}
+
+/* A day's plays share a card, under the name of the day */
+.history-day-label {
+  margin: 20px 0 8px;
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+}
+
+.history-day-label:first-child {
+  margin-top: 0;
+}
+
+.history-day {
+  list-style: none;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.history-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 48px 20px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.play-skeleton {
+  height: 65px;
+  border-bottom: 1px solid var(--divider);
+}
+
+.play-row {
+  display: grid;
+  grid-template-columns:
+    32px minmax(0, 2.4fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(64px, max-content)
+    56px;
+  align-items: center;
+  column-gap: 16px;
+  padding: 8px 16px;
+  font-size: var(--font-sm);
+}
+
+.play-row + .play-row {
+  border-top: 1px solid var(--divider);
+}
+
+.play-row:hover {
   background-color: var(--bg-surface-hover);
 }
 
-/* Thumbnail cell in history table */
-.history-thumb-cell {
-  width: 50px;
-  height: 34px;
+.play-poster {
+  width: 32px;
+  height: 48px;
   border-radius: var(--radius-xs);
   overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   background-color: var(--bg-surface-elevated);
 }
 
-.history-thumb-cell img {
+.play-poster img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-/* Title cell with main + subtitle stacked */
-.history-title-cell {
+.play-title {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  min-width: 0;
 }
 
-.history-title-main {
-  font-size: var(--font-sm);
+.play-title-main {
   font-weight: 500;
-  color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
-.history-title-sub {
+.play-title-sub {
   font-size: var(--font-xs);
   color: var(--text-muted);
-  white-space: nowrap;
+}
+
+.play-title-main,
+.play-title-sub,
+.play-user-name,
+.play-device {
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.play-user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.play-user .user-avatar {
+  width: 20px;
+  height: 20px;
+  font-size: 10px;
+}
+
+.play-device {
+  color: var(--text-secondary);
+}
+
+.play-time,
+.play-duration {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.play-duration {
+  color: var(--text-muted);
 }
 
 .pagination-controls {
@@ -1901,11 +1972,11 @@ a.btn-secondary {
 }
 
 /* Dimmed while another range loads. The delay keeps a quick change from flashing. */
-#statsContent {
+.dimmable {
   transition: opacity 0.15s ease;
 }
 
-#statsContent.is-stale {
+.dimmable.is-stale {
   opacity: 0.45;
   transition-delay: 0.2s;
 }
@@ -2025,6 +2096,45 @@ a.btn-secondary {
   text-overflow: ellipsis;
 }
 
+/* The whole row is the target of its name's button */
+.rank-row {
+  position: relative;
+}
+
+.rank-link {
+  max-width: 100%;
+  padding: 0;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.rank-link::after {
+  content: '';
+  position: absolute;
+  inset: -4px -6px;
+  border-radius: var(--radius-sm);
+}
+
+.rank-row:hover .rank-link {
+  color: var(--accent-fg);
+}
+
+/* The name clips its text, and would clip an outline around it too. */
+.rank-link:focus-visible {
+  outline: none;
+}
+
+.rank-link:focus-visible::after {
+  outline: 2px solid var(--accent);
+}
+
 .rank-detail {
   font-size: var(--font-xs);
   color: var(--text-muted);
@@ -2101,12 +2211,112 @@ a.btn-secondary {
   background-color: var(--bg-surface-elevated);
 }
 
+/* Reaches over the gaps, so the tooltip doesn't blink between cells */
+.heatmap-cell {
+  position: relative;
+}
+
+.heatmap-cell::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+}
+
 .heatmap-cell:hover {
   box-shadow: 0 0 0 1px var(--text-secondary);
 }
 
 .heatmap-hour {
   grid-column: span 3;
+}
+
+/* Tooltip (src/js/ui/tooltip.js) */
+.tooltip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 500;
+  min-width: 150px;
+  max-width: 260px;
+  padding: 10px 12px;
+  background-color: var(--bg-surface-elevated);
+  border: 1px solid var(--border-hover);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow);
+  font-size: var(--font-xs);
+  line-height: 1.4;
+  color: var(--text-secondary);
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(3px);
+  transition:
+    opacity var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.tooltip.is-visible {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+}
+
+.tooltip-title {
+  overflow-wrap: anywhere;
+}
+
+.tooltip-value {
+  font-size: var(--font-xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.tooltip-detail {
+  font-size: var(--font-xs);
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--text-secondary);
+}
+
+.tooltip-rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 16px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.tooltip-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tooltip-row-value {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--text-primary);
+}
+
+.tooltip-bar {
+  grid-column: 1 / -1;
+  height: 3px;
+  margin-bottom: 4px;
+  border-radius: var(--radius-pill);
+  background-color: var(--border);
+}
+
+.tooltip-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.tooltip-note {
+  margin-top: 8px;
 }
 
 /* New-version bar (src/js/ui/updatePrompt.js) */
@@ -2554,17 +2764,72 @@ body.light-theme .sessions-empty-state {
     font-size: var(--font-xl);
   }
 
-  /* History table: hide thumbnail & device columns on mobile */
-  .history-table th:nth-child(1),
-  .history-table td:nth-child(1),
-  .history-table th:nth-child(6),
-  .history-table td:nth-child(6) {
-    display: none;
+  /* History: search on its own row, the rest side by side */
+  .history-filters {
+    flex-wrap: wrap;
   }
 
-  .history-table th,
-  .history-table td {
-    padding: 10px 10px;
+  .search-input {
+    flex: 1 0 100%;
+    max-width: none;
+    padding: 9px 12px;
+    font-size: 16px; /* see .select-dropdown above */
+  }
+
+  .history-filters .select-dropdown {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: none;
+    padding: 8px 19px 8px 8px;
+    background-position: right 6px center;
+    text-overflow: ellipsis;
+  }
+
+  /* A play as a card: names on top, who and where under them */
+  .play-row {
+    grid-template-columns: 40px fit-content(45%) minmax(0, 1fr) auto;
+    grid-template-areas:
+      'poster title title time'
+      'poster user device duration';
+    align-items: start;
+    column-gap: 10px;
+    row-gap: 4px;
+    padding: 10px 12px;
+  }
+
+  .play-poster {
+    grid-area: poster;
+    width: 40px;
+    height: 60px;
+  }
+  .play-title {
+    grid-area: title;
+  }
+  .play-user {
+    grid-area: user;
+    gap: 6px;
+  }
+  .play-device {
+    grid-area: device;
+  }
+  .play-time {
+    grid-area: time;
+  }
+  .play-duration {
+    grid-area: duration;
+  }
+
+  .play-user,
+  .play-device,
+  .play-time,
+  .play-duration {
+    font-size: var(--font-xs);
+    line-height: 18px;
+  }
+
+  .play-user .user-avatar {
+    width: 18px;
+    height: 18px;
   }
 
   .tab-view {
@@ -2602,12 +2867,6 @@ body.light-theme .sessions-empty-state {
 
   .session-progress-group {
     gap: 3px;
-  }
-
-  /* Hide Duration Watched column on extra small */
-  .history-table th:nth-child(4),
-  .history-table td:nth-child(4) {
-    display: none;
   }
 
   /* Range picker on its own row, under the title and Refresh */
@@ -2691,9 +2950,6 @@ body.light-theme .sessions-empty-state {
 }
 
 /* Spacing */
-.gap-8 {
-  gap: 8px;
-}
 .gap-12 {
   gap: 12px;
 }
@@ -2709,12 +2965,6 @@ body.light-theme .sessions-empty-state {
 .mt-12 {
   margin-top: 12px;
 }
-.p-30 {
-  padding: 30px;
-}
-.p-40 {
-  padding: 40px;
-}
 .py-6 {
   padding-top: 6px;
   padding-bottom: 6px;
@@ -2725,9 +2975,6 @@ body.light-theme .sessions-empty-state {
 }
 
 /* Sizing */
-.w-70 {
-  width: 70px;
-}
 .w-full {
   width: 100%;
 }

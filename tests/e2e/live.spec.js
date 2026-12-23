@@ -74,7 +74,7 @@ test('without the socket, it keeps polling every 2 s', async ({ page }) => {
 test('a stopped play reloads the open History tab', async ({ page, request }) => {
   await page.goto('/');
   await openTab(page, 'history');
-  await expect(page.locator('#historyTableBody tr')).toHaveCount(20);
+  await expect(page.locator('#historyList .play-row')).toHaveCount(20);
   await page.waitForTimeout(500);
 
   const reload = page.waitForRequest((req) =>

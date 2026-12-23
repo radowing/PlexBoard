@@ -53,11 +53,12 @@ async function fetchItemMetadata(key) {
 
 /** Fill the caches from an item's full metadata; fields it lacks become null. */
 function cacheMetadata(key, metadata) {
-  // The history endpoint omits these fields.
-  const thumb =
-    metadata.type === 'track'
-      ? metadata.parentThumb || metadata.thumb || metadata.grandparentThumb
-      : metadata.thumb || metadata.parentThumb || metadata.grandparentThumb;
+  // The history endpoint can omit these. The show's poster or the album's cover
+  // rather than a still from the episode.
+  const { type, thumb: own, parentThumb: parent, grandparentThumb: grandparent } = metadata;
+  let thumb = own || parent || grandparent;
+  if (type === 'episode') thumb = grandparent || parent || own;
+  if (type === 'track') thumb = parent || own || grandparent;
   state.thumbCache[key] = thumb || null;
   state.yearCache[key] = metadata.year || null;
   const durMs = parseInt(metadata.duration) || 0;
@@ -148,6 +149,7 @@ export function getItemDuration(item) {
 
 async function fetchAccountsMap() {
   const tempMap = {};
+  const thumbs = {};
 
   try {
     const data = await serverGet('/accounts');
@@ -156,6 +158,7 @@ async function fetchAccountsMap() {
       if (a.id !== undefined && a.name) {
         tempMap[String(a.id)] = a.name;
       }
+      if (a.thumb) thumbs[String(a.id)] = a.thumb;
     });
   } catch (_) {
     // No account list: names fall back to "Account <id>".
@@ -166,6 +169,7 @@ async function fetchAccountsMap() {
     const friendlyName = userData?.friendly_name || userData?.title || userData?.username;
     if (friendlyName) {
       tempMap['1'] = friendlyName;
+      thumbs['1'] ||= userData.thumb;
     }
   } catch (_) {
     // plex.tv unreachable: the owner falls back to the server name below.
@@ -181,7 +185,10 @@ async function fetchAccountsMap() {
     tempMap['0'] = state.statsAdminUsername;
   }
 
+  thumbs['0'] = thumbs['1'];
+
   state.accountsMap = tempMap;
+  state.accountThumbs = thumbs;
 }
 
 export function ensureAccountsMapLoaded() {

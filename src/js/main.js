@@ -11,6 +11,7 @@
 import '@fontsource-variable/geist';
 import '../css/style.css';
 import { state, DEFAULT_POLL_MS } from './state.js';
+import { NO_FILTERS } from './historyFilters.js';
 import { on } from './events.js';
 import {
   fetchLatestStats,
@@ -36,12 +37,17 @@ import {
 } from './ui/core.js';
 import {
   fetchHistory,
-  handleHistoryUserFilter,
   changeHistoryPage,
+  clearHistoryFilters,
   exportHistoryCSV,
+  forgetHistory,
   prefetchHistory,
+  resetHistory,
+  searchHistory,
+  setHistoryFilters,
 } from './ui/history.js';
-import { fetchStatsTab, changeStatsRange } from './ui/stats.js';
+import { fetchStatsTab, changeStatsRange, initStatsTips, resetStats } from './ui/stats.js';
+import { hideTooltip, initTooltip } from './ui/tooltip.js';
 import { renderStatsCharts, setActivityMeasure } from './ui/charts.js';
 import { startTimers, stopTimers } from './timers.js';
 import { startLiveUpdates, stopLiveUpdates } from './liveUpdates.js';
@@ -53,6 +59,7 @@ import { isDemoRequested, loadDemo, exitDemo } from './demo.js';
 on('poll', () => fetchLatestStats());
 
 on('tab', (tabId) => {
+  hideTooltip();
   if (tabId === 'overview') {
     if (!state.bandwidthChartInstance) initBandwidthChart();
   } else if (tabId === 'history') {
@@ -74,12 +81,23 @@ on('theme', () => {
 
 on('unauthorized', () => expireSession());
 
+on('signedOut', () => {
+  resetHistory();
+  resetStats();
+});
+
+on('showHistory', (filters) => {
+  setHistoryFilters({ ...NO_FILTERS, ...filters });
+  switchTab('history');
+  document.querySelector('.main-content').scrollTo({ top: 0 });
+});
+
 // A Plex notification: show the change now. The chart keeps to the poll
 // timer, so this refresh adds no chart point.
 on('refresh', () => fetchLatestStats({ sample: false }));
 on('playbackStopped', () => {
   // A finished play is a new history row: load it next time those tabs open.
-  state.historyCacheLoaded = false;
+  forgetHistory();
   state.statsLoaded = false;
   if (state.activeTab === 'history') fetchHistory();
 });
@@ -139,7 +157,6 @@ function wireEventListeners() {
   const btnExportCSV = document.getElementById('btnExportCSV');
   const btnPrevHistory = document.getElementById('btnPrevHistory');
   const btnNextHistory = document.getElementById('btnNextHistory');
-  const historyFilter = document.getElementById('historyUserFilter');
   const btnRefreshStats = document.getElementById('btnRefreshStats');
 
   if (btnPlexLogin) btnPlexLogin.addEventListener('click', loginWithPlex);
@@ -161,8 +178,19 @@ function wireEventListeners() {
   if (btnPrevHistory) btnPrevHistory.addEventListener('click', () => changeHistoryPage(-1));
   if (btnNextHistory) btnNextHistory.addEventListener('click', () => changeHistoryPage(1));
 
-  if (historyFilter)
-    historyFilter.addEventListener('change', (e) => handleHistoryUserFilter(e.target.value));
+  for (const [id, filter] of [
+    ['historyUserFilter', 'user'],
+    ['historyTypeFilter', 'type'],
+    ['historyRangeFilter', 'range'],
+  ]) {
+    document
+      .getElementById(id)
+      .addEventListener('change', (e) => setHistoryFilters({ [filter]: e.target.value }));
+  }
+  document
+    .getElementById('historySearch')
+    .addEventListener('input', (e) => searchHistory(e.target.value));
+  document.getElementById('btnClearHistoryFilters').addEventListener('click', clearHistoryFilters);
 
   // ── Navigation (sidebar items + any inline [data-tab] link buttons) ──
   document.querySelectorAll('[data-tab]').forEach((btn) => {
@@ -175,6 +203,8 @@ function wireEventListeners() {
 window.addEventListener('DOMContentLoaded', () => {
   initDOMCache();
   wireEventListeners();
+  initTooltip();
+  initStatsTips();
 
   // Show this page's exact origin in the connection help text.
   document.querySelectorAll('[data-page-origin]').forEach((el) => {

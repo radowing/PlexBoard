@@ -11,7 +11,7 @@ A client-only PWA dashboard for a Plex Media Server: vanilla JS (ES modules), li
 - `index.html` - the whole app shell: setup modal plus four tab views (Overview, Sessions, History, Stats), and the "new version" bar.
 - `public/boot.js` - the only script before the app: analytics queue and the sign-in precheck (no inline scripts, see CSP).
 - `src/js/main.js` - bootstrap and wiring: DOM listeners, keyboard shortcuts, and who reacts to which event.
-- `src/js/events.js` - tiny `on`/`emit` bus ('tab', 'theme', 'poll', 'refresh', 'live', 'unauthorized', 'playbackStopped'). Lower modules emit; `main.js` reacts. This is what keeps imports one-way.
+- `src/js/events.js` - tiny `on`/`emit` bus ('tab', 'theme', 'poll', 'refresh', 'live', 'unauthorized', 'signedOut', 'showHistory', 'playbackStopped'). Lower modules emit; `main.js` reacts. This is what keeps imports one-way.
 - `src/js/state.js` - the single mutable `state` object shared by every module.
 - `src/js/http.js` - every request: `plexRequest`, `serverGet`, `plexTvRequest`, `imageUrl`, `PlexHttpError`.
 - `src/js/api.js` - Plex data helpers: devices, metadata/duration cache, account names, current accounts, machine ID.
@@ -20,9 +20,10 @@ A client-only PWA dashboard for a Plex Media Server: vanilla JS (ES modules), li
 - `src/js/timers.js` - the 2 s poll and the refresh ring; each poll adds one bandwidth chart point, so ring and chart keep the same beat. `src/js/liveUpdates.js` - Plex notification websocket (refreshes sessions in between, without a chart point).
 - `src/js/demo.js`, `src/js/demo/` - the demo (`?demo`): made-up data, and a stand-in for Plex that `http.js` uses while `state.demo` is set. A new Plex endpoint needs a route there too.
 - `src/js/statsRanges.js` (the time ranges and their chart buckets, pure), `statsAggregate.js` (pure aggregation and lookups), `statsHistory.js` (incremental sync), `historyStore.js` (IndexedDB; `coveredSince` is how far back the stored plays are complete), `statsCompute.js` + `stats.worker.js` (Web Worker).
+- `src/js/plays.js` - loads plays through that store, for Stats and History. `src/js/historyFilters.js` - the History filters, titles and day groups (pure).
 - `src/js/currentAccounts.js` - reads plex.tv `/api/users` for the History user filter.
 - `src/js/pwa.js` - service worker registration (vite-plugin-pwa, configured in `vite.config.js`).
-- `src/js/ui/*.js` - one module per tab, plus `charts.js`, `icons.js`, `core.js` (DOM cache, `setVisible`, feedback, theme), `lit.js` (`renderInto`, `trusted`), `setupModal.js`, `updatePrompt.js`.
+- `src/js/ui/*.js` - one module per tab, plus `charts.js`, `icons.js`, `core.js` (DOM cache, `setVisible`, feedback, theme), `lit.js` (`renderInto`, `trusted`), `avatar.js` (profile pictures), `tooltip.js` (`tip()` in a template, `setTip()` elsewhere), `setupModal.js`, `updatePrompt.js`.
 - `src/css/style.css` - one stylesheet; design tokens at the top, light theme overrides, then responsive rules.
 - `vercel.json` - security headers (CSP etc.); `vite preview` sends the same ones.
 - `tests/unit` (Vitest), `tests/e2e` (Playwright), `tests/mock-plex` (fake Plex server).
@@ -36,7 +37,7 @@ A client-only PWA dashboard for a Plex Media Server: vanilla JS (ES modules), li
 - **Show and hide with `setVisible()`**, not `style.display`: `.hidden` is `display: none !important` and wins over inline styles.
 - **Don't add `outline: none`** without a visible `:focus-visible` replacement.
 - **Text contrast is WCAG AA in both themes** (`tests/e2e/contrast.spec.js`): text uses `--text-primary/secondary/muted`, gold text uses `--accent-fg`; `--text-faint` is for decoration only.
-- History filtering is server-side (`accountID`); `state.currentHistoryUserFilter` holds an account ID.
+- History filters live in `state.historyFilters`. A user alone is filtered by the server (`accountID`); Plex can't search, so everything else runs in the browser on the stored plays (`historyFilters.js`, `needsLocalPlays`).
 
 ## Commands
 

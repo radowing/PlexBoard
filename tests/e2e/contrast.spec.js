@@ -15,7 +15,7 @@ for (const theme of ['dark', 'light']) {
 
       for (const tab of ['overview', 'sessions', 'history', 'stats']) {
         await openTab(page, tab);
-        if (tab === 'history') await expect(page.locator('#historyTableBody tr')).toHaveCount(20);
+        if (tab === 'history') await expect(page.locator('#historyList .play-row')).toHaveCount(20);
         if (tab === 'stats') await expect(page.locator('#statsShows .rank-row')).toHaveCount(5);
         // Let entrance animations finish, so colours are measured at rest.
         await page.waitForTimeout(600);

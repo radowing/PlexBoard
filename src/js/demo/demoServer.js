@@ -209,10 +209,27 @@ function posterSvg({ hue, title, square }, withTitle, wide) {
  * @param {Record<string, string|number>} [params] - `url` is the item's thumb path.
  */
 export function demoImageUrl(_path, params = {}) {
+  const avatar = /^\/demo\/avatar\/(\d+)$/.exec(String(params.url || ''));
+  if (avatar) return svgUrl(avatarSvg(Number(avatar[1])));
   const art = artworkFor(String(params.url || ''));
   if (!art) return '';
   const wide = Number(params.width) > Number(params.height);
   // Titles only on film and show posters: album covers are cropped to fit.
-  const svg = posterSvg(art, !wide && !art.square, wide);
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  return svgUrl(posterSvg(art, !wide && !art.square, wide));
+}
+
+const svgUrl = (svg) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+
+/** A profile picture: head and shoulders, in colours of the account's own. */
+function avatarSvg(id) {
+  const hue = (id * 137) % 360;
+  const skin = ['#f2c9a5', '#d9a07a', '#b97a56', '#8d5a3b'][id % 4];
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">` +
+    `<rect width="64" height="64" fill="hsl(${hue} 55% 72%)"/>` +
+    `<circle cx="32" cy="24" r="15" fill="hsl(${(hue + 200) % 360} 30% 22%)"/>` +
+    `<path d="M10 64c0-14 10-20 22-20s22 6 22 20z" fill="hsl(${(hue + 160) % 360} 50% 40%)"/>` +
+    `<path d="M27 36h10v10a5 5 0 0 1-10 0z" fill="${skin}"/>` +
+    `<ellipse cx="32" cy="29" rx="11" ry="13" fill="${skin}"/></svg>`
+  );
 }

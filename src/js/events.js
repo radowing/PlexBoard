@@ -8,6 +8,8 @@
 //   'theme'        (theme)  - the theme changed ('light' | 'dark')
 //   'poll'         ()       - time to refresh live data
 //   'unauthorized' ()       - the server rejected the stored token
+//   'signedOut'    ()       - the user signed out: drop what the tabs show
+//   'showHistory'  (filters) - open the History tab, narrowed down to these
 
 /** @type {Map<string, Set<Function>>} */
 const listeners = new Map();

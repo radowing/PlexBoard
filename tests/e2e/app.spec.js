@@ -125,7 +125,7 @@ test('the token is sent in a header, and in a URL only for images', async ({ pag
 
   await page.goto('/');
   await openTab(page, 'history');
-  await expect(page.locator('#historyTableBody tr')).toHaveCount(20);
+  await expect(page.locator('#historyList .play-row')).toHaveCount(20);
   await openTab(page, 'stats');
   await expect(page.locator('#statsKpiPlays')).not.toHaveText('-');
 
