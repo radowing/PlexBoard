@@ -17,4 +17,4 @@ A client-only PWA dashboard for a Plex server: vanilla JS (ES modules), lit-html
 - `npm run check` before every commit, `npm run test:e2e` before a pull request. Don't run `playwright install` in cloud sessions.
 - plex.tv and the user's server are not reachable from cloud sessions: the user checks those.
 - Everything in the repository is in English. Branches are `claude/<what-it-does>`; one pull request to `main` per piece of work, merged by the maintainer.
-- `README.md`, its screenshots (from the demo) and `CHANGELOG.md` change in the same pull request.
+- `README.md`, its screenshots (`npm run screenshots`) and `CHANGELOG.md` change in the same pull request.

@@ -11,7 +11,7 @@
 import '@fontsource-variable/geist';
 import '../css/style.css';
 import { state, DEFAULT_POLL_MS } from './state.js';
-import { NO_FILTERS } from './historyFilters.js';
+import { NO_FILTERS } from './data/historyFilters.js';
 import { on } from './events.js';
 import {
   expectNewPlay,
@@ -19,18 +19,18 @@ import {
   initOverviewTips,
   resetOverview,
   retryConnection,
-} from './ui/overview.js';
-import { initBandwidthChart, seedBandwidthHistory } from './ui/bandwidth.js';
-import { fetchLibraries, resetLibraries, scanAllLibraries } from './ui/libraries.js';
-import { loginWithPlex } from './auth.js';
+} from './ui/overview/overview.js';
+import { initBandwidthChart, seedBandwidthHistory } from './ui/overview/bandwidth.js';
+import { fetchLibraries, resetLibraries, scanAllLibraries } from './ui/overview/libraries.js';
+import { loginWithPlex } from './plex/auth.js';
 import { showSetupModal, hideSetupModal } from './ui/setupModal.js';
 import {
   autoConnect,
   connectToChosenServer,
   disconnectServer,
   expireSession,
-} from './connection.js';
-import { initDOMCache, setVisible, toggleTheme, updateThemeToggleIcon } from './ui/core.js';
+} from './plex/connection.js';
+import { initDOMCache, setVisible, toggleTheme, updateThemeToggleIcon } from './ui/shared/core.js';
 import {
   fetchHistory,
   changeHistoryPage,
@@ -49,16 +49,16 @@ import {
   initStatsTips,
   renderRankings,
   resetStats,
-} from './ui/stats.js';
-import { initSessionDetails } from './ui/sessionDetails.js';
-import { initTooltip } from './ui/tooltip.js';
-import { renderStatsCharts, setActivityMeasure } from './ui/charts.js';
+} from './ui/stats/stats.js';
+import { initSessionDetails } from './ui/sessions/sessionDetails.js';
+import { initTooltip } from './ui/shared/tooltip.js';
+import { renderStatsCharts, setActivityMeasure } from './ui/stats/charts.js';
 import { startTimers, stopTimers } from './timers.js';
-import { startLiveUpdates, stopLiveUpdates } from './liveUpdates.js';
+import { startLiveUpdates, stopLiveUpdates } from './plex/liveUpdates.js';
 import { goTo, loadTab, openAddress, syncAddress } from './navigation.js';
-import { forgetLifetime, renderUserPage } from './ui/userPage.js';
+import { forgetLifetime, renderUserPage } from './ui/stats/userPage.js';
 import { initPwa } from './pwa.js';
-import { isDemoRequested, loadDemo, exitDemo } from './demo.js';
+import { isDemoRequested, loadDemo, exitDemo } from './demo/demo.js';
 
 // ── App events (see events.js) ────────────────────────────────────────────────
 

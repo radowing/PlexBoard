@@ -9,7 +9,7 @@ window.va =
     (window.vaq = window.vaq || []).push(arguments);
   };
 
-// With a stored sign-in, or for the demo (?demo, see src/js/demo.js), show the
+// With a stored sign-in, or for the demo (?demo, see src/js/demo/demo.js), show the
 // app straight away instead of the sign-in screen.
 if (
   new URLSearchParams(window.location.search).has('demo') ||

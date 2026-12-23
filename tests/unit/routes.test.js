@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NO_FILTERS } from '../../src/js/historyFilters.js';
+import { NO_FILTERS } from '../../src/js/data/historyFilters.js';
 import { formatRoute, parseRoute } from '../../src/js/routes.js';
 
 describe('routes', () => {

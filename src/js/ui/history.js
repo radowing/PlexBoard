@@ -16,9 +16,9 @@ import {
   fetchMissingDurations,
   getItemDuration,
   showKeyOf,
-} from '../api.js';
+} from '../plex/api.js';
 import { emit } from '../events.js';
-import { fetchPlaysPage, loadPlays } from '../plays.js';
+import { fetchPlaysPage, loadPlays } from '../data/plays.js';
 import {
   NO_FILTERS,
   filterPlays,
@@ -27,14 +27,14 @@ import {
   needsLocalPlays,
   playTitles,
   posterOf,
-} from '../historyFilters.js';
-import { rangeStartSec } from '../statsRanges.js';
-import { knownDurationSec } from '../statsAggregate.js';
+} from '../data/historyFilters.js';
+import { rangeStartSec } from '../data/statsRanges.js';
+import { knownDurationSec } from '../data/statsAggregate.js';
 import { formatDuration, localDateKey } from '../utils.js';
-import { userAvatar } from './avatar.js';
-import { setVisible } from './core.js';
-import { html, renderInto } from './lit.js';
-import { posterImage, posterPathOf, rememberPosters, retryPosters } from './savedPosters.js';
+import { userAvatar } from './shared/avatar.js';
+import { setVisible } from './shared/core.js';
+import { html, renderInto } from './shared/lit.js';
+import { posterImage, posterPathOf, rememberPosters, retryPosters } from './shared/savedPosters.js';
 
 const SEARCH_DELAY_MS = 250;
 
@@ -195,7 +195,7 @@ export function resetHistory() {
 
 /**
  * Change some of the filters and go back to the first page.
- * @param {Partial<import('../historyFilters.js').HistoryFilters>} changes
+ * @param {Partial<import('../data/historyFilters.js').HistoryFilters>} changes
  */
 export function setHistoryFilters(changes) {
   clearTimeout(searchTimer);
@@ -207,7 +207,7 @@ export function setHistoryFilters(changes) {
 
 /**
  * Set the filters for when the tab opens. The page stays when they are the same.
- * @param {import('../historyFilters.js').HistoryFilters} filters
+ * @param {import('../data/historyFilters.js').HistoryFilters} filters
  */
 export function openHistoryFilters(filters) {
   if (Object.keys(filters).every((key) => state.historyFilters[key] === filters[key])) return;

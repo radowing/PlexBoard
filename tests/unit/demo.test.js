@@ -15,8 +15,8 @@ import {
   demoFetch,
   demoImageUrl,
 } from '../../src/js/demo/demoServer.js';
-import { isDemoRequested } from '../../src/js/demo.js';
-import { parseCurrentAccountIds } from '../../src/js/currentAccounts.js';
+import { isDemoRequested } from '../../src/js/demo/demo.js';
+import { parseCurrentAccountIds } from '../../src/js/plex/currentAccounts.js';
 
 const NOW_SEC = Math.floor(new Date(2026, 11, 21, 21, 30).getTime() / 1000);
 const DAY = 86400;

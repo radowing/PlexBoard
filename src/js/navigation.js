@@ -5,11 +5,11 @@
 
 import { state } from './state.js';
 import { formatRoute, parseRoute } from './routes.js';
-import { switchTab } from './ui/core.js';
+import { switchTab } from './ui/shared/core.js';
 import { fetchHistory, openHistoryFilters } from './ui/history.js';
-import { closeSessionDetails } from './ui/sessionDetails.js';
-import { fetchStatsTab, openStats } from './ui/stats.js';
-import { hideTooltip } from './ui/tooltip.js';
+import { closeSessionDetails } from './ui/sessions/sessionDetails.js';
+import { fetchStatsTab, openStats } from './ui/stats/stats.js';
+import { hideTooltip } from './ui/shared/tooltip.js';
 
 const TITLES = { overview: '', sessions: 'Sessions', history: 'History', stats: 'Stats' };
 

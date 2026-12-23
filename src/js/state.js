@@ -3,7 +3,7 @@
 // Import `state` (mutable reference) into any module that needs to read or
 // write app state. Never create local copies - always mutate the same object.
 
-import { NO_FILTERS } from './historyFilters.js';
+import { NO_FILTERS } from './data/historyFilters.js';
 
 const MAX_CHART_POINTS = 60;
 /**

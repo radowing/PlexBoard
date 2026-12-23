@@ -4,6 +4,7 @@ What changed in PlexBoard, newest first. The hosted app at [plexboard-app.vercel
 
 ## Unreleased
 
+- For contributors: the source is sorted into folders (`plex`, `data`, `ui`, `demo`), and `npm run screenshots` takes the README's screenshots.
 - **Every tab has an address:** `/#history`, `/#stats?range=year`, `/#history?user=2&type=movie`. Reloading stays where you were, Back goes back, and a page can be bookmarked with its filters or time range.
 - **A page for each user:** their plays, watch time, share, devices, busiest hours, top titles and recent plays, for any period, and what they are watching now. Open it from a name in Stats, in History or in the details of a session.
 - **Colour only where it says something:** gold is the first colour, for TV in the activity chart and for everything that needs only one. Movies are blue and music is pink. Direct Stream has a grey dot.

@@ -10,8 +10,8 @@
 //
 // Pure: no DOM, no network, no shared state.
 
-import { NO_FILTERS } from './historyFilters.js';
-import { isStatsRange } from './statsRanges.js';
+import { NO_FILTERS } from './data/historyFilters.js';
+import { isStatsRange } from './data/statsRanges.js';
 
 export const TABS = ['overview', 'sessions', 'history', 'stats'];
 
@@ -30,7 +30,7 @@ const FILTER_CHECKS = {
  * @property {string} tab
  * @property {string} [user]  - On 'stats': whose, '' for everyone's.
  * @property {string} [range] - On 'stats': a key of STATS_RANGES.
- * @property {import('./historyFilters.js').HistoryFilters} [filters] - On 'history'.
+ * @property {import('./data/historyFilters.js').HistoryFilters} [filters] - On 'history'.
  */
 
 /**
