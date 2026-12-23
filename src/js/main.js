@@ -14,6 +14,7 @@ import { state, DEFAULT_POLL_MS } from './state.js';
 import { NO_FILTERS } from './data/historyFilters.js';
 import { on } from './events.js';
 import {
+  PLAY_WRITTEN_MS,
   expectNewPlay,
   fetchLatestStats,
   initOverviewTips,
@@ -114,9 +115,13 @@ on('playbackStopped', () => {
   // A finished play is a new history row: load it next time those tabs open.
   forgetHistory();
   expectNewPlay();
-  forgetLifetime();
   state.statsLoaded = false;
   if (state.activeTab === 'history') fetchHistory();
+  // A user's page says when they last watched something: keep it true.
+  setTimeout(() => {
+    forgetLifetime();
+    if (state.activeTab === 'stats' && state.statsUser) fetchStatsTab(false);
+  }, PLAY_WRITTEN_MS);
 });
 
 /** Refresh now and start the ring's cycle again, so the two stay in step. */

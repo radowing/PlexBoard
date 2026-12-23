@@ -63,7 +63,6 @@
 
   --accent: #e5a00d;
   --accent-hover: #f5b82e;
-  --accent-dim: #c88b0b;
   --accent-light: rgba(229, 160, 13, 0.1);
   --accent-ring: rgba(229, 160, 13, 0.25);
   /* RGB components of --accent; used for dynamic rgba() construction in JS. */
@@ -76,10 +75,7 @@
   /* RGB components of --success-fg; used for dynamic rgba() construction in JS. */
   --success-rgb: 74, 222, 128;
   --success-light: rgba(22, 163, 74, 0.1);
-
-  --warning: #ca8a04;
   --warning-fg: #fbbf24;
-  --warning-light: rgba(202, 138, 4, 0.1);
 
   --error: #dc2626;
   --error-fg: #f87171;
@@ -95,7 +91,6 @@
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
   --shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
   --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.8);
-  --shadow-glow: 0 0 0 3px var(--accent-ring);
 
   /* ── What colours stand for: one meaning each, the same in every tab ──
      Gold does the work wherever one colour is enough, such as the bars of a
@@ -136,24 +131,16 @@
   --font-lg: clamp(15px, 1rem, 16px);
   --font-xl: clamp(18px, 1.25rem, 20px);
   --font-2xl: clamp(22px, 1.6rem, 26px);
-  --font-3xl: clamp(28px, 2rem, 32px);
 
   /* ── Animation ── */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --duration-fast: 120ms;
   --duration-base: 180ms;
   --duration-slow: 280ms;
-  --duration-xslow: 400ms;
-
-  /* Legacy aliases kept for any JS/HTML that still references these names. */
-  --transition-speed: var(--duration-base);
-  --transition-easing: var(--ease-out);
 
   /* ── Layout ── */
   --sidebar-width: 216px;
-  --topbar-height: 52px;
   --bottom-nav-height: 60px;
 }
 
@@ -648,11 +635,6 @@ h3 {
   color: var(--text-primary);
 }
 
-/* Tabular numbers - applied to any element displaying numeric data */
-.stats-num {
-  font-variant-numeric: tabular-nums;
-}
-
 .stats-sub-label {
   font-size: var(--font-xs);
   font-weight: 400;
@@ -1051,13 +1033,6 @@ a.btn-secondary {
 /* ─────────────────────────────────────────────────────────────────────────── */
 /* 17. COMPONENT: EMPTY STATE                                                  */
 /* ─────────────────────────────────────────────────────────────────────────── */
-
-/* Grid helper — lets any element span all columns of an auto-fill grid.
-   Canonical definition lives in §30 Utility Classes; this alias is
-   kept here for context when used directly on .stats-row children. */
-.col-span-full {
-  grid-column: 1 / -1;
-}
 
 .empty-state {
   display: flex;
@@ -2796,7 +2771,6 @@ body.light-theme {
 
   --accent: #c28a0a;
   --accent-hover: #e5a00d;
-  --accent-dim: #a87308;
   --accent-light: rgba(194, 138, 10, 0.08);
   --accent-ring: rgba(194, 138, 10, 0.2);
   --accent-rgb: 194, 138, 10;
@@ -2806,10 +2780,7 @@ body.light-theme {
   --success: #15803d;
   --success-fg: #15803d;
   --success-light: rgba(21, 128, 61, 0.08);
-
-  --warning: #92400e;
   --warning-fg: #b45309;
-  --warning-light: rgba(146, 64, 14, 0.08);
 
   --error: #b91c1c;
   --error-fg: #b91c1c;
@@ -3221,24 +3192,12 @@ body.light-theme .sessions-empty-state {
 .hidden {
   display: none !important;
 }
-.flex {
-  display: flex;
-}
-.flex-1 {
-  flex: 1;
-}
 .flex-col {
   display: flex;
   flex-direction: column;
 }
 .items-center {
   align-items: center;
-}
-.justify-center {
-  justify-content: center;
-}
-.overflow-y-auto {
-  overflow-y: auto;
 }
 
 /* Spacing */
@@ -3266,17 +3225,6 @@ body.light-theme .sessions-empty-state {
   padding-right: 14px;
 }
 
-/* Sizing */
-.w-full {
-  width: 100%;
-}
-.h-full {
-  height: 100%;
-}
-.col-span-full {
-  grid-column: 1 / -1;
-}
-
 /* Typography */
 .text-center {
   text-align: center;
@@ -3289,17 +3237,6 @@ body.light-theme .sessions-empty-state {
 }
 .text-accent {
   color: var(--accent-fg);
-}
-.text-primary {
-  color: var(--text-primary);
-}
-.text-faint {
-  color: var(--text-faint);
-}
-
-/* Background */
-.bg-surface-elevated {
-  background-color: var(--bg-surface-elevated);
 }
 
 /* ─────────────────────────────────────────────────────────────────────────── */

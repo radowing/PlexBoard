@@ -27,7 +27,7 @@ const SESSIONS_TIMEOUT_MS = 10000;
 
 const SLOW_REFRESH_MS = 5 * 60_000;
 /** Plex writes a play into its history a moment after the player stops. */
-const PLAY_WRITTEN_MS = 3000;
+export const PLAY_WRITTEN_MS = 3000;
 
 let todayDueAt = 0;
 let recentlyAddedDueAt = 0;

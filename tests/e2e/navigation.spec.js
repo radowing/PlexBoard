@@ -173,3 +173,34 @@ test('lists have gold bars only; types differ where they are compared', async ({
   expect(inLibraries).toHaveLength(4);
   expect(inLibraries).toEqual(expect.arrayContaining(inStats));
 });
+
+test("a user's page follows a play that ends", async ({ page, request }) => {
+  const now = Math.floor(Date.now() / 1000);
+  const play = { accountID: 9, type: 'movie', title: 'The Long Night', ratingKey: '100' };
+  const plays = [{ ...play, historyKey: '/a', viewedAt: now - 7300 }];
+  await page.route(`${MOCK_URL}/status/sessions/history/all*`, (route) =>
+    route.fulfill({
+      json: { MediaContainer: { size: plays.length, totalSize: plays.length, Metadata: plays } },
+    }),
+  );
+  const sockets = [];
+  page.on('websocket', (ws) => sockets.push(ws));
+  await page.goto('/#user/9');
+  await expect(page.locator('.user-status')).toHaveText('Last play 2h ago, 1 play in all');
+  await expect.poll(() => sockets.length).toBe(1);
+
+  plays.unshift({ ...play, historyKey: '/b', viewedAt: now });
+  await request.post(`${MOCK_URL}/__mock/notify`, {
+    data: {
+      NotificationContainer: {
+        type: 'playing',
+        PlaySessionStateNotification: [{ sessionKey: '3', state: 'stopped' }],
+      },
+    },
+  });
+  await expect(page.locator('.user-status')).toHaveText(
+    /^Last play (just now|1m ago), 2 plays in all$/,
+    { timeout: 10_000 },
+  );
+  await expect(page.locator('#statsKpiPlays')).toHaveText('2');
+});

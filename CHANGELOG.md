@@ -24,15 +24,15 @@ What changed in PlexBoard, newest first. The hosted app at [plexboard-app.vercel
 - **Fixed:** signing out and in to another server kept the old server's libraries and bandwidth on the Overview.
 - **Fixed:** "Scan All Libraries" says so when Plex refuses the scan.
 - **Sessions say how each stream is delivered:** direct play, direct stream or transcode, and what is converted to what (`4K → 720p`, `HEVC → H264`), compared with the file on the server. Each card also says when the stream will end and whether it is local or remote.
-- Session cards are compact and equally tall on every screen. On phones the user and device have the whole width of the card, so their names fit.
-- **Session details:** tap a card for video, audio, subtitles, who does the converting, the player and the connection. The dialog leads to the user's history.
+- Session cards are compact and equally tall on every screen.
+- **Session details:** tap a card for video, audio, subtitles, who does the converting, the player and the connection. The dialog leads to the user's history and page.
 - **Stop a stream** from its details, with a message for the person watching. It asks first. Plex allows this to the server's owner, with a Plex Pass.
 - **Fixed:** profile pictures of Plex Home profiles, which only the Home's own list on plex.tv has.
 - **Fixed:** scrolling in one tab moved the others too. Each tab keeps its own position.
 - **History on phones:** each play is a card that fits the screen, with its poster, time and device. No more scrolling sideways.
 - **History filters:** search titles, and filter by type and period as well as by user. The search covers the whole history, ignores accents, and works on the plays kept in the browser.
 - History is grouped by day, says how many plays there are and how many pages, and shows upright posters.
-- Users, shows, movies and artists in Stats open their plays in History.
+- Shows, movies and artists in Stats open their plays in History.
 - Profile pictures in Stats and History, with the initial where there is none.
 - **New tooltips** in Stats: a day's plays and time split by type, how busy an hour is, and the share of each user and title. They work with a tap and with the keyboard too.
 - CSV export holds every play the filters leave. It used to hold only the 20 on screen.
