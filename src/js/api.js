@@ -53,11 +53,12 @@ async function fetchItemMetadata(key) {
 
 /** Fill the caches from an item's full metadata; fields it lacks become null. */
 function cacheMetadata(key, metadata) {
-  // The history endpoint omits these fields.
-  const thumb =
-    metadata.type === 'track'
-      ? metadata.parentThumb || metadata.thumb || metadata.grandparentThumb
-      : metadata.thumb || metadata.parentThumb || metadata.grandparentThumb;
+  // The history endpoint can omit these. The show's poster or the album's cover
+  // rather than a still from the episode.
+  const { type, thumb: own, parentThumb: parent, grandparentThumb: grandparent } = metadata;
+  let thumb = own || parent || grandparent;
+  if (type === 'episode') thumb = grandparent || parent || own;
+  if (type === 'track') thumb = parent || own || grandparent;
   state.thumbCache[key] = thumb || null;
   state.yearCache[key] = metadata.year || null;
   const durMs = parseInt(metadata.duration) || 0;

@@ -3,6 +3,7 @@
 // and disconnect. Extracted from auth.js so OAuth-specific code and
 // server-connection code live in separate, focused modules.
 
+import { emit } from './events.js';
 import { state } from './state.js';
 import { plexRequest, PLEX_TV } from './http.js';
 import { setFeedbackMessage, setVisible, switchTab } from './ui/core.js';
@@ -380,10 +381,7 @@ export function disconnectServer() {
   state.currentAccountIds = null;
   state.currentAccountIdsPromise = null;
   state.serverMachineIdPromise = null;
-  state.historyCacheLoaded = false;
-  state.historyPage = 1;
-  state.currentHistoryUserFilter = '';
-  document.getElementById('historyUserFilter').value = '';
+  emit('signedOut');
 
   document.getElementById('topBarServerName').textContent = '';
   document.getElementById('topBarServerVersion').textContent = '';

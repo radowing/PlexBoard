@@ -1,378 +1,415 @@
+// ── HISTORY TAB MODULE ────────────────────────────────────────────────────────
+// The watch history, a page at a time, grouped by day.
+//
+// Without filters, or with only a user picked, each page comes straight from
+// the server. Plex can't search its history, so the other filters work on the
+// plays in the browser (see plays.js): the first search downloads the history,
+// later ones only what is new.
+
 import { state, HISTORY_LIMIT } from '../state.js';
 import {
   fetchDevices,
   ensureAccountsMapLoaded,
   ensureCurrentAccountIdsLoaded,
   resolveAccountName,
+  fetchDurations,
   fetchMissingDurations,
   getItemDuration,
 } from '../api.js';
-import { serverGet, imageUrl } from '../http.js';
-import { html, renderInto } from './lit.js';
-import { formatRelativeTime, formatDuration, localDateKey } from '../utils.js';
+import { imageUrl } from '../http.js';
+import { fetchPlaysPage, loadPlays } from '../plays.js';
+import {
+  NO_FILTERS,
+  filterPlays,
+  groupByDay,
+  isFiltered,
+  needsLocalPlays,
+  playTitles,
+} from '../historyFilters.js';
+import { rangeStartSec } from '../statsRanges.js';
 import { knownDurationSec } from '../statsAggregate.js';
+import { formatDuration, localDateKey } from '../utils.js';
+import { initialAvatar, setVisible } from './core.js';
+import { html, renderInto } from './lit.js';
 
-/** Number of columns in the history table (keep in sync with index.html). */
-const HISTORY_COLUMNS = 6;
-
-/**
- * Incremented for every history request. A response is only rendered if it
- * belongs to the latest request, so quick page or filter changes can't be
- * overwritten by a slower, older response.
- */
-let historyRequestSeq = 0;
-
-const skeletonRows = html`${[0, 1, 2, 3, 4].map(
-  () =>
-    html`<tr>
-      <td colspan=${HISTORY_COLUMNS}><div class="skeleton-pulse skeleton-row"></div></td>
-    </tr>`,
-)}`;
-
-const errorRow = html`<tr>
-  <td colspan=${HISTORY_COLUMNS} class="text-center text-muted p-30">
-    <div style="display:flex; flex-direction:column; align-items:center; gap:8px;">
-      <svg
-        width="24"
-        height="24"
-        class="text-error"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        viewBox="0 0 24 24"
-      >
-        <circle cx="12" cy="12" r="10"></circle>
-        <line x1="12" y1="8" x2="12" y2="12"></line>
-        <line x1="12" y1="16" x2="12.01" y2="16"></line>
-      </svg>
-      <span class="text-error">Failed to load watch history. Check connection.</span>
-    </div>
-  </td>
-</tr>`;
+const SEARCH_DELAY_MS = 250;
 
 /**
- * Fetch one page of history from the server, filtered on the server by
- * account when a user filter is active.
- * @param {number} start - Zero-based offset into the history.
+ * Counts the loads. Only the newest may render, so quick page or filter
+ * changes can't be overwritten by a slower, older answer.
  */
-function requestHistoryPage(start) {
-  return serverGet('/status/sessions/history/all', {
-    sort: 'viewedAt:desc',
-    'X-Plex-Container-Start': start,
-    'X-Plex-Container-Size': HISTORY_LIMIT,
-    accountID: state.currentHistoryUserFilter,
-  });
+let loadSeq = 0;
+let searchTimer = null;
+
+const el = (id) => document.getElementById(id);
+
+// ── Loading ───────────────────────────────────────────────────────────────────
+
+/**
+ * The plays in the browser since `sinceSec`, kept while the filters change.
+ * `state.historyPlays` is emptied when there may be new ones.
+ */
+async function localPlays(sinceSec, isCancelled) {
+  if (!state.historyPlays || state.historyPlays.sinceSec > sinceSec) {
+    const { rows } = await loadPlays(sinceSec, { isCancelled });
+    if (!isCancelled()) state.historyPlays = { sinceSec, rows };
+    return rows;
+  }
+  return state.historyPlays.rows;
+}
+
+/** Every play that matches the filters, newest first. */
+async function matchingPlays(filters, isCancelled = () => false) {
+  const now = new Date();
+  return filterPlays(
+    await localPlays(rangeStartSec(filters.range, now), isCancelled),
+    filters,
+    now,
+  );
 }
 
 /**
- * Fetch one page of history and fill in durations, thumbnails and years that
- * the history endpoint leaves out.
- * @param {number} start
+ * One page of what the filters leave, with the lengths, posters and years that
+ * the history itself lacks.
  * @returns {Promise<{ rows: object[], total: number }>}
  */
-async function loadHistoryPage(start) {
-  const data = await requestHistoryPage(start);
+async function loadPage(page, filters, isCancelled) {
+  const start = (page - 1) * HISTORY_LIMIT;
+  let rows;
+  let total;
+  if (needsLocalPlays(filters)) {
+    const matches = await matchingPlays(filters, isCancelled);
+    rows = matches.slice(start, start + HISTORY_LIMIT);
+    total = matches.length;
+  } else {
+    ({ records: rows, total } = await fetchPlaysPage(start, HISTORY_LIMIT, filters.user));
+  }
 
-  const rows = data.MediaContainer.Metadata || [];
-  const total = parseInt(data.MediaContainer.totalSize || rows.length, 10);
-
-  const keysToFetch = rows
-    .filter(
-      (h) =>
-        h.ratingKey &&
-        (state.durationCache[h.ratingKey] === undefined ||
-          (!h.thumb &&
-            !h.parentThumb &&
-            !h.grandparentThumb &&
-            state.thumbCache[h.ratingKey] === undefined) ||
-          (h.type !== 'track' && !h.year && state.yearCache[h.ratingKey] === undefined)),
-    )
-    .map((h) => h.ratingKey);
-
-  await fetchMissingDurations(keysToFetch, true);
+  const incomplete = rows.filter(
+    (row) =>
+      state.durationCache[row.ratingKey] === undefined ||
+      (!posterOf(row) && state.thumbCache[row.ratingKey] === undefined) ||
+      (row.type === 'movie' && !row.year && state.yearCache[row.ratingKey] === undefined),
+  );
+  await fetchMissingDurations(
+    incomplete.map((row) => row.ratingKey),
+    true,
+  );
   return { rows, total };
 }
 
+const loadNames = () =>
+  Promise.all([fetchDevices(), ensureAccountsMapLoaded(), ensureCurrentAccountIdsLoaded()]);
+
+/** Load and show the current page. */
 export async function fetchHistory() {
   if (state.connectionStatus !== 'connected') return;
 
-  const tbody = state.DOM.historyTableBody;
-  const isDefaultView = state.historyPage === 1 && !state.currentHistoryUserFilter;
+  const filters = { ...state.historyFilters };
+  const isFirstPage = state.historyPage === 1 && !isFiltered(filters);
+  syncFilterControls();
 
-  // If the background prefetch already loaded data, render immediately from cache.
-  if (state.historyCacheLoaded && isDefaultView) {
+  // Loaded in the background at startup: show it straight away.
+  if (state.historyCacheLoaded && isFirstPage) {
+    loadSeq++;
     renderHistory();
     return;
   }
 
-  const requestId = ++historyRequestSeq;
-
-  await Promise.all([fetchDevices(), ensureAccountsMapLoaded(), ensureCurrentAccountIdsLoaded()]);
-  updateHistoryUserFilterOptions();
-  if (requestId !== historyRequestSeq) return;
-
-  renderInto(skeletonRows, tbody);
+  const seq = ++loadSeq;
+  const isCancelled = () => seq !== loadSeq;
+  showLoading();
 
   try {
-    const { rows, total } = await loadHistoryPage((state.historyPage - 1) * HISTORY_LIMIT);
-    if (requestId !== historyRequestSeq) return;
+    await loadNames();
+    if (isCancelled()) return;
+    syncFilterControls();
 
+    const { rows, total } = await loadPage(state.historyPage, filters, isCancelled);
+    if (isCancelled()) return;
     state.historyCached = rows;
     state.historyTotalCount = total;
-    // The cache only stands for the default view (page 1, all users).
-    state.historyCacheLoaded = isDefaultView;
-
+    state.historyCacheLoaded = isFirstPage;
     renderHistory();
   } catch (err) {
-    if (requestId !== historyRequestSeq) return;
+    if (isCancelled()) return;
     console.error('Fetch watch history failed:', err);
-    renderInto(errorRow, tbody);
+    state.historyCached = [];
+    state.historyCacheLoaded = false;
+    renderMessage(html`<p class="text-error">Failed to load watch history. Check connection.</p>`);
   }
 }
 
-/**
- * Fetches and caches history data in the background without touching the DOM.
- * Called at app startup so the History tab opens instantly.
- */
+/** Load the first page in the background, so the tab opens at once. */
 export async function prefetchHistory() {
-  if (state.connectionStatus !== 'connected') return;
-  if (state.historyCacheLoaded) return; // already done
+  if (state.connectionStatus !== 'connected' || state.historyCacheLoaded) return;
+  if (state.activeTab === 'history' || isFiltered(state.historyFilters)) return;
 
+  const seq = ++loadSeq;
   try {
-    await Promise.all([fetchDevices(), ensureAccountsMapLoaded(), ensureCurrentAccountIdsLoaded()]);
-    updateHistoryUserFilterOptions();
-
-    const requestId = ++historyRequestSeq;
-    const data = await serverGet('/status/sessions/history/all', {
-      sort: 'viewedAt:desc',
-      'X-Plex-Container-Start': 0,
-      'X-Plex-Container-Size': HISTORY_LIMIT,
-    });
-
-    // Only keep the result if the user hasn't moved off the default view meanwhile.
-    if (
-      requestId !== historyRequestSeq ||
-      state.historyPage !== 1 ||
-      state.currentHistoryUserFilter
-    )
-      return;
-
-    const rows = data.MediaContainer.Metadata || [];
-    const keysToFetch = rows
-      .filter(
-        (h) =>
-          h.ratingKey &&
-          (state.durationCache[h.ratingKey] === undefined ||
-            (!h.thumb &&
-              !h.parentThumb &&
-              !h.grandparentThumb &&
-              state.thumbCache[h.ratingKey] === undefined) ||
-            (h.type !== 'track' && !h.year && state.yearCache[h.ratingKey] === undefined)),
-      )
-      .map((h) => h.ratingKey);
-    await fetchMissingDurations(keysToFetch, true);
-
-    if (requestId !== historyRequestSeq) return;
+    await loadNames();
+    const { rows, total } = await loadPage(1, NO_FILTERS, () => seq !== loadSeq);
+    if (seq !== loadSeq) return;
     state.historyCached = rows;
-    state.historyTotalCount = parseInt(data.MediaContainer.totalSize || rows.length, 10);
+    state.historyTotalCount = total;
     state.historyCacheLoaded = true;
-    console.log('[PlexBoard] History prefetch complete.');
+    syncFilterControls();
   } catch (err) {
-    // Non-fatal: tab will fall back to normal fetch on open
-    console.warn('[PlexBoard] History prefetch failed silently:', err);
+    // The tab loads it when it opens.
+    console.warn('[PlexBoard] History prefetch failed:', err);
   }
 }
 
-/**
- * Fill the user filter from the server's account list, so every user can be
- * picked, not just those who appear on the pages loaded so far.
- * Option values are Plex account IDs, used for server-side filtering.
- */
-function updateHistoryUserFilterOptions() {
-  const dropdown = state.DOM.historyUserFilter;
-  if (!dropdown) return;
-
-  // Account '0' is an alias for the owner (account '1'); list each name once.
-  // When plex.tv says who can use the server now, leave out everyone else.
-  const current = state.currentAccountIds;
-  const seenNames = new Set();
-  const accounts = [];
-  for (const [id, name] of Object.entries(state.accountsMap)) {
-    if (id === '0' || !name || seenNames.has(name)) continue;
-    if (current && !current.has(id)) continue;
-    seenNames.add(name);
-    accounts.push({ id, name });
-  }
-  accounts.sort((a, b) => a.name.localeCompare(b.name));
-
-  const currentValue = state.currentHistoryUserFilter;
-  renderInto(
-    html`<option value="">All Users</option>
-      ${accounts.map(({ id, name }) => html`<option value=${id}>${name}</option>`)}`,
-    dropdown,
-  );
-  dropdown.value = accounts.some((a) => a.id === currentValue) ? currentValue : '';
+/** Forget the loaded plays: there is a new one, or another server. */
+export function forgetHistory() {
+  state.historyCacheLoaded = false;
+  state.historyPlays = null;
 }
 
+/** Back to the start, for the next sign-in. */
+export function resetHistory() {
+  loadSeq++;
+  forgetHistory();
+  state.historyCached = [];
+  state.historyPage = 1;
+  state.historyFilters = { ...NO_FILTERS };
+  syncFilterControls();
+  renderInto('', el('historyList'));
+}
+
+// ── Filters ───────────────────────────────────────────────────────────────────
+
 /**
- * Apply a user filter (a Plex account ID, or '' for everyone) and reload
- * page 1 from the server.
- * @param {string} accountId
+ * Change some of the filters and go back to the first page.
+ * @param {Partial<import('../historyFilters.js').HistoryFilters>} changes
  */
-export function handleHistoryUserFilter(accountId) {
-  state.currentHistoryUserFilter = accountId;
+export function setHistoryFilters(changes) {
+  clearTimeout(searchTimer);
+  Object.assign(state.historyFilters, changes);
   state.historyPage = 1;
   fetchHistory();
 }
 
-/** Render the rows in `state.historyCached` and update the pager. */
-function renderHistory() {
-  const tbody = state.DOM.historyTableBody;
-  const rows = state.historyCached;
-  state.filteredHistory = rows;
+/** Search once the typing pauses. */
+export function searchHistory(search) {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => setHistoryFilters({ search }), SEARCH_DELAY_MS);
+}
 
-  if (rows.length === 0) {
-    renderInto(
-      html`<tr>
-        <td colspan=${HISTORY_COLUMNS} class="text-center text-muted p-40">
-          No watch history records match the criteria.
-        </td>
-      </tr>`,
-      tbody,
+export const clearHistoryFilters = () => setHistoryFilters(NO_FILTERS);
+
+/** Show the current filters in the controls. */
+function syncFilterControls() {
+  const { user, type, range, search } = state.historyFilters;
+  renderUserOptions(user);
+  el('historyUserFilter').value = user;
+  el('historyTypeFilter').value = type;
+  el('historyRangeFilter').value = range;
+  const input = el('historySearch');
+  // Not while someone is typing: their next letters are on the way.
+  if (document.activeElement !== input) input.value = search;
+  setVisible(el('btnClearHistoryFilters'), isFiltered(state.historyFilters));
+}
+
+/**
+ * Offer everyone who can use the server now, not just who is on this page.
+ * Values are Plex account IDs.
+ * @param {string} selected - Listed in any case: Stats can point to someone
+ *   who no longer has access.
+ */
+function renderUserOptions(selected) {
+  const current = state.currentAccountIds;
+  const names = new Map(); // name -> account ID
+  for (const [id, name] of Object.entries(state.accountsMap)) {
+    // Account 0 is another ID of the owner, account 1.
+    if (id === '0' || !name) continue;
+    if (id === selected) names.set(name, id);
+    else if (!names.has(name) && (!current || current.has(id))) names.set(name, id);
+  }
+  const accounts = [...names].sort(([a], [b]) => a.localeCompare(b));
+  renderInto(
+    html`<option value="">All users</option>
+      ${accounts.map(([name, id]) => html`<option value=${id}>${name}</option>`)}`,
+    el('historyUserFilter'),
+  );
+}
+
+// ── Rendering ─────────────────────────────────────────────────────────────────
+
+/** Dim the list while the next one loads; with nothing to dim, show bones. */
+function showLoading() {
+  const list = el('historyList');
+  list.setAttribute('aria-busy', 'true');
+  if (list.querySelector('.play-row')) {
+    list.classList.add('is-stale');
+    return;
+  }
+  renderInto(
+    html`<div class="history-day">
+      ${Array.from({ length: 8 }, () => html`<div class="skeleton-pulse play-skeleton"></div>`)}
+    </div>`,
+    list,
+  );
+}
+
+function renderList(content) {
+  const list = el('historyList');
+  list.classList.remove('is-stale');
+  list.setAttribute('aria-busy', 'false');
+  renderInto(content, list);
+}
+
+/** Say something in place of the list. */
+function renderMessage(message) {
+  renderList(html`<div class="history-day history-message">${message}</div>`);
+  el('historyCount').textContent = '';
+  setVisible(el('historyPager'), state.historyPage > 1); // keep the way back
+}
+
+/** Render the page in `state.historyCached` and the pager. */
+function renderHistory() {
+  const total = state.historyTotalCount;
+  if (state.historyCached.length === 0) {
+    renderMessage(
+      isFiltered(state.historyFilters)
+        ? html`<p>No plays match these filters.</p>
+            <button type="button" class="btn-secondary" @click=${clearHistoryFilters}>
+              Clear filters
+            </button>`
+        : html`<p>Nothing has been played yet.</p>`,
     );
-    state.DOM.btnPrevHistory.disabled = state.historyPage === 1;
-    state.DOM.btnNextHistory.disabled = true;
-    state.DOM.historyPagLabel.textContent = `Page ${state.historyPage}`;
     return;
   }
 
-  renderInto(
-    rows.map((row) => {
-      const thumbPath =
-        row.type === 'track'
-          ? row.parentThumb || row.thumb || row.grandparentThumb || state.thumbCache[row.ratingKey]
-          : row.thumb || row.parentThumb || row.grandparentThumb || state.thumbCache[row.ratingKey];
-      let transcodedThumb = '';
-      if (thumbPath) {
-        transcodedThumb = imageUrl('/photo/:/transcode', {
-          url: thumbPath,
-          width: 100,
-          height: 60,
-          minSize: 1,
-        });
-      }
-
-      let mainTitle;
-      let subTitle;
-      if (row.type === 'episode') {
-        mainTitle = row.grandparentTitle || 'TV Show';
-        subTitle = `S${String(row.parentIndex || '').padStart(2, '0')} · E${String(row.index || '').padStart(2, '0')} - ${row.title || ''}`;
-      } else if (row.type === 'track') {
-        mainTitle = row.title || 'Track';
-        subTitle = `${row.grandparentTitle || 'Artist'} - ${row.parentTitle || 'Album'}`;
-      } else {
-        mainTitle = row.title || 'Movie';
-        const movieYear = row.year || state.yearCache[row.ratingKey];
-        subTitle = movieYear ? `${movieYear} · Movie` : 'Movie';
-      }
-
-      const dateStr = formatRelativeTime(row.viewedAt);
-      const durSec = getItemDuration(row);
-      const hasRealDur = knownDurationSec(row, state.durationCache) !== null;
-      const durationStr = hasRealDur
-        ? formatDuration(durSec, 'sec')
-        : `~${formatDuration(durSec, 'sec')}`;
-      const user = resolveAccountName(row);
-      const deviceObj = state.devicesMap[row.deviceID];
-      const device = deviceObj
-        ? deviceObj.name || 'Unknown Player'
-        : row.device || 'Unknown Player';
-
-      return html`
-        <tr>
-          <td>
-            <div class="history-thumb-cell">
-              ${
-                transcodedThumb
-                  ? html`<img src=${transcodedThumb} class="history-thumb" alt="" />`
-                  : html`<div
-                      class="bg-surface-elevated w-full h-full flex-col items-center justify-center"
-                    >
-                      🎬
-                    </div>`
-              }
-            </div>
-          </td>
-          <td>
-            <div class="history-title-cell">
-              <span class="history-title-main" title=${mainTitle}>${mainTitle}</span>
-              <span class="history-title-sub" title=${subTitle}>${subTitle}</span>
-            </div>
-          </td>
-          <td>${user}</td>
-          <td class="stats-num">${dateStr}</td>
-          <td class="stats-num">${durationStr}</td>
-          <td title=${device}>${device}</td>
-        </tr>
-      `;
-    }),
-    tbody,
+  renderList(
+    groupByDay(state.historyCached).map(
+      ({ label, rows }) => html`
+        <h3 class="history-day-label">${label}</h3>
+        <ol class="history-day">
+          ${rows.map(playRow)}
+        </ol>
+      `,
+    ),
   );
 
-  // The server applies the user filter, so its total covers the filtered set.
-  state.DOM.historyPagLabel.textContent = `Page ${state.historyPage}`;
-  state.DOM.btnPrevHistory.disabled = state.historyPage === 1;
-  state.DOM.btnNextHistory.disabled = state.historyPage * HISTORY_LIMIT >= state.historyTotalCount;
+  const pages = Math.max(1, Math.ceil(total / HISTORY_LIMIT));
+  el('historyCount').textContent = `- ${total.toLocaleString()} ${total === 1 ? 'play' : 'plays'}`;
+  el('historyPaginationLabel').textContent =
+    `Page ${state.historyPage.toLocaleString()} of ${pages.toLocaleString()}`;
+  el('btnPrevHistory').disabled = state.historyPage === 1;
+  el('btnNextHistory').disabled = state.historyPage >= pages;
+  setVisible(el('historyPager'), pages > 1);
+}
+
+/** The upright poster (or album cover) a history row names, if any. */
+function posterOf(row) {
+  if (row.type === 'episode') return row.grandparentThumb || row.parentThumb || row.thumb;
+  if (row.type === 'track') return row.parentThumb || row.thumb || row.grandparentThumb;
+  return row.thumb;
+}
+
+const deviceOf = (row) => state.devicesMap[row.deviceID]?.name || row.device || '';
+
+function playRow(row) {
+  const { title, subtitle } = playTitles(row, row.year || state.yearCache[row.ratingKey]);
+  const poster = posterOf(row) || state.thumbCache[row.ratingKey];
+  const user = resolveAccountName(row);
+  const device = deviceOf(row) || 'Unknown player';
+  const watched = row.viewedAt ? new Date(row.viewedAt * 1000) : null;
+  const isEstimate = knownDurationSec(row, state.durationCache) === null;
+
+  return html`
+    <li class="play-row">
+      <div class="play-poster">
+        ${
+          poster
+            ? html`<img
+                src=${imageUrl('/photo/:/transcode', { url: poster, width: 80, height: 120, minSize: 1 })}
+                alt=""
+                loading="lazy"
+              />`
+            : ''
+        }
+      </div>
+      <div class="play-title">
+        <span class="play-title-main" title=${title}>${title}</span>
+        <span class="play-title-sub" title=${subtitle}>${subtitle}</span>
+      </div>
+      <span class="play-user" title=${user}>
+        ${initialAvatar(user)}<span class="play-user-name">${user}</span>
+      </span>
+      <span class="play-device" title=${device}>${device}</span>
+      <time
+        class="play-time"
+        datetime=${watched ? watched.toISOString() : ''}
+        title=${watched ? watched.toLocaleString() : ''}
+        >${watched ? watched.toLocaleTimeString(undefined, { timeStyle: 'short' }) : '-'}</time
+      >
+      <span
+        class="play-duration"
+        title=${isEstimate ? 'Typical length: the server no longer has this title' : 'Length of the title'}
+        >${isEstimate ? '~' : ''}${formatDuration(getItemDuration(row), 'sec')}</span
+      >
+    </li>
+  `;
 }
 
 export function changeHistoryPage(direction) {
   state.historyPage = Math.max(1, state.historyPage + direction);
+  el('view-history').closest('.main-content').scrollTo({ top: 0 });
   fetchHistory();
 }
 
-export function exportHistoryCSV() {
-  const rows = state.historyCached;
-  if (rows.length === 0) return;
+// ── CSV export ────────────────────────────────────────────────────────────────
 
-  const headers = ['Title', 'Subtitle', 'User', 'Date Watched', 'Duration (min)', 'Device'];
-  const csvLines = [headers.join(',')];
+/** Quote a CSV field; one a spreadsheet would run as a formula gets a ' first. */
+function csvField(value) {
+  const text = String(value);
+  const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
 
-  rows.forEach((row) => {
-    let mainTitle = row.title || '';
-    let subTitle;
-    if (row.type === 'episode') {
-      mainTitle = row.grandparentTitle || 'TV Show';
-      subTitle = `S${String(row.parentIndex || '').padStart(2, '0')}E${String(row.index || '').padStart(2, '0')} - ${row.title || ''}`;
-    } else if (row.type === 'track') {
-      subTitle = `${row.grandparentTitle || ''} - ${row.parentTitle || ''}`;
-    } else {
-      subTitle = row.year ? `Movie (${row.year})` : 'Movie';
-    }
+/** Download every play the filters leave, not just the page on screen. */
+export async function exportHistoryCSV() {
+  const button = el('btnExportCSV');
+  if (button.disabled || state.connectionStatus !== 'connected') return;
+  button.disabled = true;
+  const label = el('exportCSVLabel');
+  label.textContent = 'Exporting…';
 
-    const dateStr = row.viewedAt ? new Date(row.viewedAt * 1000).toLocaleString() : '';
-    const durSec = getItemDuration(row);
-    const durationMin = (durSec / 60).toFixed(1);
-    const user = resolveAccountName(row);
-    const deviceObj = state.devicesMap[row.deviceID];
-    const device = deviceObj ? deviceObj.name || '' : row.device || '';
+  try {
+    await loadNames();
+    const rows = await matchingPlays({ ...state.historyFilters });
+    await fetchDurations(rows.map((row) => row.ratingKey));
 
-    // Quote every field; prefix values that a spreadsheet would run as a
-    // formula (=, +, -, @) so a crafted title can't execute on open.
-    const escape = (v) => {
-      let s = String(v);
-      if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
-      return `"${s.replace(/"/g, '""')}"`;
-    };
-    csvLines.push([mainTitle, subTitle, user, dateStr, durationMin, device].map(escape).join(','));
-  });
+    const lines = rows.map((row) => {
+      const { title, subtitle } = playTitles(row, row.year || state.yearCache[row.ratingKey]);
+      const watched = row.viewedAt ? new Date(row.viewedAt * 1000).toLocaleString() : '';
+      const minutes = (getItemDuration(row) / 60).toFixed(1);
+      return [title, subtitle, resolveAccountName(row), watched, minutes, deviceOf(row)]
+        .map(csvField)
+        .join(',');
+    });
+    download(
+      ['Title,Subtitle,User,Date Watched,Duration (min),Device', ...lines].join('\n'),
+      `plexboard-history-${localDateKey(new Date())}.csv`,
+    );
+    label.textContent = 'Export CSV';
+  } catch (err) {
+    console.error('CSV export failed:', err);
+    label.textContent = 'Export failed';
+  } finally {
+    button.disabled = false;
+  }
+}
 
-  const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `plexboard-history-${localDateKey(new Date())}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
+function download(text, fileName) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8;' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
   URL.revokeObjectURL(url);
 }

@@ -1,6 +1,5 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect, MOCK_URL, MOCK_TOKEN } from './fixtures.js';
-import { FORMULA_TITLE } from '../mock-plex/data.js';
 import { openTab } from './helpers.js';
 
 const PAGE_SIZE = 20;
@@ -13,7 +12,7 @@ async function mockHistory(request) {
   return (await res.json()).MediaContainer.Metadata;
 }
 
-const rows = (page) => page.locator('#historyTableBody tr');
+const rows = (page) => page.locator('#historyList .play-row');
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
@@ -26,18 +25,18 @@ test('pages through the history', async ({ page }) => {
   const prev = page.locator('#btnPrevHistory');
   const next = page.locator('#btnNextHistory');
 
-  await expect(label).toHaveText('Page 1');
+  await expect(label).toHaveText(/^Page 1 of \d+$/);
   await expect(prev).toBeDisabled();
   const firstRowPage1 = await rows(page).first().textContent();
 
   await next.click();
-  await expect(label).toHaveText('Page 2');
+  await expect(label).toHaveText(/^Page 2 of \d+$/);
   await expect(prev).toBeEnabled();
   await expect(rows(page)).toHaveCount(PAGE_SIZE);
   await expect(rows(page).first()).not.toHaveText(firstRowPage1);
 
   await prev.click();
-  await expect(label).toHaveText('Page 1');
+  await expect(label).toHaveText(/^Page 1 of \d+$/);
   await expect(rows(page).first()).toHaveText(firstRowPage1);
 });
 
@@ -54,16 +53,16 @@ test('the user filter is applied by the server', async ({ page, request }) => {
 
   const expected = (await mockHistory(request)).filter((r) => r.accountID === 2).length;
   await expect(rows(page)).toHaveCount(Math.min(expected, PAGE_SIZE));
-  for (const user of await rows(page).locator('td:nth-child(3)').allTextContents()) {
+  for (const user of await rows(page).locator('.play-user-name').allTextContents()) {
     expect(user).toBe('alice');
   }
-  await expect(page.locator('#historyPaginationLabel')).toHaveText('Page 1');
+  await expect(page.locator('#historyPaginationLabel')).toHaveText(/^Page 1 of \d+$/);
 });
 
 test('the user filter lists only people who can use the server now', async ({ page }) => {
   // mallory has history here, but plex.tv says the server isn't shared with them any more.
   const options = page.locator('#historyUserFilter option');
-  await expect(options).toHaveText(['All Users', 'alice', 'Mock Owner']);
+  await expect(options).toHaveText(['All users', 'alice', 'Mock Owner']);
 });
 
 test.describe('when plex.tv cannot say who has access', () => {
@@ -76,7 +75,7 @@ test.describe('when plex.tv cannot say who has access', () => {
     await page.reload();
     await openTab(page, 'history');
     await expect(page.locator('#historyUserFilter option')).toHaveText([
-      'All Users',
+      'All users',
       'alice',
       /^mallory <img/,
       'Mock Owner',
@@ -84,17 +83,99 @@ test.describe('when plex.tv cannot say who has access', () => {
   });
 });
 
-test('CSV export neutralises spreadsheet formulas', async ({ page, request }) => {
-  // Go to the page that holds the formula title, then export it.
+test('search covers the whole history, not just this page', async ({ page, request }) => {
   const all = await mockHistory(request);
-  const index = all.findIndex((r) => r.title === FORMULA_TITLE);
-  expect(index).toBeGreaterThanOrEqual(0);
-  const pageNumber = Math.floor(index / PAGE_SIZE) + 1;
-  for (let p = 1; p < pageNumber; p++) {
-    await page.locator('#btnNextHistory').click();
-    await expect(page.locator('#historyPaginationLabel')).toHaveText(`Page ${p + 1}`);
-  }
+  const expected = all.filter((r) => r.title === 'Quiet Harbour').length;
+  expect(expected).toBeGreaterThan(PAGE_SIZE);
+
+  await page.locator('#historySearch').fill('harbour QUIET');
+  await expect(page.locator('#historyCount')).toHaveText(`- ${expected} plays`);
   await expect(rows(page)).toHaveCount(PAGE_SIZE);
+  for (const title of await rows(page).locator('.play-title-main').allTextContents()) {
+    expect(title).toBe('Quiet Harbour');
+  }
+
+  // The filters add up.
+  const month = new Date();
+  const since = new Date(month.getFullYear(), month.getMonth(), month.getDate() - 29) / 1000;
+  const narrowed = all.filter(
+    (r) => r.title === 'Quiet Harbour' && r.accountID === 2 && r.viewedAt >= since,
+  ).length;
+  await page.locator('#historyRangeFilter').selectOption('month');
+  await page.locator('#historyUserFilter').selectOption({ label: 'alice' });
+  await expect(page.locator('#historyCount')).toHaveText(
+    `- ${narrowed} ${narrowed === 1 ? 'play' : 'plays'}`,
+  );
+
+  await page.locator('#btnClearHistoryFilters').click();
+  await expect(page.locator('#historyCount')).toHaveText(`- ${all.length} plays`);
+  await expect(page.locator('#historySearch')).toHaveValue('');
+  await expect(page.locator('#btnClearHistoryFilters')).toBeHidden();
+});
+
+test('a search without results says so and offers a way back', async ({ page }) => {
+  await page.locator('#historySearch').fill('no such title');
+  await expect(page.locator('#historyList')).toContainText('No plays match these filters.');
+  await expect(rows(page)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(rows(page)).toHaveCount(PAGE_SIZE);
+});
+
+test('plays are grouped by day', async ({ page, request }) => {
+  const shown = (await mockHistory(request)).slice(0, PAGE_SIZE);
+  const days = new Set(shown.map((r) => new Date(r.viewedAt * 1000).toDateString()));
+  await expect(page.locator('.history-day-label')).toHaveCount(days.size);
+});
+
+test('nothing sticks out sideways on a small phone, long names included', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.evaluate(() => {
+    for (const el of document.querySelectorAll('.play-user-name, .play-device, .play-title-main')) {
+      el.textContent = 'A very long name that does not fit '.repeat(3);
+    }
+  });
+  const sticksOut = await page.evaluate(() => {
+    const main = document.querySelector('.main-content');
+    const wide = [...document.querySelectorAll('#view-history *')].filter(
+      (el) => el.getBoundingClientRect().right > window.innerWidth,
+    );
+    return { scroll: main.scrollWidth - main.clientWidth, clipped: wide.length };
+  });
+  expect(sticksOut).toEqual({ scroll: 0, clipped: 0 });
+  // What phones used to hide.
+  for (const part of ['.play-poster', '.play-time', '.play-device', '.play-duration']) {
+    await expect(rows(page).first().locator(part)).toBeVisible();
+  }
+});
+
+test('Stats lead to the plays behind their numbers', async ({ page }) => {
+  await openTab(page, 'stats');
+  const movie = page.locator('#statsMovies .rank-row').first();
+  const name = await movie.locator('.rank-name').innerText();
+  const plays = await movie.locator('.rank-value').innerText();
+  await movie.getByRole('button').click();
+
+  await expect(page.locator('#view-history')).toHaveClass(/\bactive\b/);
+  await expect(page.locator('#historySearch')).toHaveValue(name);
+  await expect(page.locator('#historyTypeFilter')).toHaveValue('movie');
+  await expect(page.locator('#historyRangeFilter')).toHaveValue('month');
+  await expect(page.locator('#historyCount')).toHaveText(`- ${plays} plays`);
+
+  await openTab(page, 'stats');
+  const user = page.locator('#statsUsers .rank-row').first();
+  const userPlays = await user.locator('.rank-value').innerText();
+  await user.getByRole('button').click();
+  await expect(page.locator('#historySearch')).toHaveValue('');
+  await expect(page.locator('#historyCount')).toHaveText(`- ${userPlays} plays`);
+});
+
+test('CSV export holds every match and neutralises spreadsheet formulas', async ({
+  page,
+  request,
+}) => {
+  const movies = (await mockHistory(request)).filter((r) => r.type === 'movie');
+  await page.locator('#historyTypeFilter').selectOption('movie');
+  await expect(page.locator('#historyCount')).toHaveText(`- ${movies.length} plays`);
 
   const downloadPromise = page.waitForEvent('download');
   await page.locator('#btnExportCSV').click();
@@ -104,7 +185,7 @@ test('CSV export neutralises spreadsheet formulas', async ({ page, request }) =>
   const csv = await readFile(await download.path(), 'utf8');
   const lines = csv.split('\n');
   expect(lines[0]).toBe('Title,Subtitle,User,Date Watched,Duration (min),Device');
-  expect(lines).toHaveLength(PAGE_SIZE + 1);
+  expect(lines).toHaveLength(movies.length + 1);
   expect(csv).toContain(`"'=HYPERLINK(""https://example.invalid"",""click"")"`);
   // No field may start with a formula character.
   expect(csv).not.toMatch(/(^|,)"[=+\-@]/m);

@@ -260,3 +260,13 @@ test('after a reload only new plays are downloaded; Refresh downloads all again'
   expect(logs[2].downloaded).toBe(logs[0].plays);
   await expect(page.locator('#statsKpiPlays')).toHaveText(plays);
 });
+
+test('signing out clears the numbers, as the next server may be another one', async ({ page }) => {
+  await page.goto('/');
+  await openTab(page, 'stats');
+  await expect(page.locator('#statsContent')).toBeVisible();
+  await page.locator('#btnSignOut').click();
+  await expect(page.locator('#setupModal')).toBeVisible();
+  await expect(page.locator('#statsContent')).toHaveClass(/\bhidden\b/);
+  await expect(page.locator('#historyList .play-row')).toHaveCount(0);
+});

@@ -35,11 +35,6 @@ export function initDOMCache() {
   state.DOM.sessionsGrid = document.getElementById('sessionsGrid');
   state.DOM.sessionsCountBadge = document.getElementById('sessionsCountBadge');
   state.DOM.overviewMiniList = document.getElementById('overviewMiniSessionsList');
-  state.DOM.historyTableBody = document.getElementById('historyTableBody');
-  state.DOM.historyUserFilter = document.getElementById('historyUserFilter');
-  state.DOM.historyPagLabel = document.getElementById('historyPaginationLabel');
-  state.DOM.btnPrevHistory = document.getElementById('btnPrevHistory');
-  state.DOM.btnNextHistory = document.getElementById('btnNextHistory');
   state.DOM.retryCountdown = document.getElementById('retryCountdown');
   state.DOM.btnRetryConnection = document.getElementById('btnRetryConnection');
 }
@@ -94,6 +89,14 @@ const MOON_ICON = `
 export function updateThemeToggleIcon() {
   const btn = document.getElementById('themeToggleBtn');
   renderInto(trusted(state.theme === 'light' ? SUN_ICON : MOON_ICON), btn);
+}
+
+/** A coloured circle with the first letter of a user's name. */
+export function initialAvatar(name) {
+  const color = getAvatarColor(name);
+  return html`<span class="user-avatar" aria-hidden="true" style=${`background-color: ${color}`}
+    >${name.charAt(0)}</span
+  >`;
 }
 
 export function getAvatarColor(username) {

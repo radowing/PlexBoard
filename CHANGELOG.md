@@ -4,6 +4,12 @@ What changed in PlexBoard, newest first. The hosted app at [plexboard-app.vercel
 
 ## Unreleased
 
+- **History on phones:** each play is a card that fits the screen, with its poster, time and device. No more scrolling sideways.
+- **History filters:** search titles, and filter by type and period as well as by user. The search covers the whole history, ignores accents, and works on the plays kept in the browser.
+- History is grouped by day, says how many plays there are and how many pages, and shows upright posters.
+- Users, shows, movies and artists in Stats open their plays in History.
+- CSV export holds every play the filters leave. It used to hold only the 20 on screen.
+- **Fixed:** signing out clears the Stats, so another server's numbers don't show up after the next sign-in.
 - **Stats time range:** pick a week, a month, 3 months, 6 months, a year or all time. Long ranges are charted per week or per month, and the choice is remembered. The first visit to a longer range downloads the older plays; after that they come from the browser's cache.
 - **Stats redesign:** more on the page in less space, on every screen size.
   - New: the most active users, each number compared with the period before, and a map of weekday by hour in place of the single row of hours.

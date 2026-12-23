@@ -38,7 +38,7 @@ test.describe('signed out', () => {
     );
 
     await openTab(page, 'history');
-    await expect(page.locator('#historyTableBody tr')).toHaveCount(20);
+    await expect(page.locator('#historyList .play-row')).toHaveCount(20);
     // Theo no longer has access, so he isn't offered as a filter.
     const users = await page.locator('#historyUserFilter option').allTextContents();
     expect(users).toContain('maria');

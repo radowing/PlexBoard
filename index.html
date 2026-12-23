@@ -314,41 +314,42 @@
         <!-- ── VIEW: HISTORY ──────────────────────────────────────────── -->
         <section id="view-history" class="tab-view">
           <div class="history-header">
-            <h2>Watch History</h2>
-            <div class="header-actions gap-8">
-              <select id="historyUserFilter" class="select-dropdown" style="padding: 7px 12px; width: auto;" aria-label="Filter by user">
-                <!-- Options populated by history.js -->
-              </select>
-              <button class="btn-icon" id="btnExportCSV" title="Export history as CSV">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                  <polyline points="7 10 12 15 17 10"/>
-                  <line x1="12" y1="15" x2="12" y2="3"/>
-                </svg>
-                Export CSV
-              </button>
-            </div>
+            <h2>Watch History <span class="stats-sub-label" id="historyCount" role="status"></span></h2>
+            <button class="btn-icon" id="btnExportCSV" title="Export these plays as CSV">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              <span id="exportCSVLabel">Export CSV</span>
+            </button>
           </div>
 
-          <div class="table-container">
-            <table class="history-table">
-              <thead>
-                <tr>
-                  <th class="w-70">Thumbnail</th>
-                  <th>Title</th>
-                  <th>User</th>
-                  <th>Date Watched</th>
-                  <th>Duration</th>
-                  <th>Device / Player</th>
-                </tr>
-              </thead>
-              <tbody id="historyTableBody">
-                <!-- Rows populated by history.js -->
-              </tbody>
-            </table>
+          <div class="history-filters" role="search">
+            <input type="search" id="historySearch" class="search-input" placeholder="Search titles" aria-label="Search titles" autocomplete="off" spellcheck="false">
+            <select id="historyUserFilter" class="select-dropdown" aria-label="User">
+              <!-- Options populated by history.js -->
+            </select>
+            <select id="historyTypeFilter" class="select-dropdown" aria-label="Type">
+              <option value="">All types</option>
+              <option value="episode">TV</option>
+              <option value="movie">Movies</option>
+              <option value="track">Music</option>
+            </select>
+            <select id="historyRangeFilter" class="select-dropdown" aria-label="Period">
+              <option value="all">All time</option>
+              <option value="week">7 days</option>
+              <option value="month">30 days</option>
+              <option value="quarter">3 months</option>
+              <option value="half">6 months</option>
+              <option value="year">52 weeks</option>
+            </select>
+            <button type="button" class="text-link hidden" id="btnClearHistoryFilters">Clear</button>
           </div>
 
-          <div class="pagination-controls">
+          <div id="historyList" class="dimmable"></div>
+
+          <div class="pagination-controls hidden" id="historyPager">
             <button class="btn-secondary" id="btnPrevHistory" disabled>Previous</button>
             <span class="pagination-label" id="historyPaginationLabel">Page 1</span>
             <button class="btn-secondary" id="btnNextHistory" disabled>Next</button>
@@ -392,7 +393,7 @@
             </div>
           </div>
 
-          <div id="statsContent" class="stats-grid">
+          <div id="statsContent" class="stats-grid dimmable hidden">
             <div class="stats-kpi-strip">
               <div class="stats-kpi-card">
                 <span class="kpi-label">Plays</span>
