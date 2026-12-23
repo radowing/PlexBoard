@@ -31,6 +31,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test --trace off",
     "mock": "node tests/mock-plex/server.js",
+    "screenshots": "vite build && node scripts/screenshots.js",
     "check": "npm run lint && npm run lint:cycles && npm run format:check && npm test && npm run build",
     "lint:cycles": "madge --circular --extensions js src/js"
   },

@@ -29,34 +29,37 @@ Open `http://localhost:5173/?demo` to run on made-up data, or sign in to your ow
 PlexBoard is a client-only PWA: vanilla JavaScript (ES modules), lit-html for rendering, Chart.js for charts, Vite to build, Workbox (vite-plugin-pwa) for the service worker. There is no backend: the browser talks to plex.tv (sign-in, server discovery) and straight to the Plex server.
 
 - `index.html` - the whole app shell: the sign-in card, the four tabs (Overview, Sessions, History, Stats) and the "new version" bar.
-- `public/boot.js` - the only script that runs before the app (no inline scripts, see the CSP below).
-- `src/js/main.js` - bootstrap and wiring: DOM listeners, keyboard shortcuts, and who reacts to which event.
-- `src/js/events.js` - a tiny `on`/`emit` bus. Lower modules emit, `main.js` reacts, so imports only go one way (`npm run lint:cycles` checks this).
-- `src/js/state.js` - the single shared `state` object.
-- `src/js/http.js` - every request goes through here: `plexRequest`, `serverGet`, `plexTvRequest`, `imageUrl`, `PlexHttpError`.
-- `src/js/api.js` - Plex data helpers: devices, metadata cache, account names.
-- `src/js/auth.js`, `src/js/connection.js` - Plex PIN sign-in, server discovery, connection, sign-out.
-- `src/js/timers.js` - the 2-second poll and the refresh ring. `src/js/liveUpdates.js` - Plex's notification websocket.
-- `src/js/statsRanges.js` (time ranges and chart buckets), `statsAggregate.js` (pure aggregation), `statsHistory.js` (incremental download), `historyStore.js` (IndexedDB), `statsCompute.js` and `stats.worker.js` (Web Worker).
-- `src/js/plays.js` - loads the watch history through the browser's store, for Stats and History. `src/js/historyFilters.js` - the History filters (pure).
-- `src/js/titles.js` - what is remembered of titles that are deleted later, and estimates of their length (pure). `src/js/posterStore.js`, `src/js/ui/savedPosters.js` - copies of their posters.
-- `src/js/recentlyAdded.js` - names and groups the recently added titles (pure).
-- `src/js/playbackClock.js` - where a stream is between Plex's position reports (pure).
-- `src/js/sessionInfo.js` - how a stream is delivered: direct play, direct stream or transcode (pure).
-- `src/js/demo.js`, `src/js/demo/` - the demo (`?demo`): made-up data and a stand-in for Plex that answers in the page.
-- `src/js/ui/` - one module per tab, plus charts, icons and shared UI helpers.
+- `public/` - files served as they are. `boot.js` is the only script that runs before the app (no inline scripts, see the CSP below).
+- `src/js/` - what holds the app together: `main.js` (bootstrap, and who reacts to which event), `events.js` (a tiny `on`/`emit` bus), `state.js` (the single shared `state` object), `routes.js` and `navigation.js` (the address of each tab, filtered history and user page), `timers.js` (the 2-second poll and the refresh ring), `pwa.js`, `utils.js`.
+- `src/js/plex/` - talking to Plex.
+  - `http.js` - every request goes through here: `plexRequest`, `serverGet`, `plexTvRequest`, `imageUrl`, `PlexHttpError`.
+  - `api.js` (devices, lengths, account names), `currentAccounts.js` (who can use the server now), `liveUpdates.js` (the notification websocket).
+  - `auth.js`, `connection.js`, `clientId.js` - PIN sign-in, server discovery, connection, sign-out.
+  - `sessionInfo.js` (how a stream is delivered) and `playbackClock.js` (where it is between Plex's position reports): pure.
+- `src/js/data/` - the watch history and what is worked out from it, without any DOM.
+  - `plays.js` loads plays through the browser's store: `statsHistory.js` (incremental download), `historyStore.js` (IndexedDB).
+  - `statsRanges.js`, `statsAggregate.js` (pure), run in a Web Worker by `statsCompute.js` and `stats.worker.js`. `historyFilters.js` - the History filters (pure).
+  - `titles.js` - what is remembered of titles that are deleted later, and estimates of their length (pure). `posterStore.js` - copies of their posters.
+  - `recentlyAdded.js`, `libraryColors.js` - for the Overview (pure).
+- `src/js/ui/` - what is on the screen: `overview/` and `stats/` (with the user page), `sessions/` (with the details dialog), `history.js`, `setupModal.js`, `updatePrompt.js`. `shared/` has what several of them use: `lit.js`, `core.js`, `tooltip.js`, posters, avatars, icons.
+- `src/js/demo/` - the demo (`?demo`): made-up data and a stand-in for Plex that answers in the page.
 - `src/css/style.css` - one stylesheet: design tokens at the top, the light theme, then responsive rules.
+- `tests/` - `unit/` (in the folders of `src/js/`), `e2e/`, and the fake server in `mock-plex/`.
+- `scripts/screenshots.js` - takes the README's screenshots from the demo (`npm run screenshots`).
 - `vercel.json` - security headers, including the Content-Security-Policy. `vite preview` sends the same ones.
+
+Lower modules emit events and `main.js` reacts, so imports only go one way (`npm run lint:cycles` checks this). A name appears once in `data/` for the logic and once in `ui/` for the card, such as `recentlyAdded.js`.
 
 ## Rules that keep it safe and correct
 
 The page holds the user's Plex token, and titles, user names and device names can be set by other people. So:
 
-- **Render with lit-html** (`renderInto` from `ui/lit.js`), never `innerHTML` (ESLint rejects it). `trusted()` is only for markup written in this repository, such as the SVG icons. Once lit renders a container, only `renderInto` may change it.
+- **Render with lit-html** (`renderInto` from `ui/shared/lit.js`), never `innerHTML` (ESLint rejects it). `trusted()` is only for markup written in this repository, such as the SVG icons. Once lit renders a container, only `renderInto` may change it.
 - **No inline scripts or `on…=""` handlers.** The Content-Security-Policy blocks them, and the e2e tests fail on any CSP violation. A new host the page must reach needs a CSP change in `vercel.json` (`vite preview` reads it too).
 - **Plex requests go through `http.js`.** The token goes in the `X-Plex-Token` header, never in a URL, except for `<img>` (`imageUrl()`) and the websocket. The client ID comes from `clientId.js`.
 - **Days shown to the user use `localDateKey()`**, never `toISOString().slice(0, 10)`, which is UTC.
 - **Show and hide with `setVisible()`**, not `style.display`.
+- **Few colours, one meaning each:** gold wherever one colour is enough. To tell things apart, kinds of plays use `--type-*`, delivery `--method-*`, LAN and WAN `--net-*`, in every tab.
 - **Keep text readable:** text colours must reach 4.5:1 contrast in both themes (`tests/e2e/contrast.spec.js` checks). `--text-faint` is for decoration only.
 - **Don't add `outline: none`** without a visible `:focus-visible` replacement.
 

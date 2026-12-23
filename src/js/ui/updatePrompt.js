@@ -2,7 +2,7 @@
 // A bar offering to reload when a new version of PlexBoard has been
 // downloaded in the background (see pwa.js).
 
-import { setVisible } from './core.js';
+import { setVisible } from './shared/core.js';
 
 /**
  * Show the "new version" bar.

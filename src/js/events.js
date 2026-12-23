@@ -10,6 +10,10 @@
 //   'unauthorized' ()       - the server rejected the stored token
 //   'signedOut'    ()       - the user signed out: drop what the tabs show
 //   'pictures'     ()       - more profile pictures became known
+//   'showUser'     (accountID) - open a user's page, or everyone's Stats for ''
+//   'route'        () - a filter or time range changed: the address must follow
+//   'connected'    () - signed in, or reconnected: open what the address says
+//   'sessions'     () - state.allSessions is new
 //   'showHistory'  (filters) - open the History tab, narrowed down to these
 
 /** @type {Map<string, Set<Function>>} */

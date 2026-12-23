@@ -2,7 +2,7 @@
 // Switches between the sign-in screen and the app shell.
 
 import { stopTimers, startTimers } from '../timers.js';
-import { startLiveUpdates, stopLiveUpdates } from '../liveUpdates.js';
+import { startLiveUpdates, stopLiveUpdates } from '../plex/liveUpdates.js';
 
 // ── Modal visibility ──────────────────────────────────────────────────────────
 

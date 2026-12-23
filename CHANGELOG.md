@@ -4,12 +4,18 @@ What changed in PlexBoard, newest first. The hosted app at [plexboard-app.vercel
 
 ## Unreleased
 
+- For contributors: the source is sorted into folders (`plex`, `data`, `ui`, `demo`), and `npm run screenshots` takes the README's screenshots.
+- **Every tab has an address:** `/#history`, `/#stats?range=year`, `/#history?user=2&type=movie`. Reloading stays where you were, Back goes back, and a page can be bookmarked with its filters or time range.
+- **A page for each user:** their plays, watch time, share, devices, busiest hours, top titles and recent plays, for any period, and what they are watching now. Open it from a name in Stats, in History or in the details of a session.
+- **Colour only where it says something:** gold is the first colour, for TV in the activity chart and for everything that needs only one. Movies are blue and music is pink. Direct Stream has a grey dot.
+- On the session cards, the devices line up with each other and with the titles, however long the names before them are, behind a thin line. The posters are a little larger.
+- **Every library has its own colour,** also when several hold the same type.
 - **Overview redesign:** it fills the screen, with nothing shown twice, and phones get every number too.
   - **Today:** plays, watch time and users since midnight, each compared with yesterday until the same time of day. They replace the library count and the server version, which are in the Libraries card and the top bar.
   - **Active streams** lists all of them, not just three, with progress, how each is delivered and when it ends. Tap one for its details.
   - **Bandwidth** stacks LAN and WAN, so the top edge is the total. The current value is large, and hovering shows any moment of the last two minutes. The newest point is always at the right edge.
   - **Recently added:** posters of the newest movies, shows and albums. Several seasons of a show share one poster.
-  - **Libraries** are one card, in the same colours as Stats: TV, movies and music.
+  - **Libraries** are one card, in the colours of Stats.
 - **Deleted titles keep their poster and length.** PlexBoard stores a small copy of the poster, and the length, of what people play while the server still has it, for as long as this browser keeps its data.
 - **Closer estimates** for titles deleted before that: an episode counts as long as the others of its show, a film as the average of the films played, instead of a fixed length for every one. History shows the show's poster when only the episode is gone.
 - Tap or hover the server's name for its full name and version, also on phones.
@@ -18,15 +24,15 @@ What changed in PlexBoard, newest first. The hosted app at [plexboard-app.vercel
 - **Fixed:** signing out and in to another server kept the old server's libraries and bandwidth on the Overview.
 - **Fixed:** "Scan All Libraries" says so when Plex refuses the scan.
 - **Sessions say how each stream is delivered:** direct play, direct stream or transcode, and what is converted to what (`4K → 720p`, `HEVC → H264`), compared with the file on the server. Each card also says when the stream will end and whether it is local or remote.
-- Session cards are compact and equally tall on every screen. On phones the user and device have the whole width of the card, so their names fit.
-- **Session details:** tap a card for video, audio, subtitles, who does the converting, the player and the connection. The dialog leads to the user's history.
+- Session cards are compact and equally tall on every screen.
+- **Session details:** tap a card for video, audio, subtitles, who does the converting, the player and the connection. The dialog leads to the user's history and page.
 - **Stop a stream** from its details, with a message for the person watching. It asks first. Plex allows this to the server's owner, with a Plex Pass.
 - **Fixed:** profile pictures of Plex Home profiles, which only the Home's own list on plex.tv has.
 - **Fixed:** scrolling in one tab moved the others too. Each tab keeps its own position.
 - **History on phones:** each play is a card that fits the screen, with its poster, time and device. No more scrolling sideways.
 - **History filters:** search titles, and filter by type and period as well as by user. The search covers the whole history, ignores accents, and works on the plays kept in the browser.
 - History is grouped by day, says how many plays there are and how many pages, and shows upright posters.
-- Users, shows, movies and artists in Stats open their plays in History.
+- Shows, movies and artists in Stats open their plays in History.
 - Profile pictures in Stats and History, with the initial where there is none.
 - **New tooltips** in Stats: a day's plays and time split by type, how busy an hour is, and the share of each user and title. They work with a tap and with the keyboard too.
 - CSV export holds every play the filters leave. It used to hold only the 20 on screen.

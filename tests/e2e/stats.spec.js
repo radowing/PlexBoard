@@ -301,7 +301,7 @@ test('hovering shows what is behind a bar, a cell and a row', async ({ page, isM
   // The keyboard gets it too.
   await page.locator('#statsUsers .rank-link').first().focus();
   await page.keyboard.press('Tab');
-  await expect(tooltip(page)).toContainText('Open in History');
+  await expect(tooltip(page)).toContainText('Open their page');
   await page.keyboard.press('Escape');
   await expect(tooltip(page)).toHaveCount(0);
 });

@@ -16,6 +16,8 @@ It started as a small personal project and turned into something I really enjoy 
 - **Overview.** Everything on one screen: who is watching and how far they are, today's plays, watch time and users compared with yesterday by the same time, live LAN and WAN bandwidth, posters of what was added recently, and your libraries with a "Scan All Libraries" button.
 - **History.** Every play, day by day, with poster, user, time, duration and device. Search titles, and filter by user, type and period, across your whole history. The user filter lists only the people who can use your server now. Export what you found to CSV. Titles you delete from the server keep their poster and length, if PlexBoard saw them while they were there.
 - **Statistics for any period.** The last week, month, 3 months, 6 months, year, or everything your server remembers, compared with the period before. Plays or watch time by type (TV, movies, music), the most active users, the platforms, the top shows, movies and artists, and a map of the hours of the week your server is busiest. History is cached in your browser, so later visits download only new plays.
+- **A page for each user.** What they are watching now, what they played last, their devices, favourite titles and busiest hours, for any period.
+- **Addresses you can keep.** Each tab, filtered history and user page has its own address, so reload, Back and bookmarks work.
 - **Made for every screen.** Sidebar on desktop, bottom tab bar on phones, light and dark themes. Text meets WCAG AA contrast in both themes, and the keyboard shows where you are. Installable as an app (PWA) that opens offline and tells you when a new version is ready.
 - **Keyboard shortcuts.** `1` to `4` switch tabs, `R` refreshes.
 
@@ -23,9 +25,13 @@ It started as a small personal project and turned into something I really enjoy 
 | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | ![Active sessions: direct play or transcode, progress and quality](docs/screenshots/sessions.png) | ![Watch history with users, dates and devices](docs/screenshots/history.png) |
 
-| Statistics                                                                                                                  | Light theme                                                             |
-| --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| ![Statistics: activity by type, top users, busiest hours of the week, platforms and top titles](docs/screenshots/stats.png) | ![The overview in the light theme](docs/screenshots/overview-light.png) |
+| Statistics                                                                                                                  | A user's page                                                                               |
+| --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| ![Statistics: activity by type, top users, busiest hours of the week, platforms and top titles](docs/screenshots/stats.png) | ![A user's page: activity, recent plays, devices and top titles](docs/screenshots/user.png) |
+
+| Light theme                                                             |
+| ----------------------------------------------------------------------- |
+| ![The overview in the light theme](docs/screenshots/overview-light.png) |
 
 <p align="center">
   <img src="docs/screenshots/phone-overview.png" width="30%" alt="Overview on a phone">

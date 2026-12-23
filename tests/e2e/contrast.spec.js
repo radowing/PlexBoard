@@ -32,6 +32,32 @@ for (const theme of ['dark', 'light']) {
         expect(problems).toEqual([]);
         if (tab === 'sessions') await page.keyboard.press('Escape');
       }
+
+      await page.locator('#statsUsers .rank-link').first().click();
+      await expect(page.locator('#userRecent .recent-row').first()).toBeVisible();
+      await page.waitForTimeout(600);
+      const { violations } = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
+      expect(violations.flatMap((v) => v.nodes.map((n) => n.target.join(' ')))).toEqual([]);
+    });
+
+    test('the dots of the delivery methods have the colours of the theme', async ({ page }) => {
+      await page.goto('/?demo#sessions');
+      await expect(page.locator('.session-card').nth(3)).toBeVisible();
+      const colors = await page.evaluate(() => {
+        const swatch = document.body.appendChild(document.createElement('i'));
+        const resolve = (name) => {
+          swatch.style.color = `var(${name})`;
+          return getComputedStyle(swatch).color;
+        };
+        const dot = (method) =>
+          getComputedStyle(document.querySelector(`[data-method="${method}"]`), '::before')
+            .backgroundColor;
+        return {
+          dots: [dot('play'), dot('transcode')],
+          theme: [resolve('--success-fg'), resolve('--warning-fg')],
+        };
+      });
+      expect(colors.dots).toEqual(colors.theme);
     });
 
     test('the sign-in screen has enough text contrast', async ({ page }) => {

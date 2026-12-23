@@ -11,32 +11,27 @@
 import '@fontsource-variable/geist';
 import '../css/style.css';
 import { state, DEFAULT_POLL_MS } from './state.js';
-import { NO_FILTERS } from './historyFilters.js';
+import { NO_FILTERS } from './data/historyFilters.js';
 import { on } from './events.js';
 import {
+  PLAY_WRITTEN_MS,
   expectNewPlay,
   fetchLatestStats,
   initOverviewTips,
   resetOverview,
   retryConnection,
-} from './ui/overview.js';
-import { initBandwidthChart, seedBandwidthHistory } from './ui/bandwidth.js';
-import { fetchLibraries, resetLibraries, scanAllLibraries } from './ui/libraries.js';
-import { loginWithPlex } from './auth.js';
+} from './ui/overview/overview.js';
+import { initBandwidthChart, seedBandwidthHistory } from './ui/overview/bandwidth.js';
+import { fetchLibraries, resetLibraries, scanAllLibraries } from './ui/overview/libraries.js';
+import { loginWithPlex } from './plex/auth.js';
 import { showSetupModal, hideSetupModal } from './ui/setupModal.js';
 import {
   autoConnect,
   connectToChosenServer,
   disconnectServer,
   expireSession,
-} from './connection.js';
-import {
-  initDOMCache,
-  setVisible,
-  switchTab,
-  toggleTheme,
-  updateThemeToggleIcon,
-} from './ui/core.js';
+} from './plex/connection.js';
+import { initDOMCache, setVisible, toggleTheme, updateThemeToggleIcon } from './ui/shared/core.js';
 import {
   fetchHistory,
   changeHistoryPage,
@@ -55,29 +50,30 @@ import {
   initStatsTips,
   renderRankings,
   resetStats,
-} from './ui/stats.js';
-import { closeSessionDetails, initSessionDetails } from './ui/sessionDetails.js';
-import { hideTooltip, initTooltip } from './ui/tooltip.js';
-import { renderStatsCharts, setActivityMeasure } from './ui/charts.js';
+} from './ui/stats/stats.js';
+import { initSessionDetails } from './ui/sessions/sessionDetails.js';
+import { initTooltip } from './ui/shared/tooltip.js';
+import { renderStatsCharts, setActivityMeasure } from './ui/stats/charts.js';
 import { startTimers, stopTimers } from './timers.js';
-import { startLiveUpdates, stopLiveUpdates } from './liveUpdates.js';
+import { startLiveUpdates, stopLiveUpdates } from './plex/liveUpdates.js';
+import { goTo, loadTab, openAddress, syncAddress } from './navigation.js';
+import { forgetLifetime, renderUserPage } from './ui/stats/userPage.js';
 import { initPwa } from './pwa.js';
-import { isDemoRequested, loadDemo, exitDemo } from './demo.js';
+import { isDemoRequested, loadDemo, exitDemo } from './demo/demo.js';
 
 // ── App events (see events.js) ────────────────────────────────────────────────
 
 on('poll', () => fetchLatestStats());
 
 on('tab', (tabId) => {
-  hideTooltip();
-  closeSessionDetails();
-  if (tabId === 'overview') {
-    if (!state.bandwidthChartInstance) initBandwidthChart();
-  } else if (tabId === 'history') {
-    fetchHistory();
-  } else if (tabId === 'stats') {
-    fetchStatsTab(false);
-  }
+  if (tabId === 'overview' && !state.bandwidthChartInstance) initBandwidthChart();
+  else loadTab(tabId);
+});
+
+on('route', syncAddress);
+on('connected', openAddress);
+window.addEventListener('popstate', () => {
+  if (state.connectionStatus === 'connected') openAddress();
 });
 
 on('theme', () => {
@@ -92,6 +88,7 @@ on('pictures', () => {
   // Sessions draw themselves with every poll.
   refreshHistoryPictures();
   renderRankings();
+  renderUserPage();
 });
 
 on('signedOut', () => {
@@ -101,10 +98,14 @@ on('signedOut', () => {
   resetStats();
 });
 
-on('showHistory', (filters) => {
-  setHistoryFilters({ ...NO_FILTERS, ...filters });
-  switchTab('history');
-  document.querySelector('.main-content').scrollTo({ top: 0 });
+on('showHistory', (filters) => goTo({ tab: 'history', filters: { ...NO_FILTERS, ...filters } }));
+on('showUser', (user) => goTo({ tab: 'stats', user }));
+
+// The user's page says whether they are watching; their name may be known now.
+on('sessions', () => {
+  if (!state.statsUser) return;
+  renderUserPage();
+  syncAddress();
 });
 
 // A Plex notification: show the change now. The chart keeps to the poll
@@ -116,6 +117,11 @@ on('playbackStopped', () => {
   expectNewPlay();
   state.statsLoaded = false;
   if (state.activeTab === 'history') fetchHistory();
+  // A user's page says when they last watched something: keep it true.
+  setTimeout(() => {
+    forgetLifetime();
+    if (state.activeTab === 'stats' && state.statsUser) fetchStatsTab(false);
+  }, PLAY_WRITTEN_MS);
 });
 
 /** Refresh now and start the ring's cycle again, so the two stay in step. */
@@ -147,7 +153,7 @@ function handleKeyboardShortcut(e) {
 
   if (TAB_KEY_MAP[e.key] && state.connectionStatus === 'connected') {
     e.preventDefault();
-    switchTab(TAB_KEY_MAP[e.key]);
+    goTo({ tab: TAB_KEY_MAP[e.key] });
     return;
   }
 
@@ -211,7 +217,7 @@ function wireEventListeners() {
 
   // ── Navigation (sidebar items + any inline [data-tab] link buttons) ──
   document.querySelectorAll('[data-tab]').forEach((btn) => {
-    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    btn.addEventListener('click', () => goTo({ tab: btn.dataset.tab }));
   });
 }
 
@@ -297,6 +303,7 @@ function enterApp(url, token, serverName, serverVersion) {
 
   fetchLatestStats();
   fetchLibraries();
+  openAddress();
 
   // Pre-load history and stats so those tabs open instantly.
   // Delayed slightly so the initial overview fetch gets priority.

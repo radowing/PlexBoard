@@ -16,9 +16,9 @@ import {
   fetchMissingDurations,
   getItemDuration,
   showKeyOf,
-} from '../api.js';
-import { imageUrl } from '../http.js';
-import { fetchPlaysPage, loadPlays } from '../plays.js';
+} from '../plex/api.js';
+import { emit } from '../events.js';
+import { fetchPlaysPage, loadPlays } from '../data/plays.js';
 import {
   NO_FILTERS,
   filterPlays,
@@ -27,15 +27,14 @@ import {
   needsLocalPlays,
   playTitles,
   posterOf,
-} from '../historyFilters.js';
-import { rangeStartSec } from '../statsRanges.js';
-import { knownDurationSec } from '../statsAggregate.js';
+} from '../data/historyFilters.js';
+import { rangeStartSec } from '../data/statsRanges.js';
+import { knownDurationSec } from '../data/statsAggregate.js';
 import { formatDuration, localDateKey } from '../utils.js';
-import { userAvatar } from './avatar.js';
-import { setVisible } from './core.js';
-import { html, nothing, renderInto, until } from './lit.js';
-import { filmIcon } from './poster.js';
-import { posterPathOf, rememberPosters, savedPoster } from './savedPosters.js';
+import { userAvatar } from './shared/avatar.js';
+import { setVisible } from './shared/core.js';
+import { html, renderInto } from './shared/lit.js';
+import { posterImage, posterPathOf, rememberPosters, retryPosters } from './shared/savedPosters.js';
 
 const SEARCH_DELAY_MS = 250;
 
@@ -104,7 +103,7 @@ async function loadPage(page, filters, isCancelled) {
   await fetchMissingDurations(rows.filter((row) => !posterPathOf(row)).map(showKeyOf), true);
   await fetchDurations(rows, isCancelled);
   rememberPosters(rows);
-  brokenPosters.clear();
+  retryPosters();
   return { rows, total };
 }
 
@@ -196,13 +195,25 @@ export function resetHistory() {
 
 /**
  * Change some of the filters and go back to the first page.
- * @param {Partial<import('../historyFilters.js').HistoryFilters>} changes
+ * @param {Partial<import('../data/historyFilters.js').HistoryFilters>} changes
  */
 export function setHistoryFilters(changes) {
   clearTimeout(searchTimer);
   Object.assign(state.historyFilters, changes);
   state.historyPage = 1;
+  emit('route');
   fetchHistory();
+}
+
+/**
+ * Set the filters for when the tab opens. The page stays when they are the same.
+ * @param {import('../data/historyFilters.js').HistoryFilters} filters
+ */
+export function openHistoryFilters(filters) {
+  if (Object.keys(filters).every((key) => state.historyFilters[key] === filters[key])) return;
+  clearTimeout(searchTimer);
+  state.historyFilters = { ...filters };
+  state.historyPage = 1;
 }
 
 /** Search once the typing pauses. */
@@ -321,23 +332,19 @@ function renderHistory() {
   setVisible(el('historyPager'), pages > 1);
 }
 
-/** Posters the server turned out not to have. */
-const brokenPosters = new Set();
-
-/** The poster from the server, else the copy kept from when it had it. */
-function posterImage(row) {
-  const path = posterPathOf(row);
-  if (path && !brokenPosters.has(path)) {
-    const src = imageUrl('/photo/:/transcode', { url: path, width: 80, height: 120, minSize: 1 });
-    const onError = () => {
-      brokenPosters.add(path);
-      refreshHistoryPictures();
-    };
-    if (src) return html`<img src=${src} alt="" loading="lazy" @error=${onError} />`;
-  }
-  const picture = (src) => (src ? html`<img src=${src} alt="" />` : filmIcon);
-  const saved = savedPoster(row);
-  return saved instanceof Promise ? until(saved.then(picture), nothing) : picture(saved);
+/** The name of who watched, which opens their page. */
+function userName({ accountID }, name) {
+  if (accountID === undefined) return html`<span class="play-user-name">${name}</span>`;
+  // Account 0 is another ID of the owner, account 1.
+  const user = String(accountID || 1);
+  return html`<button
+    type="button"
+    class="play-user-name"
+    aria-label=${`${name}: open their page`}
+    @click=${() => emit('showUser', user)}
+  >
+    ${name}
+  </button>`;
 }
 
 const deviceOf = (row) => state.devicesMap[row.deviceID]?.name || row.device || '';
@@ -351,15 +358,13 @@ function playRow(row) {
 
   return html`
     <li class="play-row">
-      <div class="play-poster">${posterImage(row)}</div>
+      <div class="play-poster">${posterImage(row, refreshHistoryPictures)}</div>
       <div class="play-title">
         <span class="play-title-main" title=${title}>${title}</span>
         <span class="play-title-sub" title=${subtitle}>${subtitle}</span>
       </div>
       <span class="play-user" title=${user}>
-        ${userAvatar(user, state.accountThumbs[row.accountID])}<span class="play-user-name"
-          >${user}</span
-        >
+        ${userAvatar(user, state.accountThumbs[row.accountID])}${userName(row, user)}
       </span>
       <span class="play-device" title=${device}>${device}</span>
       <time
