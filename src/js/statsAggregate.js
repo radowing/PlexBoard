@@ -50,6 +50,14 @@ export function accountNameFor(row, accountsMap, ownerName) {
 }
 
 /**
+ * Device a history row was played on, by the name its owner gave it.
+ * @param {object} row
+ * @param {Record<string, { name: string }>} devicesMap - device ID -> device
+ */
+export const deviceNameFor = (row, devicesMap) =>
+  devicesMap[row.deviceID]?.name || row.device || 'Unknown player';
+
+/**
  * Platform label for a history row: from the server's device list when the
  * device is known, else from the row itself.
  * @param {object} row

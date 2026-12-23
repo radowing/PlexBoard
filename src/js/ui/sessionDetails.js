@@ -110,6 +110,10 @@ const row = (label, value) =>
 
 function template(view) {
   const { title, subtitle, poster, user, avatar, progress, player = {}, info } = view;
+  const showUser = () => {
+    closeSessionDetails();
+    emit('showUser', view.accountID);
+  };
   const showHistory = () => {
     closeSessionDetails();
     emit('showHistory', { user: view.accountID });
@@ -123,7 +127,14 @@ function template(view) {
         <div class="session-dialog-titles">
           <h2 id="sessionDialogTitle">${title}</h2>
           <p class="text-muted">${subtitle}</p>
-          <p class="session-dialog-user">${avatar} ${user}</p>
+          <p class="session-dialog-user">
+            ${avatar}
+            ${
+              view.accountID
+                ? html`<button type="button" class="user-link" @click=${showUser}>${user}</button>`
+                : user
+            }
+          </p>
         </div>
         <button type="button" class="dialog-close" aria-label="Close" @click=${closeSessionDetails}>
           <svg

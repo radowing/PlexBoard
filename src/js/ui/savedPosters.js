@@ -4,10 +4,12 @@
 
 import { getServerMachineId, showKeyOf } from '../api.js';
 import { posterOf } from '../historyFilters.js';
-import { serverGet } from '../http.js';
+import { imageUrl, serverGet } from '../http.js';
 import { readPoster, savePoster, storedPosterIds } from '../posterStore.js';
 import { state } from '../state.js';
 import { posterKeyOf } from '../titles.js';
+import { html, nothing, until } from './lit.js';
+import { filmIcon } from './poster.js';
 
 /** As History shows them, on a sharp screen. */
 const SIZE = { width: 80, height: 120, minSize: 1 };
@@ -93,7 +95,7 @@ export function forgetPosterQueue() {
  * @param {object} item
  * @returns {string|Promise<string>}
  */
-export function savedPoster(item) {
+function savedPoster(item) {
   const key = posterKeyOf(item);
   if (!key || state.demo) return '';
   const cacheKey = `${state.plexUrl}|${key}`;
@@ -110,4 +112,30 @@ export function savedPoster(item) {
     });
   }
   return urls.get(cacheKey);
+}
+
+/** Posters the server turned out not to have. */
+const brokenPosters = new Set();
+
+/** Try them again. */
+export const retryPosters = () => brokenPosters.clear();
+
+/**
+ * A play's poster from the server, else the copy kept from when it had it.
+ * @param {object} row
+ * @param {() => void} redraw - Called when the server turns out not to have it.
+ */
+export function posterImage(row, redraw) {
+  const path = posterPathOf(row);
+  if (path && !brokenPosters.has(path)) {
+    const src = imageUrl('/photo/:/transcode', { url: path, ...SIZE });
+    const onError = () => {
+      brokenPosters.add(path);
+      redraw();
+    };
+    if (src) return html`<img src=${src} alt="" loading="lazy" @error=${onError} />`;
+  }
+  const picture = (src) => (src ? html`<img src=${src} alt="" />` : filmIcon);
+  const saved = savedPoster(row);
+  return saved instanceof Promise ? until(saved.then(picture), nothing) : picture(saved);
 }

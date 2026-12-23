@@ -8,12 +8,13 @@ import {
   itemDurationSec,
   knownDurationSec,
   accountNameFor,
+  deviceNameFor,
   platformFor,
 } from './statsAggregate.js';
 
 self.onmessage = ({ data }) => {
   const { id, history, previous, days, now, durationCache, typical } = data;
-  const { accountsMap, ownerName, devicesMap } = data;
+  const { accountsMap, ownerName, devicesMap, byDevice } = data;
   try {
     const result = aggregateStats(history, {
       days,
@@ -22,7 +23,7 @@ self.onmessage = ({ data }) => {
       getDuration: (r) => itemDurationSec(r, durationCache, typical),
       isEstimated: (r) => knownDurationSec(r, durationCache) === null,
       getUser: (r) => accountNameFor(r, accountsMap, ownerName),
-      getPlatform: (r) => platformFor(r, devicesMap),
+      getPlatform: (r) => (byDevice ? deviceNameFor : platformFor)(r, devicesMap),
     });
     self.postMessage({ id, result });
   } catch (err) {

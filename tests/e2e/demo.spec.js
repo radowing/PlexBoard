@@ -109,7 +109,7 @@ test('each tab keeps its own scroll position', async ({ page }) => {
   expect(await top()).toBe(150);
 
   // From Stats to the plays behind a number: a new list, from its start.
-  await page.locator('#statsUsers .rank-link').first().click();
+  await page.locator('#statsShows .rank-link').first().click();
   await expect(page.locator('#view-history')).toHaveClass(/\bactive\b/);
   expect(await top()).toBe(0);
 });

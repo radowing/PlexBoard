@@ -7,6 +7,7 @@ import {
   itemDurationSec,
   knownDurationSec,
   accountNameFor,
+  deviceNameFor,
   platformFor,
 } from './statsAggregate.js';
 
@@ -51,6 +52,7 @@ function getWorker() {
  * @param {Record<string, string>} input.accountsMap
  * @param {string|null} input.ownerName
  * @param {Record<string, object>} input.devicesMap
+ * @param {boolean} [input.byDevice] - Count devices in place of platforms
  */
 export function computeStats(history, input) {
   const onMainThread = () =>
@@ -61,7 +63,7 @@ export function computeStats(history, input) {
       getDuration: (r) => itemDurationSec(r, input.durationCache, input.typical),
       isEstimated: (r) => knownDurationSec(r, input.durationCache) === null,
       getUser: (r) => accountNameFor(r, input.accountsMap, input.ownerName),
-      getPlatform: (r) => platformFor(r, input.devicesMap),
+      getPlatform: (r) => (input.byDevice ? deviceNameFor : platformFor)(r, input.devicesMap),
     });
 
   const w = getWorker();

@@ -186,6 +186,7 @@ async function attemptConnectToServer(server) {
 
     fetchLatestStats();
     fetchLibraries();
+    emit('connected');
   } catch (err) {
     console.error('Failed to connect:', err);
     setFeedbackMessage(
@@ -302,6 +303,7 @@ export async function autoConnect(url, token, silent = false) {
       setVisible(feedback, false);
       fetchLatestStats();
       fetchLibraries();
+      emit('connected');
     }
   } catch (err) {
     console.warn('Direct connection failed. Attempting recovery via plex.tv...', err);
@@ -344,6 +346,7 @@ export async function autoConnect(url, token, silent = false) {
           setVisible(feedback, false);
           fetchLatestStats();
           fetchLibraries();
+          emit('connected');
           return;
         }
       } catch (recoveryErr) {
@@ -409,6 +412,7 @@ export function disconnectServer() {
 
   switchTab('overview');
   forgetScrollPositions();
+  emit('route');
 
   showSetupModal();
 }

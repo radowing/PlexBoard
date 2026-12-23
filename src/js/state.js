@@ -53,6 +53,7 @@ export const state = {
 
   // Stats Tab state
   statsLoaded: false,
+  statsUser: '', // account ID of the user page, '' for everyone's Stats
   statsRange: null, // a key of STATS_RANGES; null until the tab first loads
   statsAdminUsername: null,
   accountsMap: {},

@@ -55,7 +55,7 @@ test('the user filter is applied by the server', async ({ page, request }) => {
   await expect(rows(page)).toHaveCount(Math.min(expected, PAGE_SIZE));
   // The rows from before stay until the answer is there: wait for them to go.
   const names = rows(page).locator('.play-user-name');
-  await expect(names.filter({ hasNotText: /^alice$/ })).toHaveCount(0);
+  await expect(names.filter({ hasNotText: /^\s*alice\s*$/ })).toHaveCount(0);
   await expect(page.locator('#historyPaginationLabel')).toHaveText(/^Page 1 of \d+$/);
 });
 
@@ -160,13 +160,6 @@ test('Stats lead to the plays behind their numbers', async ({ page }) => {
   await expect(page.locator('#historyTypeFilter')).toHaveValue('movie');
   await expect(page.locator('#historyRangeFilter')).toHaveValue('month');
   await expect(page.locator('#historyCount')).toHaveText(`- ${plays} plays`);
-
-  await openTab(page, 'stats');
-  const user = page.locator('#statsUsers .rank-row').first();
-  const userPlays = await user.locator('.rank-value').innerText();
-  await user.getByRole('button').click();
-  await expect(page.locator('#historySearch')).toHaveValue('');
-  await expect(page.locator('#historyCount')).toHaveText(`- ${userPlays} plays`);
 });
 
 test('CSV export holds every match and neutralises spreadsheet formulas', async ({

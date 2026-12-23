@@ -4,6 +4,9 @@ What changed in PlexBoard, newest first. The hosted app at [plexboard-app.vercel
 
 ## Unreleased
 
+- **Every tab has an address:** `/#history`, `/#stats?range=year`, `/#history?user=2&type=movie`. Reloading stays where you were, Back goes back, and a page can be bookmarked with its filters or time range.
+- **A page for each user:** their plays, watch time, share, devices, busiest hours, top titles and recent plays, for any period, and what they are watching now. Open it from a name in Stats, in History or in the details of a session.
+- **Fewer and quieter colours:** the blue and pink of TV and music are now a slate and a sand tone, next to the gold of movies, and appear only where types are compared. Direct Stream has a grey dot. Everything else that needs one colour is gold.
 - **Overview redesign:** it fills the screen, with nothing shown twice, and phones get every number too.
   - **Today:** plays, watch time and users since midnight, each compared with yesterday until the same time of day. They replace the library count and the server version, which are in the Libraries card and the top bar.
   - **Active streams** lists all of them, not just three, with progress, how each is delivered and when it ends. Tap one for its details.

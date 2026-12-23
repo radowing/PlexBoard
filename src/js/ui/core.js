@@ -42,14 +42,18 @@ const scrollPositions = new Map();
 
 export const forgetScrollPositions = () => scrollPositions.clear();
 
+/** @returns {boolean} False when the tab was open already. */
 export function switchTab(tabId) {
-  if (state.activeTab === tabId && tabId !== 'history') return;
+  if (state.activeTab === tabId) return false;
   const scroller = document.querySelector('.main-content');
   scrollPositions.set(state.activeTab, scroller.scrollTop);
   state.activeTab = tabId;
 
   document.querySelectorAll('.sidebar-nav-item').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.tab === tabId);
+    const isActive = btn.dataset.tab === tabId;
+    btn.classList.toggle('active', isActive);
+    if (isActive) btn.setAttribute('aria-current', 'page');
+    else btn.removeAttribute('aria-current');
   });
 
   document.querySelectorAll('.tab-view').forEach((view) => {
@@ -58,6 +62,7 @@ export function switchTab(tabId) {
   scroller.scrollTop = scrollPositions.get(tabId) ?? 0;
 
   emit('tab', tabId);
+  return true;
 }
 
 export function toggleTheme() {

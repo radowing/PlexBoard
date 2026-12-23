@@ -97,16 +97,19 @@
   --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.8);
   --shadow-glow: 0 0 0 3px var(--accent-ring);
 
-  /* ── Chart-specific palette tokens ── */
-  /* These allow JS to read chart colors without hardcoding hex strings. */
-  --chart-purple: #9c6fe4;
-  --chart-blue: #3b9dd2;
+  /* ── What colours stand for: one meaning each, the same in every tab ──
+     Gold does the work wherever one colour is enough, such as the bars of a
+     list. The others are quiet, and only where things must be told apart. */
+  /* How a stream is delivered */
+  --method-play: var(--success-fg);
+  --method-stream: var(--text-muted);
+  --method-transcode: var(--warning-fg);
   /* Kinds of plays on the Stats tab. Told apart with colour blindness too:
      check any change with a palette validator, in both themes. */
-  --type-episode: #3b9dd2;
+  --type-episode: #6b84a3;
   --type-movie: #c88b0b;
-  --type-track: #d55181;
-  --type-other: #8a8a8a;
+  --type-track: #d9cdb8;
+  --type-other: #666666;
   /* Bandwidth, chosen the same way. Hex only: the chart adds the opacity. */
   --net-lan: #2aa198;
   --net-wan: #c88b0b;
@@ -1642,15 +1645,15 @@ a.btn-secondary {
   margin-right: 6px;
   border-radius: 50%;
   vertical-align: 1px;
-  background-color: var(--success-fg);
+  background-color: var(--method-play);
 }
 
 .play-method[data-method='stream']::before {
-  background-color: var(--chart-blue);
+  background-color: var(--method-stream);
 }
 
 .play-method[data-method='transcode']::before {
-  background-color: var(--warning-fg);
+  background-color: var(--method-transcode);
 }
 
 .session-quality {
@@ -2143,6 +2146,24 @@ a.btn-secondary {
   font-size: 10px;
 }
 
+/* A name that opens the user's page */
+button.play-user-name,
+.user-link {
+  min-width: 0;
+  padding: 0;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.play-user-name:hover,
+.user-link:hover {
+  color: var(--accent-fg);
+}
+
 .play-device {
   color: var(--text-secondary);
 }
@@ -2174,6 +2195,79 @@ a.btn-secondary {
 /* ─────────────────────────────────────────────────────────────────────────── */
 /* 22. STATS TAB                                                               */
 /* ─────────────────────────────────────────────────────────────────────────── */
+
+/* A user's page: the Stats of one user, under their name */
+.user-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.user-header .user-avatar {
+  width: 44px;
+  height: 44px;
+  margin-right: 4px;
+  font-size: var(--font-lg);
+}
+
+.user-header-text {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.user-header h2,
+.user-status {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-header h2 {
+  font-size: var(--font-xl);
+  line-height: 1.3;
+}
+
+.user-status {
+  min-height: 1.5em;
+  font-size: var(--font-sm);
+  color: var(--text-muted);
+}
+
+.user-status .status-dot {
+  margin: 0 3px 1px 0;
+}
+
+.is-user .for-everyone,
+#view-stats:not(.is-user) .for-user {
+  display: none;
+}
+
+.recent-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  list-style: none;
+}
+
+.recent-row {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+  font-size: var(--font-sm);
+  line-height: 1.4;
+}
+
+.recent-list .recent-row > * {
+  grid-area: auto; /* not where History puts them on phones */
+}
+
+.recent-row .play-poster {
+  width: 26px;
+  height: 39px;
+}
 
 .stats-header {
   display: flex;
@@ -2765,11 +2859,10 @@ body.light-theme {
   --error-light: rgba(185, 28, 28, 0.08);
 
   /* Chart colours: at least 3:1 against the light surfaces. */
-  --chart-blue: #2b88bf;
-  --type-episode: #2b88bf;
+  --type-episode: #6d86a5;
   --type-movie: #c28a0a;
-  --type-track: #c94277;
-  --type-other: #67676f;
+  --type-track: #6e4a3f;
+  --type-other: #8e8e96;
   --net-lan: #008c7e;
   --net-wan: #c28a0a;
 
@@ -3083,6 +3176,15 @@ body.light-theme .sessions-empty-state {
 
   .session-stop .search-input {
     flex: none;
+  }
+
+  /* The buttons share a row under the name */
+  .user-header-text {
+    flex-basis: calc(100% - 60px);
+  }
+
+  .user-header .btn-secondary {
+    flex: 1;
   }
 
   /* Range picker on its own row, under the title and Refresh */

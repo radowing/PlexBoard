@@ -4,6 +4,7 @@
 // today.js, bandwidth.js, recentlyAdded.js, libraries.js and, for the list of
 // streams, sessions.js.
 
+import { emit } from '../events.js';
 import { state } from '../state.js';
 import { ensureAccountsMapLoaded, rememberSessionLengths } from '../api.js';
 import { serverGet, PlexHttpError } from '../http.js';
@@ -161,6 +162,7 @@ async function fetchSessions() {
     rememberPosters(sessions);
     startProgressInterpolation(sessions); // first: the cards show its positions
     renderActiveSessions(sessions);
+    emit('sessions');
   } catch (err) {
     if (err instanceof PlexHttpError && err.status === 401) return;
     console.error('Fetch stats failed:', err);

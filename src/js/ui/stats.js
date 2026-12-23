@@ -12,6 +12,7 @@ import {
   getTypicalLengths,
 } from '../api.js';
 import { formatStatsDuration } from '../utils.js';
+import { NO_FILTERS, filterPlays } from '../historyFilters.js';
 import { fetchPlaysPage, loadPlays } from '../plays.js';
 import { computeStats } from '../statsCompute.js';
 import {
@@ -29,6 +30,7 @@ import { setVisible } from './core.js';
 import { rememberPosters } from './savedPosters.js';
 import { setTip, tip } from './tooltip.js';
 import { html, renderInto, styleMap, trusted } from './lit.js';
+import { fetchLifetime, forgetLifetime, renderRecentPlays, renderUserPage } from './userPage.js';
 
 const RANGE_KEY = 'plexboardStatsRange';
 
@@ -50,9 +52,12 @@ export function initStatsTips() {
     const totals = state.statsAggregated?.totals;
     if (!totals?.plays) return null;
     const rows = [
-      { label: 'Per user', value: formatStatsDuration(totals.durationSec / totals.users) },
       { label: 'Per play', value: formatStatsDuration(totals.durationSec / totals.plays) },
     ];
+    if (!state.statsUser) {
+      const perUser = formatStatsDuration(totals.durationSec / totals.users);
+      rows.unshift({ label: 'Per user', value: perUser });
+    }
     if (totals.estimatedSec > 0) {
       rows.push({
         label: 'Estimated, for deleted titles',
@@ -60,7 +65,7 @@ export function initStatsTips() {
       });
     }
     return {
-      title: 'Watch time, all users together',
+      title: state.statsUser ? 'Watch time' : 'Watch time, all users together',
       rows,
       note: 'Every play counts with the full length of its title: Plex does not say how much of it was watched.',
     };
@@ -70,6 +75,7 @@ export function initStatsTips() {
 /** Mark the picked range in the range picker. */
 function setRange(range) {
   state.statsRange = range;
+  emit('route');
   document.querySelectorAll('[data-stats-range]').forEach((btn) => {
     btn.setAttribute('aria-pressed', String(btn.dataset.statsRange === range));
   });
@@ -86,8 +92,31 @@ export function changeStatsRange(range) {
   return fetchStatsTab(false);
 }
 
+/**
+ * Set whose stats to show, and of which time range, for when the tab opens.
+ * @param {{ user?: string, range?: string }} what - No range: as it is.
+ */
+export function openStats({ user = '', range }) {
+  setRange(range ?? state.statsRange ?? savedRange());
+  if (user !== state.statsUser) {
+    // Someone else's numbers must not stand under this name.
+    state.statsUser = user;
+    clearStats();
+  } else if (shownRange !== state.statsRange) {
+    state.statsLoaded = false;
+  }
+  renderUserPage();
+}
+
 /** Forget the numbers: the next sign-in may be to another server. */
 export function resetStats() {
+  state.statsUser = '';
+  forgetLifetime();
+  clearStats();
+  renderUserPage();
+}
+
+function clearStats() {
   currentLoad = null;
   shownRange = null;
   state.statsLoaded = false;
@@ -119,17 +148,19 @@ export async function fetchStatsTab(force = false) {
 
   setRange(state.statsRange ?? savedRange());
   const range = state.statsRange;
-  if (!force && currentLoad?.range === range) return;
+  const user = state.statsUser;
+  if (!force && currentLoad?.range === range && currentLoad.user === user) return;
 
-  const load = { range };
+  const load = { range, user };
   currentLoad = load;
   const isCancelled = () => currentLoad !== load;
 
   setLoading(true);
   setVisible(document.getElementById('statsErrorBanner'), false);
+  fetchLifetime();
 
   try {
-    const agg = await loadStats(range, force, isCancelled);
+    const agg = await loadStats(range, user, force, isCancelled);
     if (isCancelled()) return;
 
     state.statsAggregated = agg;
@@ -155,11 +186,12 @@ export async function fetchStatsTab(force = false) {
 /**
  * Bring the history of a range up to date and work out its numbers.
  * @param {string} range
+ * @param {string} user - An account ID, '' for everyone.
  * @param {boolean} force
  * @param {() => boolean} isCancelled - True once another load took over: the
  *   result is not used, so stop asking the server for more.
  */
-async function loadStats(range, force, isCancelled) {
+async function loadStats(range, user, force, isCancelled) {
   const now = new Date();
   const startSec = rangeStartSec(range, now);
   const before = previousPeriod(range, now);
@@ -167,12 +199,17 @@ async function loadStats(range, force, isCancelled) {
   await Promise.all([fetchDevices(), ensureAccountsMapLoaded()]);
 
   // ── 1. Plays of the range and of the period before it: stored ones plus new ──
-  const { rows, downloaded, serverTotal } = await loadPlays(before ? before.fromSec : startSec, {
+  const {
+    rows: all,
+    downloaded,
+    serverTotal,
+  } = await loadPlays(before ? before.fromSec : startSec, {
     force,
     isCancelled,
   });
-  console.log(`[PlexBoard] Stats: ${rows.length} plays, ${downloaded} downloaded.`);
+  console.log(`[PlexBoard] Stats: ${all.length} plays, ${downloaded} downloaded.`);
 
+  const rows = user ? filterPlays(all, { ...NO_FILTERS, user }) : all;
   const history = rows.filter((r) => r.viewedAt >= startSec);
   let previous = null;
   if (before && (await reachesBackTo(before.fromSec, serverTotal))) {
@@ -184,7 +221,7 @@ async function loadStats(range, force, isCancelled) {
   if (!isCancelled()) rememberPosters(history);
 
   // ── 3. Aggregate (in a Web Worker) ──────────────────────────────────────────
-  return computeStats(history, {
+  const agg = await computeStats(history, {
     days: rangeDays(range, history, now),
     now: now.getTime(),
     previous,
@@ -193,7 +230,10 @@ async function loadStats(range, force, isCancelled) {
     accountsMap: state.accountsMap,
     ownerName: state.statsAdminUsername,
     devicesMap: state.devicesMap,
+    byDevice: Boolean(user),
   });
+  const playsOfAll = all.filter((r) => r.viewedAt >= startSec).length;
+  return { ...agg, playsOfAll, recent: history.slice(0, 10) };
 }
 
 /**
@@ -235,7 +275,9 @@ function renderStats(agg, range) {
   setText('statsKpiWatchTime', formatStatsDuration(totals.durationSec));
   const estimated = Math.round((totals.estimatedSec / totals.durationSec) * 100) || 0;
   setText('statsKpiEstimated', estimated > 0 ? `${estimated}% estimated` : '');
-  setText('statsKpiUsers', totals.users.toLocaleString());
+  setText('statsKpiUsersLabel', state.statsUser ? 'Share' : 'Users');
+  const share = Math.round((totals.plays / agg.playsOfAll) * 100) || 0;
+  setText('statsKpiUsers', state.statsUser ? `${share}%` : totals.users.toLocaleString());
   setText('statsKpiTitles', totals.titles.toLocaleString());
 
   const before = STATS_RANGES[range].description.replace('last', 'prev.');
@@ -251,11 +293,13 @@ function renderStats(agg, range) {
       : range === 'all'
         ? 'since the first play'
         : 'nothing earlier to compare';
-    renderInto(html`${note}`, document.getElementById(id));
+    const isShare = state.statsUser && key === 'users';
+    renderInto(html`${isShare ? 'of all plays' : note}`, document.getElementById(id));
   }
 
   renderStatsCharts();
   renderRankings();
+  renderRecentPlays(agg.recent);
 }
 
 /** The ranked lists of the numbers on screen. Again when a picture turns up. */
@@ -265,6 +309,7 @@ export function renderRankings() {
   const range = shownRange;
   const { totals } = agg;
   const { plays } = totals;
+  const user = state.statsUser;
   const time = (entry) => formatStatsDuration(entry.durationSec);
   const share = (entry) => `${Math.round((entry.plays / plays) * 100)}%`;
   const rank = (_, i) => i + 1;
@@ -272,22 +317,25 @@ export function renderRankings() {
     detail: time,
     lead: (entry) =>
       entry.isRest ? '' : userAvatar(entry.name, state.accountThumbs[accountIdOf(entry.name)]),
-    filters: (entry) => {
+    open: (entry) => {
       const user = accountIdOf(entry.name);
-      return user && { user, range };
+      return user && (() => emit('showUser', user));
     },
+    opens: 'their page',
   });
+  document.getElementById('statsPlatformsTitle').textContent = user ? 'Devices' : 'Platforms';
   renderRanking('statsPlatforms', withRest(agg.topPlatforms, totals, 'Other'), {
     detail: share,
-    lead: (entry) => (entry.isRest ? '' : trusted(getPlatformIcon(entry.name))),
+    lead: (entry) =>
+      entry.isRest ? '' : trusted(getPlatformIcon(user ? platformOf(entry.name) : entry.name)),
   });
   for (const [id, entries, type] of [
     ['statsShows', agg.topShows, 'episode'],
     ['statsMovies', agg.topMovies, 'movie'],
     ['statsArtists', agg.topArtists, 'track'],
   ]) {
-    const filters = (entry) => ({ type, search: entry.name, range });
-    renderRanking(id, entries, { detail: time, lead: rank, filters });
+    const open = (entry) => () => emit('showHistory', { user, type, search: entry.name, range });
+    renderRanking(id, entries, { detail: time, lead: rank, open, opens: 'in History' });
   }
 
   // Many servers have no music: leave the room to the other two.
@@ -295,6 +343,10 @@ export function renderRankings() {
   setVisible(document.getElementById('statsArtists').closest('.chart-card'), hasMusic);
   document.getElementById('statsContent').classList.toggle('no-music', !hasMusic);
 }
+
+/** What a device of that name runs on. */
+const platformOf = (name) =>
+  Object.values(state.devicesMap).find((device) => device.name === name)?.platform || '';
 
 /** The account behind a name in the lists, or undefined for an unknown one. */
 function accountIdOf(name) {
@@ -322,20 +374,21 @@ function withRest(entries, totals, name) {
  * @param {object} options
  * @param {(entry: object) => string} options.detail
  * @param {(entry: object, index: number) => any} options.lead - What stands before the name.
- * @param {(entry: object) => object|undefined} [options.filters] - The History
- *   filters that show an entry's plays; its row then opens them.
+ * @param {(entry: object) => (() => void)|undefined} [options.open] - What a click
+ *   on an entry's row does.
+ * @param {string} [options.opens] - What that opens, in words.
  */
-function renderRanking(id, entries, { detail, lead, filters }) {
+function renderRanking(id, entries, { detail, lead, open, opens }) {
   const { totals } = state.statsAggregated;
   const max = Math.max(...entries.map((entry) => entry.plays));
   const nameOf = (entry) => {
-    const target = !entry.isRest && filters?.(entry);
-    if (!target) return entry.name;
+    const onClick = !entry.isRest && open?.(entry);
+    if (!onClick) return entry.name;
     return html`<button
       type="button"
       class="rank-link"
-      aria-label=${`${entry.name}: show in History`}
-      @click=${() => emit('showHistory', target)}
+      aria-label=${`${entry.name}: open ${opens}`}
+      @click=${onClick}
     >
       ${entry.name}
     </button>`;
@@ -356,7 +409,7 @@ function renderRanking(id, entries, { detail, lead, filters }) {
               share: entry.plays / totals.plays,
             },
           ],
-          note: !entry.isRest && filters?.(entry) ? 'Open in History' : '',
+          note: !entry.isRest && open?.(entry) ? `Open ${opens}` : '',
         }))}
       >
         <span class="rank-lead" aria-hidden="true">${lead(entry, i)}</span>
@@ -364,7 +417,11 @@ function renderRanking(id, entries, { detail, lead, filters }) {
         <span class="rank-detail">${detail(entry)}</span>
         <span class="rank-value">${entry.plays.toLocaleString()}</span>
         <span class="rank-bar"
-          ><span style=${styleMap({ width: `${(entry.plays / max) * 100}%` })}></span
+          ><span
+            style=${styleMap({
+              width: `${(entry.plays / max) * 100}%`,
+            })}
+          ></span
         ></span>
       </li>
     `,

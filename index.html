@@ -115,7 +115,7 @@
       </div>
 
       <nav class="sidebar-nav" aria-label="Main navigation">
-        <button class="sidebar-nav-item active" data-tab="overview" title="Overview (1)">
+        <button class="sidebar-nav-item active" data-tab="overview" aria-current="page" title="Overview (1)">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="3" y="3" width="7" height="7" rx="1"></rect>
             <rect x="14" y="3" width="7" height="7" rx="1"></rect>
@@ -343,6 +343,9 @@
 
         <!-- ── VIEW: STATS ────────────────────────────────────────────── -->
         <section id="view-stats" class="tab-view">
+          <!-- On a user's page - rendered by src/js/ui/userPage.js -->
+          <header class="user-header hidden" id="userHeader"></header>
+
           <div class="stats-header">
             <h2>
               Statistics <span class="stats-sub-label" id="statsRangeLabel" role="status">- last 30 days</span>
@@ -391,7 +394,7 @@
                 <span class="stats-kpi-delta" id="statsDeltaWatchTime">&nbsp;</span>
               </div>
               <div class="stats-kpi-card">
-                <span class="kpi-label">Users</span>
+                <span class="kpi-label" id="statsKpiUsersLabel">Users</span>
                 <span class="stats-kpi-line"><span class="kpi-value" id="statsKpiUsers">-</span></span>
                 <span class="stats-kpi-delta" id="statsDeltaUsers">&nbsp;</span>
               </div>
@@ -415,7 +418,11 @@
                 <canvas id="statsActivityChart" role="img" aria-label="Activity over time, by type"></canvas>
               </div>
             </div>
-            <div class="chart-card stats-side">
+            <div class="chart-card stats-side for-user">
+              <h3>Recent Plays <span class="stats-sub-label">in this period</span></h3>
+              <ol class="recent-list" id="userRecent"></ol>
+            </div>
+            <div class="chart-card stats-side for-everyone">
               <h3>Top Users <span class="stats-sub-label">by plays</span></h3>
               <ol class="rank-list" id="statsUsers"></ol>
             </div>
@@ -424,7 +431,7 @@
               <div class="heatmap" id="statsHeatmap" role="img" aria-label="Plays by weekday and hour"></div>
             </div>
             <div class="chart-card stats-side">
-              <h3>Platforms <span class="stats-sub-label">by plays</span></h3>
+              <h3><span id="statsPlatformsTitle">Platforms</span> <span class="stats-sub-label">by plays</span></h3>
               <ol class="rank-list" id="statsPlatforms"></ol>
             </div>
             <div class="chart-card stats-third">
