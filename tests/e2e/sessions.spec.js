@@ -36,6 +36,52 @@ test('says when a stream will end', async ({ page }) => {
   await expect(endings.nth(2)).toHaveText('Paused');
 });
 
+for (const width of [320, 390, 768, 1440]) {
+  test(`nothing on a card is cut off, hidden or covered at ${width} px`, async ({ page }) => {
+    await page.route(/\/status\/sessions$/, async (route) => {
+      const body = await (await route.fetch()).json();
+      Object.assign(body.MediaContainer.Metadata[1], {
+        grandparentTitle: 'A Very Long Name for a Show: The Second Chapter',
+        title: 'Where the Stars Are Strange',
+        User: { id: '99', title: 'Konstantinos Papadopoulos' },
+        Player: { title: 'Samsung The Frame 55 (Living Room)', state: 'playing' },
+      });
+      await route.fulfill({ json: body, headers: { 'Access-Control-Allow-Origin': '*' } });
+    });
+    await page.setViewportSize({ width, height: 844 });
+    await expect(page.locator('#sessionsGrid')).toContainText('Samsung The Frame');
+
+    const problems = await page.evaluate(() => {
+      const found = [];
+      const parts =
+        '.session-main-title, .session-sub-title, .play-method, .session-quality, ' +
+        '.session-progress-text, .session-ending, .session-username, .session-device, .session-bw';
+      for (const card of document.querySelectorAll('.session-card')) {
+        const edge = card.getBoundingClientRect().right;
+        const texts = [...card.querySelectorAll(parts)]
+          .filter((el) => el.textContent.trim())
+          .map((el) => {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            if (!el.offsetParent) found.push(`${el.className} is hidden`);
+            if (el.scrollWidth > el.clientWidth + 1) found.push(`${el.className} is cut off`);
+            return { name: el.className, box: range.getBoundingClientRect() };
+          });
+        texts.forEach(({ name, box }, i) => {
+          if (box.right > edge) found.push(`${name} leaves the card`);
+          for (const other of texts.slice(i + 1)) {
+            const x = Math.min(box.right, other.box.right) - Math.max(box.left, other.box.left);
+            const y = Math.min(box.bottom, other.box.bottom) - Math.max(box.top, other.box.top);
+            if (x > 1 && y > 2) found.push(`${name} covers ${other.name}`);
+          }
+        });
+      }
+      return found;
+    });
+    expect(problems).toEqual([]);
+  });
+}
+
 const details = (page) => page.locator('#sessionDialog');
 
 test('a card opens the details, and Escape or the backdrop closes them', async ({ page }) => {

@@ -330,58 +330,63 @@ function sessionCard(stream) {
   const network = { 'Local network': 'LAN', Remote: 'WAN' }[info.network];
 
   return html`
-    <div class="session-card">
-      <div class="session-thumb-col">
-        ${poster ? html`<img src=${poster} class="session-media-thumb" alt="" />` : posterPlaceholder}
-      </div>
-
-      <div class="session-content">
-        <div class="session-titles">
-          <button
-            type="button"
-            class="session-main-title"
-            title=${title}
-            aria-haspopup="dialog"
-            @click=${() => openSessionDetails(detailsOf(stream))}
-          >
-            ${title}
-          </button>
-          <div class="session-sub-title" title=${subtitle}>${subtitle}</div>
+    <div class="session-cell">
+      <div class="session-card">
+        <div class="session-thumb-col">
+          ${poster ? html`<img src=${poster} class="session-media-thumb" alt="" />` : posterPlaceholder}
         </div>
 
-        <div class="session-delivery">
-          <span class="play-method" data-method=${info.method}>${METHOD_LABELS[info.method]}</span>
-          <span class="session-quality" title=${info.quality}>${info.quality}</span>
-        </div>
+        <div class="session-content">
+          <div class="session-titles">
+            <button
+              type="button"
+              class="session-main-title"
+              aria-haspopup="dialog"
+              @click=${() => openSessionDetails(detailsOf(stream))}
+            >
+              ${title}
+            </button>
+            <div class="session-sub-title">${subtitle}</div>
+          </div>
 
-        <div class="session-progress-group">
-          <div class="session-progress-row">
-            <span class="session-play-icon ${STATE_CLASSES[playerState]}" data-state=${playerState}>
-              ${trusted(STATE_ICONS[playerState])}
-            </span>
-            <div class="session-progress-bar-container">
-              <div
-                class="session-progress-bar"
-                style=${styleMap({ width: `${pct.toFixed(2)}%` })}
-              ></div>
+          <div class="session-delivery">
+            <span class="play-method" data-method=${info.method}
+              >${METHOD_LABELS[info.method]}</span
+            >
+            <span class="session-quality">${info.quality}</span>
+          </div>
+
+          <div class="session-progress-group">
+            <div class="session-progress-row">
+              <span
+                class="session-play-icon ${STATE_CLASSES[playerState]}"
+                data-state=${playerState}
+              >
+                ${trusted(STATE_ICONS[playerState])}
+              </span>
+              <div class="session-progress-bar-container">
+                <div
+                  class="session-progress-bar"
+                  style=${styleMap({ width: `${pct.toFixed(2)}%` })}
+                ></div>
+              </div>
+            </div>
+            <div class="session-progress-info">
+              <span class="session-progress-text">${position}</span>
+              <span class="session-ending">${ending}</span>
             </div>
           </div>
-          <div class="session-progress-info">
-            <span class="session-progress-text">${position}</span>
-            <span class="session-ending">${ending}</span>
-          </div>
-        </div>
 
-        <div class="session-footer">
-          <div class="session-user">
-            ${userAvatar(username, picturesOf(stream))}
-            <span class="session-username" title=${username}>${username}</span>
-            <span class="session-sep">·</span>
-            <span class="session-device" title=${playerDevice}>${playerDevice}</span>
+          <div class="session-footer">
+            <div class="session-user">
+              ${userAvatar(username, picturesOf(stream))}
+              <span class="session-username">${username}</span>
+              <span class="session-device">${playerDevice}</span>
+            </div>
+            <span class="session-bw"
+              >${[network, formatBandwidth(info.kbps)].filter(Boolean).join(' · ')}</span
+            >
           </div>
-          <span class="session-bw"
-            >${[network, formatBandwidth(info.kbps)].filter(Boolean).join(' · ')}</span
-          >
         </div>
       </div>
     </div>

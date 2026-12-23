@@ -5,6 +5,7 @@ What changed in PlexBoard, newest first. The hosted app at [plexboard-app.vercel
 ## Unreleased
 
 - **Sessions say how each stream is delivered:** direct play, direct stream or transcode, and what is converted to what (`4K → 720p`, `HEVC → H264`), compared with the file on the server. Each card also says when the stream will end and whether it is local or remote.
+- Session cards show everything on phones too: long titles, qualities and device names wrap instead of being cut off. The layout follows the width of the card.
 - **Session details:** tap a card for video, audio, subtitles, who does the converting, the player and the connection. The dialog leads to the user's history.
 - **Stop a stream** from its details, with a message for the person watching. It asks first. Plex allows this to the server's owner, with a Plex Pass.
 - **Fixed:** profile pictures of Plex Home profiles, which only the Home's own list on plex.tv has.
