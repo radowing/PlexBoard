@@ -10,7 +10,6 @@ const MAX_CHART_POINTS = 60;
  * together. Plex notifications refresh the sessions in between.
  */
 export const DEFAULT_POLL_MS = 2000;
-export const STATS_DAYS = 30;
 export const HISTORY_LIMIT = 20;
 
 export const state = {
@@ -52,16 +51,14 @@ export const state = {
 
   // Stats Tab state
   statsLoaded: false,
+  statsRange: null, // a key of STATS_RANGES; null until the tab first loads
   statsAdminUsername: null,
   accountsMap: {},
   accountsMapPromise: null,
   currentAccountIds: null, // Set of account IDs that can use the server now; null = unknown
   currentAccountIdsPromise: null,
   serverMachineIdPromise: null,
-  statsPlaysChartInstance: null,
-  statsContentTypeChartInstance: null,
-  statsAvgDurationChartInstance: null,
-  statsPlatformChartInstance: null,
+  statsChartInstance: null,
   statsAggregated: null,
 
   // Duration Cache (localStorage)
@@ -100,8 +97,10 @@ export const state = {
 // ── Persistence: Duration Cache ──────────────────────────────────────────────
 // Persisted to localStorage so history and stats tabs don't re-fetch durations
 // for items already seen in previous sessions.
-const DURATION_CACHE_KEY = 'plexboard_duration_cache';
+const DURATION_CACHE_KEY = 'plexboard_durations';
 try {
+  // The first cache held seconds a thousand times too long for items under 100 s.
+  localStorage.removeItem('plexboard_duration_cache');
   state.durationCache = JSON.parse(localStorage.getItem(DURATION_CACHE_KEY)) || {};
 } catch (_) {
   state.durationCache = {};

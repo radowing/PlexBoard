@@ -256,24 +256,49 @@ const HOUR_WEIGHTS = [
   3, 2, 1, 0.5, 0.2, 0.2, 0.5, 1, 1.5, 1.5, 2, 2.5, 4, 3.5, 3, 3, 4, 6, 9, 13, 15, 14, 10, 6,
 ];
 
+/** How far back the demo's history goes. */
+export const DEMO_HISTORY_DAYS = 800;
+
+/** The last weeks, watched a little more every day; before them, slow growth. */
+const RECENT_DAYS = 45;
+
 /**
- * Watch history, newest first, for the `days` days up to `nowSec`.
+ * Watch history, newest first, for the last DEMO_HISTORY_DAYS days.
  * Hours are local, so the Stats heatmap shows evening peaks wherever it runs.
  * @param {number} nowSec - "Now" in epoch seconds.
- * @param {number} [days]
  */
-export function buildHistory(nowSec, days = 45) {
-  const random = rng(20261221);
+export function buildHistory(nowSec) {
+  const older = DEMO_HISTORY_DAYS - RECENT_DAYS;
+  const rows = [
+    ...buildPlays(nowSec, rng(20241012), DEMO_HISTORY_DAYS - 1, RECENT_DAYS, (i) => {
+      const season = 0.12 * Math.cos((2 * Math.PI * (older - i)) / 365);
+      return 0.25 + 0.5 * (i / older) + season;
+    }),
+    // A little more watching lately than six weeks ago.
+    ...buildPlays(nowSec, rng(20261221), RECENT_DAYS - 1, 0, (i) => 0.8 + 0.4 * (i / RECENT_DAYS)),
+  ];
+  rows.sort((a, b) => b.viewedAt - a.viewedAt);
+  return rows.map((row, i) => ({ historyKey: `/status/sessions/history/${i + 1}`, ...row }));
+}
+
+/**
+ * Plays from `firstDay` to `lastDay`, both in days before today.
+ * @param {number} nowSec
+ * @param {() => number} random
+ * @param {number} firstDay
+ * @param {number} lastDay
+ * @param {(i: number) => number} trendOn - How busy the i-th day (from 1) is.
+ */
+function buildPlays(nowSec, random, firstDay, lastDay, trendOn) {
   const rows = [];
   const today = new Date(nowSec * 1000);
   today.setHours(0, 0, 0, 0);
 
-  for (let d = days - 1; d >= 0; d--) {
+  for (let d = firstDay; d >= lastDay; d--) {
     const day = new Date(today);
     day.setDate(today.getDate() - d);
     const weekend = [0, 5, 6].includes(day.getDay());
-    // A little more watching lately than six weeks ago.
-    const trend = 0.8 + 0.4 * ((days - d) / days);
+    const trend = trendOn(firstDay - d + 1);
     const plays = Math.round((6 + random() * 7) * (weekend ? 1.45 : 1) * trend);
 
     for (let p = 0; p < plays; p++) {
@@ -336,8 +361,7 @@ export function buildHistory(nowSec, days = 45) {
     }
   }
 
-  rows.sort((a, b) => b.viewedAt - a.viewedAt);
-  return rows.map((row, i) => ({ historyKey: `/status/sessions/history/${i + 1}`, ...row }));
+  return rows;
 }
 
 // ── Sessions ──────────────────────────────────────────────────────────────────

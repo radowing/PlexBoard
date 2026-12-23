@@ -146,9 +146,10 @@ export function startMockPlex({ port = 32400, host = '127.0.0.1', slowMs = 0 } =
 
     m = path.match(/^\/library\/metadata\/([^/]+)$/);
     if (m) {
-      const meta = lookupMetadata(m[1]);
-      if (!meta) return json({}, 404);
-      return container({ size: 1, Metadata: [meta] });
+      // One item, or several separated by commas: those that exist.
+      const found = m[1].split(',').map(lookupMetadata).filter(Boolean);
+      if (found.length === 0) return json({}, 404);
+      return container({ size: found.length, Metadata: found });
     }
 
     if (path === '/accounts') {

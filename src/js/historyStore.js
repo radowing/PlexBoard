@@ -1,13 +1,15 @@
 // ── HISTORY STORE ─────────────────────────────────────────────────────────────
 // Watch history kept in IndexedDB, so the Stats tab only downloads plays it
-// hasn't seen. Rows are kept per server (by machineIdentifier).
+// hasn't seen. Rows are kept per server (by machineIdentifier), with how far
+// back they are complete: a wider Stats range has to download older plays.
 //
 // Everything here can fail (private browsing, storage full, IndexedDB off):
 // callers catch and fall back to downloading the whole window.
 
 const DB_NAME = 'plexboard';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE = 'history';
+const COVERAGE = 'coverage'; // { serverKey, sinceSec }: every play since then is stored
 const BY_SERVER_TIME = 'byServerTime';
 
 /** @type {Promise<IDBDatabase>|null} */
@@ -30,15 +32,46 @@ function committed(tx) {
   });
 }
 
+/**
+ * The database an open request yields. Another tab still running an older
+ * PlexBoard can hold the upgrade up: fail then, rather than wait for that tab.
+ * @param {IDBOpenDBRequest} request
+ * @returns {Promise<IDBDatabase>}
+ */
+function opened(request) {
+  return new Promise((resolve, reject) => {
+    let gaveUp = false;
+    request.onblocked = () => {
+      gaveUp = true;
+      reject(new Error('Another tab is using an older history cache'));
+    };
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      if (gaveUp) return db.close();
+      // Don't hold up a later version's upgrade in turn.
+      db.onversionchange = () => {
+        db.close();
+        dbPromise = null;
+      };
+      resolve(db);
+    };
+  });
+}
+
 function openDb() {
   if (!dbPromise) {
     if (typeof indexedDB === 'undefined') return Promise.reject(new Error('No IndexedDB'));
     const request = indexedDB.open(DB_NAME, DB_VERSION);
-    request.onupgradeneeded = () => {
-      const store = request.result.createObjectStore(STORE, { keyPath: 'id' });
-      store.createIndex(BY_SERVER_TIME, ['serverKey', 'viewedAt']);
+    request.onupgradeneeded = ({ oldVersion }) => {
+      const db = request.result;
+      if (oldVersion < 1) {
+        const store = db.createObjectStore(STORE, { keyPath: 'id' });
+        store.createIndex(BY_SERVER_TIME, ['serverKey', 'viewedAt']);
+      }
+      if (oldVersion < 2) db.createObjectStore(COVERAGE, { keyPath: 'serverKey' });
     };
-    dbPromise = done(request).catch((err) => {
+    dbPromise = opened(request).catch((err) => {
       dbPromise = null;
       throw err;
     });
@@ -80,24 +113,35 @@ export async function newestViewedAt(serverKey) {
 }
 
 /**
- * Store new plays and forget the server's plays older than `keepSinceSec`,
- * in one transaction: either all of it happens or none does.
+ * How far back the server's stored plays are complete, in epoch seconds, or
+ * Infinity when that isn't known (nothing stored yet).
  * @param {string} serverKey
- * @param {object[]} rows - Plays from /status/sessions/history/all
- * @param {number} keepSinceSec
  */
-export async function saveHistory(serverKey, rows, keepSinceSec) {
+export async function coveredSince(serverKey) {
   const db = await openDb();
-  const tx = db.transaction(STORE, 'readwrite');
+  const entry = await done(db.transaction(COVERAGE).objectStore(COVERAGE).get(serverKey));
+  return entry ? entry.sinceSec : Infinity;
+}
+
+/**
+ * Store plays, and that every play since `sinceSec` is now stored, in one
+ * transaction: either all of it happens or none does. Never narrows what was
+ * already covered.
+ * @param {string} serverKey
+ * @param {object[]} rows - All plays since `sinceSec`, from /status/sessions/history/all
+ * @param {number} sinceSec
+ */
+export async function saveHistory(serverKey, rows, sinceSec) {
+  const db = await openDb();
+  const tx = db.transaction([STORE, COVERAGE], 'readwrite');
   const finished = committed(tx); // listen first: an empty transaction commits at once
   const store = tx.objectStore(STORE);
   for (const row of rows) {
     if (row.viewedAt) store.put({ ...row, id: rowId(serverKey, row), serverKey });
   }
-  const old = await done(
-    store.index(BY_SERVER_TIME).getAllKeys(timeRange(serverKey, 0, keepSinceSec - 1)),
-  );
-  for (const key of old) store.delete(key);
+  const coverage = tx.objectStore(COVERAGE);
+  const known = await done(coverage.get(serverKey));
+  coverage.put({ serverKey, sinceSec: Math.min(sinceSec, known?.sinceSec ?? Infinity) });
   await finished;
 }
 
@@ -107,8 +151,9 @@ export async function saveHistory(serverKey, rows, keepSinceSec) {
  */
 export async function clearHistory(serverKey) {
   const db = await openDb();
-  const tx = db.transaction(STORE, 'readwrite');
+  const tx = db.transaction([STORE, COVERAGE], 'readwrite');
   const finished = committed(tx);
+  tx.objectStore(COVERAGE).delete(serverKey);
   const store = tx.objectStore(STORE);
   const keys = await done(
     store.index(BY_SERVER_TIME).getAllKeys(timeRange(serverKey, 0, Infinity)),

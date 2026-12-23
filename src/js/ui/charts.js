@@ -1,372 +1,199 @@
 // ── CHARTS MODULE ─────────────────────────────────────────────────────────────
-// Renders all Chart.js instances and the heatmap for the Stats tab.
-// Extracted from stats.js so data-aggregation logic and chart-rendering logic
-// live in separate, focused files.
+// The two charts of the Stats tab: activity over time (Chart.js) and the
+// weekday-by-hour heatmap. Lists and headline numbers are in stats.js.
 //
-// All color values are read from CSS custom properties at render time so that
-// the light/dark theme toggle automatically applies to every chart.
+// Colours come from CSS custom properties at render time, so that switching the
+// theme only takes drawing the charts again.
 
 import { state } from '../state.js';
 import { Chart } from '../chartSetup.js';
-import { getPlatformIcon, getContentIcon } from './icons.js';
-import { html, renderInto, styleMap, trusted } from './lit.js';
-import { setVisible } from './core.js';
+import { PLAY_TYPES } from '../statsAggregate.js';
+import { formatStatsDuration } from '../utils.js';
+import { html, renderInto, styleMap } from './lit.js';
 
-// ── Shared helpers ────────────────────────────────────────────────────────────
-
-/**
- * Read a CSS custom property value from the document body.
- * @param {string} prop - e.g. '--accent'
- * @returns {string} The trimmed value.
- */
-function cssVar(prop) {
-  return getComputedStyle(document.body).getPropertyValue(prop).trim();
-}
-
-/**
- * Font family string used across all Chart.js instances.
- * Kept as a constant so it is defined in one place.
- */
 const CHART_FONT_FAMILY =
   "'Geist Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
 
-// ── Public API ────────────────────────────────────────────────────────────────
+const TYPE_LABELS = { episode: 'TV', movie: 'Movies', track: 'Music', other: 'Other' };
 
-/**
- * Render (or re-render) all stats charts using `state.statsAggregated`.
- * Destroys any existing Chart.js instances before creating new ones so that
- * theme switches result in fully re-coloured charts.
- */
+/** What the activity chart counts: 'plays' or 'time'. */
+let measure = 'plays';
+
+/** Read a CSS custom property, e.g. '--accent', for use on a canvas. */
+const cssVar = (prop) => getComputedStyle(document.body).getPropertyValue(prop).trim();
+
+const plural = (n, word) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`;
+
+/** Draw both charts from `state.statsAggregated`: new data, or a new theme. */
 export function renderStatsCharts() {
   if (!state.statsAggregated) return;
-
-  const { dayLabels, dayCounts, contentType, totalPlays, hoursPerDay, topPlatforms } =
-    state.statsAggregated;
-
-  const isLight = document.body.classList.contains('light-theme');
-  const gridColor = isLight ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.05)';
-  const labelColor = cssVar('--text-muted') || '#888888';
-  const chartFont = { family: CHART_FONT_FAMILY };
-
-  _renderPlaysOverTime(dayLabels, dayCounts, gridColor, labelColor, chartFont);
-  _renderContentTypeDonut(contentType, totalPlays);
-  _renderDailyWatchTime(dayLabels, hoursPerDay, gridColor, labelColor, chartFont);
-  _renderPlatformDonut(topPlatforms, totalPlays);
+  renderActivity(state.statsAggregated);
+  renderHeatmap(state.statsAggregated.weekHours);
 }
 
 /**
- * Destroy all existing stats chart instances and re-render from cached data.
- * Called when the user toggles the theme.
+ * Switch the activity chart between plays and watch time.
+ * @param {'plays'|'time'} next
  */
-export function rebuildStatsCharts() {
-  _destroyChart('statsPlaysChartInstance');
-  _destroyChart('statsContentTypeChartInstance');
-  _destroyChart('statsAvgDurationChartInstance');
-  _destroyChart('statsPlatformChartInstance');
-
-  renderStatsCharts();
-
-  if (state.statsAggregated?.hourBuckets) {
-    renderStatsHeatmap(state.statsAggregated.hourBuckets);
-  }
-}
-
-/**
- * Render the Peak Viewing Hours heatmap.
- * @param {number[]} hourBuckets - 24-element array of play counts by hour.
- */
-export function renderStatsHeatmap(hourBuckets) {
-  const hm = document.getElementById('statsHeatmap');
-  const hml = document.getElementById('statsHeatmapLegend');
-  if (!hm) return;
-
-  const maxH = Math.max(...hourBuckets, 1);
-  const accentRgb = cssVar('--accent-rgb') || '229, 160, 13';
-
-  const cells = hourBuckets.slice(0, 24).map((plays, i) => {
-    const intensity = plays / maxH;
-    // Reserve a faint floor so empty cells are still visible.
-    const alpha = plays === 0 ? 0.03 : 0.05 + intensity * 0.95;
-    const hourLabel = i === 0 ? '12am' : i < 12 ? `${i}am` : i === 12 ? '12pm' : `${i - 12}pm`;
-    const tip = `${hourLabel}: ${plays} play${plays !== 1 ? 's' : ''}`;
-    return html`<div
-      class="stats-heatmap-cell"
-      style=${styleMap({ 'background-color': `rgba(${accentRgb}, ${alpha})` })}
-      title=${tip}
-    ></div>`;
+export function setActivityMeasure(next) {
+  measure = next;
+  document.querySelectorAll('[data-stats-measure]').forEach((btn) => {
+    btn.setAttribute('aria-pressed', String(btn.dataset.statsMeasure === next));
   });
-  renderInto(cells, hm);
-
-  if (hml) {
-    hml.style.background = `linear-gradient(to right, rgba(${accentRgb}, 0.03), rgba(${accentRgb}, 1))`;
-  }
+  if (state.statsAggregated) renderActivity(state.statsAggregated);
 }
 
-// ── Private render helpers ────────────────────────────────────────────────────
+// ── Activity ──────────────────────────────────────────────────────────────────
 
-/** Destroy and null a named chart instance on `state`. */
-function _destroyChart(key) {
-  if (state[key]) {
-    state[key].destroy();
-    state[key] = null;
-  }
-}
+/** Plays or hours per day, week or month, stacked by type. */
+function renderActivity({ buckets, bucketUnit, byType }) {
+  const inPlays = measure === 'plays';
+  const format = (value) => (inPlays ? plural(value, 'play') : formatStatsDuration(value * 3600));
+  const types = PLAY_TYPES.filter((type) => byType[type].plays > 0);
 
-/** Plays Over Time - bar chart */
-function _renderPlaysOverTime(dayLabels, dayCounts, gridColor, labelColor, chartFont) {
-  const ctx = document.getElementById('statsPlaysChart');
-  if (!ctx) return;
+  document.getElementById('statsActivityUnit').textContent =
+    `${inPlays ? 'plays' : 'hours'} per ${bucketUnit}`;
+  renderInto(
+    types.map((type) => {
+      const { plays, durationSec } = byType[type];
+      return html`<li>
+        <span class="legend-swatch" style=${styleMap({ background: `var(--type-${type})` })}></span>
+        ${TYPE_LABELS[type]}
+        <strong>${inPlays ? plays.toLocaleString() : formatStatsDuration(durationSec)}</strong>
+      </li>`;
+    }),
+    document.getElementById('statsActivityLegend'),
+  );
 
-  _destroyChart('statsPlaysChartInstance');
-  state.statsPlaysChartInstance = new Chart(ctx, {
+  const series = types.map((type) =>
+    inPlays
+      ? byType[type].bucketPlays
+      : byType[type].bucketSeconds.map((sec) => Math.round(sec / 360) / 10),
+  );
+  /** Only the top segment of a bar has rounded corners; the others end in a gap. */
+  const isTop = ({ datasetIndex, dataIndex }) =>
+    series.slice(datasetIndex + 1).every((data) => data[dataIndex] === 0);
+
+  const ticks = { color: cssVar('--text-muted'), font: { family: CHART_FONT_FAMILY, size: 10 } };
+
+  state.statsChartInstance?.destroy();
+  state.statsChartInstance = new Chart(document.getElementById('statsActivityChart'), {
     type: 'bar',
     data: {
-      labels: dayLabels,
-      datasets: [
-        {
-          label: 'Plays',
-          data: dayCounts,
-          backgroundColor: `rgba(${cssVar('--accent-rgb') || '229,160,13'}, 0.75)`,
-          borderRadius: 4,
-          borderSkipped: false,
-        },
-      ],
+      labels: buckets.map((b) => b.label),
+      datasets: types.map((type, i) => ({
+        label: TYPE_LABELS[type],
+        data: series[i],
+        backgroundColor: cssVar(`--type-${type}`),
+        borderColor: cssVar('--bg-surface'),
+        borderWidth: (ctx) => ({ top: isTop(ctx) ? 0 : 1 }),
+        borderRadius: (ctx) => (isTop(ctx) ? { topLeft: 3, topRight: 3 } : 0),
+        borderSkipped: 'bottom',
+        maxBarThickness: 22,
+        categoryPercentage: 0.86,
+        barPercentage: 0.9,
+      })),
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
       animation: false,
+      interaction: { mode: 'index', intersect: false },
       plugins: {
         legend: { display: false },
         tooltip: {
+          filter: (item) => item.raw > 0,
+          boxWidth: 8,
+          boxHeight: 8,
+          boxPadding: 4,
           callbacks: {
-            label: (ctx) => `${ctx.raw} play${ctx.raw !== 1 ? 's' : ''}`,
+            title: ([item]) => (item ? buckets[item.dataIndex].title : ''),
+            label: (item) => `${item.dataset.label}: ${format(item.raw)}`,
+            footer: (items) =>
+              items.length > 1 ? `Total: ${format(items.reduce((sum, i) => sum + i.raw, 0))}` : '',
           },
         },
       },
       scales: {
         x: {
+          stacked: true,
           grid: { display: false },
-          ticks: {
-            color: labelColor,
-            font: { ...chartFont, size: 10 },
-            maxRotation: 45,
-            autoSkip: true,
-            autoSkipPadding: 20,
-          },
+          border: { display: false },
+          ticks: { ...ticks, maxRotation: 0, autoSkip: true, autoSkipPadding: 18 },
         },
         y: {
-          grid: { color: gridColor },
-          ticks: { precision: 0, color: labelColor, font: { ...chartFont, size: 10 } },
+          stacked: true,
           beginAtZero: true,
-          grace: '10%',
+          border: { display: false },
+          grid: { color: cssVar('--divider') },
+          ticks: { ...ticks, maxTicksLimit: 5, ...(inPlays && { precision: 0 }) },
         },
       },
     },
   });
 }
 
-/** Content Type - doughnut chart */
-function _renderContentTypeDonut(contentType, totalPlays) {
-  const ctx = document.getElementById('statsContentTypeChart');
-  if (!ctx) return;
+// ── Heatmap ───────────────────────────────────────────────────────────────────
 
-  _destroyChart('statsContentTypeChartInstance');
+/** 0-23 as '12am' to '11pm'. */
+const hourLabel = (h) => `${h % 12 || 12}${h < 12 ? 'am' : 'pm'}`;
 
-  const rawLabels = ['Movies', 'TV Episodes', 'Music', 'Other'];
-  const rawData = [contentType.movie, contentType.episode, contentType.track, contentType.other];
-  const rawColors = [
-    cssVar('--accent') || '#e5a00d',
-    cssVar('--success-fg') || '#4ade80',
-    cssVar('--chart-purple') || '#9c6fe4',
-    cssVar('--text-muted') || '#888888',
-  ];
+/** Weekday name; 0 is Sunday. 7 January 2024 was one. */
+const dayName = (day, style) =>
+  new Date(2024, 0, 7 + day).toLocaleDateString(undefined, { weekday: style });
 
-  // Only include categories that have data, then sort descending by value.
-  const combined = [];
-  rawLabels.forEach((l, i) => {
-    if (rawData[i] > 0) {
-      combined.push({ label: l, value: rawData[i], color: rawColors[i] });
-    }
-  });
-
-  combined.sort((a, b) => b.value - a.value);
-
-  const labels = [],
-    data = [],
-    colors = [];
-  if (combined.length === 0) {
-    labels.push('No data');
-    data.push(1);
-    colors.push(cssVar('--divider') || '#333333'); // canvas can't read CSS variables
-  } else {
-    combined.forEach((item) => {
-      labels.push(item.label);
-      data.push(item.value);
-      colors.push(item.color);
-    });
-  }
-
-  state.statsContentTypeChartInstance = new Chart(ctx, {
-    type: 'doughnut',
-    data: {
-      labels,
-      datasets: [{ data, backgroundColor: colors, borderWidth: 0, hoverOffset: 0 }],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      cutout: '70%',
-      animation: false,
-      plugins: {
-        legend: { display: false },
-        tooltip: { enabled: false },
-      },
-    },
-  });
-
-  // Inline legend.
-  const legendEl = document.getElementById('statsContentLegend');
-  if (legendEl) {
-    renderInto(
-      labels.map((lbl, i) =>
-        legendItem(trusted(getContentIcon(lbl)), lbl, colors[i], data[i], totalPlays),
-      ),
-      legendEl,
-    );
+/** The first day of the week where the reader lives (0 is Sunday); Monday if unknown. */
+function firstWeekday() {
+  try {
+    const locale = new Intl.Locale(navigator.language);
+    return (locale.getWeekInfo?.() ?? locale.weekInfo).firstDay % 7;
+  } catch (_) {
+    return 1;
   }
 }
 
-/** Daily Watch Time - area line chart */
-function _renderDailyWatchTime(dayLabels, hoursPerDay, gridColor, labelColor, chartFont) {
-  const ctx = document.getElementById('statsAvgDurationChart');
-  if (!ctx) return;
+/**
+ * When people watch: a row per weekday, a column per hour.
+ * @param {number[][]} weekHours - Plays by weekday (Sunday first) and hour.
+ */
+function renderHeatmap(weekHours) {
+  const max = Math.max(...weekHours.flat());
+  const first = firstWeekday();
+  const slot = (day, hour) =>
+    `${dayName(day, 'long')} ${hourLabel(hour)}-${hourLabel((hour + 1) % 24)}`;
 
-  _destroyChart('statsAvgDurationChartInstance');
-
-  const purple = cssVar('--chart-purple') || '#9c6fe4';
-  const purpleFill = cssVar('--chart-purple-fill') || 'rgba(156,111,228,0.08)';
-
-  state.statsAvgDurationChartInstance = new Chart(ctx, {
-    type: 'line',
-    data: {
-      labels: dayLabels,
-      datasets: [
-        {
-          label: 'Watch Time (hours)',
-          data: hoursPerDay,
-          borderColor: purple,
-          backgroundColor: purpleFill,
-          borderWidth: 2,
-          tension: 0.35,
-          fill: true,
-          pointRadius: 0,
-          pointHoverRadius: 4,
-        },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      animation: false,
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          callbacks: { label: (ctx) => `${ctx.raw} hr${ctx.raw !== 1 ? 's' : ''}` },
-        },
-      },
-      scales: {
-        x: {
-          grid: { display: false },
-          ticks: {
-            color: labelColor,
-            font: { ...chartFont, size: 10 },
-            maxRotation: 45,
-            autoSkip: true,
-            autoSkipPadding: 20,
-          },
-        },
-        y: {
-          grid: { color: gridColor },
-          ticks: { color: labelColor, font: { ...chartFont, size: 10 } },
-          beginAtZero: true,
-          grace: '10%',
-        },
-      },
-    },
-  });
-}
-
-/** Platform Breakdown - doughnut chart */
-function _renderPlatformDonut(topPlatforms, totalPlays) {
-  const ctx = document.getElementById('statsPlatformChart');
-
-  const pLeg = document.getElementById('statsPlatformLegend');
-  if (!ctx) return;
-
-  // With no data, hide the canvas (keeping it for the next refresh) and say so.
-  setVisible(ctx, topPlatforms.length > 0);
-  if (topPlatforms.length === 0) {
-    _destroyChart('statsPlatformChartInstance');
-    if (pLeg) {
-      renderInto(html`<div class="empty-state"><span>No platform data</span></div>`, pLeg);
-    }
-    return;
+  let summary = 'plays by weekday and hour';
+  if (max > 0) {
+    const day = weekHours.findIndex((hours) => hours.includes(max));
+    summary = `busiest: ${slot(day, weekHours[day].indexOf(max))}`;
   }
+  const readout = document.getElementById('statsHeatmapReadout');
+  readout.textContent = summary;
 
-  _destroyChart('statsPlatformChartInstance');
+  const grid = document.getElementById('statsHeatmap');
+  grid.setAttribute('aria-label', `Plays by weekday and hour, ${summary}`);
+  // Hovering or tapping a cell shows its numbers next to the heading.
+  const show = (e) => (readout.textContent = e.target.dataset?.tip ?? summary);
+  grid.onpointerover = show;
+  grid.onpointerdown = show;
+  grid.onpointerleave = () => (readout.textContent = summary);
 
-  const palette = [
-    cssVar('--accent') || '#e5a00d',
-    cssVar('--success-fg') || '#4ade80',
-    cssVar('--chart-purple') || '#9c6fe4',
-    cssVar('--error-fg') || '#f87171',
-    cssVar('--chart-blue') || '#3b9dd2',
-    '#f0a500',
-  ];
-
-  const platLabels = topPlatforms.map(([p]) => p);
-  const platData = topPlatforms.map(([, c]) => c);
-  const platColors = platLabels.map((_, i) => palette[i % palette.length]);
-
-  state.statsPlatformChartInstance = new Chart(ctx, {
-    type: 'doughnut',
-    data: {
-      labels: platLabels,
-      datasets: [{ data: platData, backgroundColor: platColors, borderWidth: 0, hoverOffset: 0 }],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      cutout: '70%',
-      animation: false,
-      plugins: {
-        legend: { display: false },
-        tooltip: { enabled: false },
-      },
-    },
-  });
-
-  if (pLeg) {
-    renderInto(
-      platLabels.map((lbl, i) =>
-        legendItem(trusted(getPlatformIcon(lbl)), lbl, platColors[i], platData[i], totalPlays),
-      ),
-      pLeg,
-    );
-  }
-}
-
-/** One row of a doughnut chart's legend. */
-function legendItem(icon, label, color, value, totalPlays) {
-  const pct = totalPlays > 0 ? ((value / totalPlays) * 100).toFixed(1) : '0.0';
-  return html`
-    <div class="stats-legend-item">
-      <div style=${styleMap({ color })} class="stats-legend-icon">${icon}</div>
-      <span class="stats-legend-label">${label}</span>
-      <span class="stats-legend-val"
-        >${value} <span class="text-muted" style="font-weight:400">(${pct}%)</span></span
-      >
-    </div>
-  `;
+  const rows = Array.from({ length: 7 }, (_, i) => (first + i) % 7).map(
+    (day) => html`
+      <span class="heatmap-day">${dayName(day, 'short')}</span>
+      ${weekHours[day].map((plays, hour) => {
+        // An empty hour keeps a faint cell; any play is clearly above it.
+        const alpha = plays === 0 ? 0 : 0.18 + 0.82 * (plays / max);
+        return html`<span
+          class="heatmap-cell"
+          style=${styleMap(plays ? { background: `rgba(var(--accent-rgb), ${alpha.toFixed(2)})` } : {})}
+          data-tip=${`${slot(day, hour)}: ${plural(plays, 'play')}`}
+        ></span>`;
+      })}
+    `,
+  );
+  const hours = [0, 3, 6, 9, 12, 15, 18, 21].map(
+    (h) => html`<span class="heatmap-hour">${hourLabel(h)}</span>`,
+  );
+  renderInto(html`${rows}<span></span>${hours}`, grid);
 }

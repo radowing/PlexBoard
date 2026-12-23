@@ -59,20 +59,12 @@ export function formatRelativeTime(epochSeconds) {
 /**
  * Format a duration value into a human-readable string ("1h 23m", "45m", "8s").
  * @param {number} value
- * @param {'auto'|'ms'|'sec'} inputUnit
+ * @param {'ms'|'sec'} inputUnit
  * @returns {string}
  */
-export function formatDuration(value, inputUnit = 'auto') {
+export function formatDuration(value, inputUnit) {
   if (!value) return '0s';
-  let seconds = value;
-  if (inputUnit === 'ms') {
-    seconds = Math.floor(value / 1000);
-  } else if (inputUnit === 'sec') {
-    seconds = Math.floor(value);
-  } else if (value > 100000) {
-    // Fallback auto-detection if unit is unspecified
-    seconds = Math.floor(value / 1000);
-  }
+  const seconds = Math.floor(inputUnit === 'ms' ? value / 1000 : value);
 
   const h = Math.floor(seconds / 3600);
   const m = Math.floor((seconds % 3600) / 60);

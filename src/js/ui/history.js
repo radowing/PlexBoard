@@ -10,6 +10,7 @@ import {
 import { serverGet, imageUrl } from '../http.js';
 import { html, renderInto } from './lit.js';
 import { formatRelativeTime, formatDuration, localDateKey } from '../utils.js';
+import { knownDurationSec } from '../statsAggregate.js';
 
 /** Number of columns in the history table (keep in sync with index.html). */
 const HISTORY_COLUMNS = 6;
@@ -277,9 +278,7 @@ function renderHistory() {
 
       const dateStr = formatRelativeTime(row.viewedAt);
       const durSec = getItemDuration(row);
-      const hasRealDur =
-        (row.duration && row.duration > 0) ||
-        (row.ratingKey && typeof state.durationCache[row.ratingKey] === 'number');
+      const hasRealDur = knownDurationSec(row, state.durationCache) !== null;
       const durationStr = hasRealDur
         ? formatDuration(durSec, 'sec')
         : `~${formatDuration(durSec, 'sec')}`;

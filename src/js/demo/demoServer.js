@@ -83,8 +83,10 @@ function mediaServer(path, query) {
 
   m = path.match(/^\/library\/metadata\/([^/]+)$/);
   if (m) {
-    const meta = lookupMetadata(decodeURIComponent(m[1]));
-    return meta ? container({ size: 1, Metadata: [meta] }) : notFound();
+    // One item, or several separated by commas: those that exist.
+    const items = m[1].split(',').map((key) => lookupMetadata(decodeURIComponent(key)));
+    const found = items.filter(Boolean);
+    return found.length > 0 ? container({ size: found.length, Metadata: found }) : notFound();
   }
 
   if (path === '/accounts') return container({ size: ACCOUNTS.length, Account: ACCOUNTS });

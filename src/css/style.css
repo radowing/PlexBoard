@@ -27,7 +27,7 @@
  *  23.  Modal & Auth Screen
  *  24.  Splash Loader
  *  25.  Light Theme Overrides
- *  26.  Responsive - Tablet (≤1200px)
+ *  26.  Responsive - Tablet (≤1024px)
  *  27.  Responsive - Overview KPI Graceful Degradation
  *  28.  Responsive - Mobile (≤768px) - Bottom Nav
  *  29.  Responsive - Extra Small (≤480px)
@@ -102,8 +102,13 @@
   /* ── Chart-specific palette tokens ── */
   /* These allow JS to read chart colors without hardcoding hex strings. */
   --chart-purple: #9c6fe4;
-  --chart-purple-fill: rgba(156, 111, 228, 0.08);
   --chart-blue: #3b9dd2;
+  /* Kinds of plays on the Stats tab. Told apart with colour blindness too:
+     check any change with a palette validator, in both themes. */
+  --type-episode: #3b9dd2;
+  --type-movie: #c88b0b;
+  --type-track: #d55181;
+  --type-other: #8a8a8a;
 
   /* ── Radii ── */
   --radius-xs: 4px;
@@ -764,7 +769,25 @@ h3 {
 
 /* Stats KPI strip cards are a touch more compact */
 .stats-kpi-card {
-  padding: 16px 18px;
+  padding: 14px 16px;
+}
+
+.stats-kpi-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.stats-kpi-delta {
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+}
+
+.stats-kpi-delta strong {
+  font-weight: 600;
+  color: var(--text-secondary);
 }
 
 .kpi-label {
@@ -791,12 +814,11 @@ h3 {
   color: var(--warning-fg);
 }
 
-/* Stats tab KPI strip - 5-column grid */
+/* Stats tab KPI strip: four across, two by two on phones */
 .stats-kpi-strip {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 12px;
-  margin-bottom: 14px;
 }
 
 /* ─────────────────────────────────────────────────────────────────────────── */
@@ -1833,70 +1855,215 @@ a.btn-secondary {
   gap: 12px;
 }
 
-.stats-row {
-  display: grid;
-  gap: 14px;
-  margin-bottom: 14px;
+.stats-header h2 {
+  flex: 1;
+  white-space: nowrap;
 }
 
-.stats-row-main {
-  grid-template-columns: 2fr 1fr;
-}
-.stats-row-secondary {
-  grid-template-columns: 1fr 1fr;
+.stats-range-spinner {
+  width: 12px;
+  height: 12px;
+  margin-left: 4px;
 }
 
-/* Donut chart card */
-.stats-donut-card {
+/* Time range: one row of buttons, the picked one raised */
+.range-picker {
   display: flex;
-  flex-direction: column;
-  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.range-picker button {
+  padding: 5px 11px;
+  background: none;
+  border: none;
+  border-radius: var(--radius-xs);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: var(--font-xs);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
+}
+
+.range-picker button:hover {
+  color: var(--text-primary);
+}
+
+.range-picker button[aria-pressed='true'] {
+  color: var(--text-primary);
+  background-color: var(--bg-surface-active);
+}
+
+/* Dimmed while another range loads. The delay keeps a quick change from flashing. */
+#statsContent {
+  transition: opacity 0.15s ease;
+}
+
+#statsContent.is-stale {
+  opacity: 0.45;
+  transition-delay: 0.2s;
+}
+
+/* Six columns: 4 + 2, 4 + 2, then the three title lists. Cards are as tall as
+   their content; only the activity chart stretches to its row. */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 12px;
 }
 
-.stats-donut-wrapper {
-  position: relative;
-  width: 170px;
-  height: 170px;
-  flex-shrink: 0;
+.stats-grid > .chart-card {
+  padding: 16px;
+  gap: 12px;
 }
 
-.stats-donut-legend {
+.stats-kpi-strip {
+  grid-column: 1 / -1;
+}
+.stats-wide {
+  grid-column: span 4;
+}
+.stats-side,
+.stats-third {
+  grid-column: span 2;
+}
+.no-music .stats-third {
+  grid-column: span 3;
+}
+
+.chart-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.range-picker-small button {
+  padding: 3px 9px;
+}
+
+.stats-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  list-style: none;
+  font-size: var(--font-xs);
+  color: var(--text-secondary);
+}
+
+.stats-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stats-legend strong {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.legend-swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+/* The canvas is out of the flow, so it can also shrink with its card. */
+.stats-activity-plot {
+  position: relative;
+  flex: 1;
+  min-height: 180px;
+}
+
+.stats-activity-plot canvas {
+  position: absolute;
+  inset: 0;
+}
+
+/* Ranked lists: users, platforms, shows, movies, artists */
+.rank-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  width: 100%;
+  gap: 10px;
+  list-style: none;
 }
 
-/* Shared legend item for both donut charts */
-.stats-legend-item {
-  display: flex;
+.rank-row {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto minmax(28px, auto);
   align-items: center;
-  gap: 8px;
-  font-size: var(--font-xs);
+  column-gap: 8px;
+  row-gap: 5px;
+  font-size: var(--font-sm);
 }
 
-.stats-legend-icon {
+.rank-lead {
   display: flex;
-  align-items: center;
   justify-content: center;
-  width: 14px;
-  height: 14px;
-  flex-shrink: 0;
+  font-size: var(--font-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
 }
 
-.stats-legend-label {
-  flex: 1;
-  color: var(--text-muted);
+.rank-lead .user-avatar {
+  width: 20px;
+  height: 20px;
+  font-size: 10px;
+}
+
+.rank-name {
+  font-weight: 500;
+  color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.stats-legend-val {
-  font-variant-numeric: tabular-nums;
+.rank-detail {
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+}
+
+.rank-value {
   font-weight: 600;
-  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.rank-bar {
+  grid-column: 2 / -1;
+  height: 3px;
+  border-radius: var(--radius-pill);
+  background-color: var(--divider);
+}
+
+.rank-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background-color: rgba(var(--accent-rgb), 0.75);
+}
+
+.rank-row.is-rest .rank-name,
+.rank-row.is-rest .rank-value {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.rank-row.is-rest .rank-bar span {
+  background-color: var(--text-faint);
+}
+
+.rank-empty {
+  padding: 12px 0;
+  font-size: var(--font-sm);
+  color: var(--text-muted);
 }
 
 /* Loading overlay shown while stats data is being fetched */
@@ -1911,134 +2078,35 @@ a.btn-secondary {
   font-size: var(--font-sm);
 }
 
-/* Peak Hours Heatmap */
-.stats-heatmap-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 4px;
-}
-
-.stats-heatmap-labels {
+/* Weekday by hour. Cells get wider with the screen, not taller. */
+.heatmap {
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
+  grid-template-columns: max-content repeat(24, minmax(0, 1fr));
+  /* Rows share the card's height, which the list next to it sets. */
+  grid-template-rows: repeat(7, minmax(20px, 1fr)) auto;
+  flex: 1;
+  gap: 3px;
   font-size: var(--font-2xs);
   color: var(--text-muted);
-  text-align: left;
-  padding: 0 2px;
 }
 
-.stats-heatmap {
-  display: grid;
-  grid-template-columns: repeat(24, 1fr);
-  gap: 3px;
+.heatmap-day {
+  align-self: center;
+  padding-right: 6px;
+  line-height: 1;
 }
 
-.stats-heatmap-cell {
-  aspect-ratio: 1;
+.heatmap-cell {
   border-radius: 3px;
   background-color: var(--bg-surface-elevated);
-  transition:
-    background-color 0.2s ease,
-    transform 0.15s ease;
-  cursor: default;
-  position: relative;
 }
 
-.stats-heatmap-cell:hover {
-  transform: scale(1.3);
-  z-index: 1;
+.heatmap-cell:hover {
+  box-shadow: 0 0 0 1px var(--text-secondary);
 }
 
-.stats-heatmap-legend {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--font-2xs);
-}
-
-.stats-heatmap-legend-scale {
-  flex: 1;
-  height: 6px;
-  border-radius: var(--radius-pill);
-  /* Gradient uses CSS var so JS can compute it dynamically via --accent-rgb */
-  background: linear-gradient(90deg, var(--bg-surface-elevated), var(--accent));
-}
-
-/* Most-played titles list */
-.stats-titles-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 8px;
-}
-
-.stats-title-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  background-color: var(--bg-surface-elevated);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  transition:
-    border-color var(--duration-fast) var(--ease-out),
-    background-color var(--duration-fast) var(--ease-out);
-}
-
-.stats-title-row:hover {
-  border-color: var(--border-hover);
-  background-color: var(--bg-surface-hover);
-}
-
-.stats-title-rank {
-  font-size: var(--font-2xs);
-  font-weight: 700;
-  color: var(--text-muted);
-  width: 16px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-  flex-shrink: 0;
-}
-
-.stats-title-name {
-  flex: 1;
-  font-size: var(--font-sm);
-  font-weight: 500;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.stats-title-type {
-  font-size: var(--font-2xs);
-  color: var(--text-muted);
-  flex-shrink: 0;
-}
-
-.stats-title-bar-wrap {
-  width: 56px;
-  height: 3px;
-  background-color: var(--divider);
-  border-radius: var(--radius-pill);
-  overflow: hidden;
-  flex-shrink: 0;
-}
-
-.stats-title-bar {
-  height: 100%;
-  background: rgba(var(--accent-rgb), 0.55);
-  border-radius: var(--radius-pill);
-}
-
-.stats-title-plays {
-  font-size: var(--font-xs);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-muted);
-  min-width: 26px;
-  text-align: right;
-  flex-shrink: 0;
+.heatmap-hour {
+  grid-column: span 3;
 }
 
 /* New-version bar (src/js/ui/updatePrompt.js) */
@@ -2230,6 +2298,10 @@ body.light-theme {
 
   /* Chart colours: at least 3:1 against the light surfaces. */
   --chart-blue: #2b88bf;
+  --type-episode: #2b88bf;
+  --type-movie: #c28a0a;
+  --type-track: #c94277;
+  --type-other: #67676f;
 
   --border: rgba(0, 0, 0, 0.09);
   --border-hover: rgba(0, 0, 0, 0.18);
@@ -2280,20 +2352,23 @@ body.light-theme .sessions-empty-state {
 }
 
 /* ─────────────────────────────────────────────────────────────────────────── */
-/* 26. RESPONSIVE - TABLET (≤1200px)                                          */
+/* 26. RESPONSIVE - TABLET (≤1024px)                                          */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
-@media (max-width: 1200px) {
-  .stats-kpi-strip {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-
 @media (max-width: 1024px) {
-  .overview-layout,
-  .stats-row-main,
-  .stats-row-secondary {
+  .overview-layout {
     grid-template-columns: 1fr;
+  }
+
+  /* Charts take the full width; lists go in pairs, filling the gaps */
+  .stats-grid {
+    grid-auto-flow: dense;
+  }
+  .stats-wide {
+    grid-column: 1 / -1;
+  }
+  .stats-side {
+    grid-column: span 3;
   }
 
   /* Overview reorder on tablet & mobile using CSS order:
@@ -2535,28 +2610,45 @@ body.light-theme .sessions-empty-state {
     display: none;
   }
 
-  /* 2-column Stats KPI strip */
+  /* Range picker on its own row, under the title and Refresh */
+  .stats-header .range-picker {
+    order: 1;
+    width: 100%;
+  }
+
+  .stats-header .range-picker button {
+    flex: 1;
+    padding: 9px 0;
+  }
+
   .stats-kpi-strip {
     grid-template-columns: repeat(2, 1fr);
     gap: 8px;
   }
 
-  .stats-kpi-strip .stats-kpi-card {
+  .stats-kpi-card {
     padding: 12px 14px;
   }
 
-  /* First KPI card (Total Plays) spans both columns */
-  .stats-kpi-strip .stats-kpi-card:nth-child(1) {
-    grid-column: span 2;
+  .stats-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .stats-heatmap {
+  .stats-grid > .chart-card {
+    grid-column: 1;
+  }
+
+  .heatmap {
+    grid-template-rows: repeat(7, 16px) auto;
     gap: 2px;
   }
 
-  /* Hide progress bars on very small screens to save space */
-  .stats-title-bar-wrap {
-    display: none;
+  .heatmap-day {
+    padding-right: 4px;
+  }
+
+  .heatmap-cell {
+    border-radius: 2px;
   }
 }
 
@@ -2567,14 +2659,6 @@ body.light-theme .sessions-empty-state {
 @media (max-width: 360px) {
   .main-content {
     padding: calc(12px + env(safe-area-inset-top, 0px)) 12px 12px;
-  }
-
-  .stats-kpi-strip {
-    grid-template-columns: 1fr;
-  }
-
-  .stats-kpi-strip .stats-kpi-card:nth-child(1) {
-    grid-column: span 1;
   }
 }
 
@@ -2649,12 +2733,6 @@ body.light-theme .sessions-empty-state {
 }
 .h-full {
   height: 100%;
-}
-.h-200 {
-  height: 200px;
-}
-.h-220 {
-  height: 220px;
 }
 .col-span-full {
   grid-column: 1 / -1;

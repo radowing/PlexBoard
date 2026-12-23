@@ -19,7 +19,7 @@ A client-only PWA dashboard for a Plex Media Server: vanilla JS (ES modules), li
 - `src/js/clientId.js` - this browser's `X-Plex-Client-Identifier`.
 - `src/js/timers.js` - the 2 s poll and the refresh ring; each poll adds one bandwidth chart point, so ring and chart keep the same beat. `src/js/liveUpdates.js` - Plex notification websocket (refreshes sessions in between, without a chart point).
 - `src/js/demo.js`, `src/js/demo/` - the demo (`?demo`): made-up data, and a stand-in for Plex that `http.js` uses while `state.demo` is set. A new Plex endpoint needs a route there too.
-- `src/js/statsAggregate.js` (pure aggregation and lookups), `statsHistory.js` (incremental sync), `historyStore.js` (IndexedDB), `statsCompute.js` + `stats.worker.js` (Web Worker).
+- `src/js/statsRanges.js` (the time ranges and their chart buckets, pure), `statsAggregate.js` (pure aggregation and lookups), `statsHistory.js` (incremental sync), `historyStore.js` (IndexedDB; `coveredSince` is how far back the stored plays are complete), `statsCompute.js` + `stats.worker.js` (Web Worker).
 - `src/js/currentAccounts.js` - reads plex.tv `/api/users` for the History user filter.
 - `src/js/pwa.js` - service worker registration (vite-plugin-pwa, configured in `vite.config.js`).
 - `src/js/ui/*.js` - one module per tab, plus `charts.js`, `icons.js`, `core.js` (DOM cache, `setVisible`, feedback, theme), `lit.js` (`renderInto`, `trusted`), `setupModal.js`, `updatePrompt.js`.

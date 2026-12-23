@@ -55,6 +55,14 @@ const TRACKS = [
     parentTitle: 'Low Water',
     duration: 215_000,
   },
+  // Under 100 seconds, and still in milliseconds.
+  {
+    ratingKey: '301',
+    title: 'Interlude',
+    grandparentTitle: 'The Breakers',
+    parentTitle: 'Low Water',
+    duration: 95_000,
+  },
 ];
 
 /** Tiny deterministic PRNG (mulberry32). */
@@ -72,27 +80,33 @@ function rng(seed) {
 const DAY = 86400;
 
 /**
- * Build `count` history rows, newest first, spread over the last 45 days.
- * No row falls within an hour of the 30-day Stats cut-off, so a test and the
- * page agree on which rows are inside the window even if their clocks differ
- * by a few seconds.
+ * Build history rows, newest first: 340 over the last 45 days, and 300 over the
+ * two and a half years before, for the longer Stats ranges. Together they take
+ * more than one page of 500.
  * @param {number} nowSec - "Now" in epoch seconds.
- * @param {number} [count]
  */
-export function buildHistory(nowSec, count = 340) {
-  const random = rng(42);
+export function buildHistory(nowSec) {
+  const recent = buildRows(rng(42), 340, 1, (random) => nowSec - Math.floor(random() * 45 * DAY));
+  const older = buildRows(
+    rng(43),
+    300,
+    341,
+    (random) => nowSec - Math.floor((45 + random() * 900) * DAY),
+  );
+  return [...recent, ...older].sort((a, b) => b.viewedAt - a.viewedAt);
+}
+
+function buildRows(random, count, firstId, pickTime) {
   const pick = (list) => list[Math.floor(random() * list.length)];
   const rows = [];
 
   for (let i = 0; i < count; i++) {
-    let ageSec = Math.floor(random() * 45 * DAY);
-    if (Math.abs(ageSec - 30 * DAY) < 3600) ageSec += 2 * 3600;
-    const viewedAt = nowSec - ageSec;
+    const viewedAt = pickTime(random);
     const account = pick([1, 1, 2, 2, 3, 0]);
     const device = pick(DEVICES);
     const decision = pick(['directplay', 'directplay', 'copy', 'transcode']);
     const base = {
-      historyKey: `/status/sessions/history/${i + 1}`,
+      historyKey: `/status/sessions/history/${firstId + i}`,
       viewedAt,
       accountID: account,
       deviceID: device.id,
@@ -122,7 +136,7 @@ export function buildHistory(nowSec, count = 340) {
     }
   }
 
-  return rows.sort((a, b) => b.viewedAt - a.viewedAt);
+  return rows;
 }
 
 /** Metadata for /library/metadata/:ratingKey, or null for a 404. */
@@ -132,8 +146,9 @@ export function lookupMetadata(ratingKey) {
     if (!movie.duration) return null;
     return { ...movie, type: 'movie', thumb: `/library/metadata/${ratingKey}/thumb/1` };
   }
-  if (ratingKey.startsWith('300')) {
-    return { ...TRACKS[0], type: 'track', parentThumb: '/library/metadata/30/thumb/1' };
+  const track = TRACKS.find((t) => t.ratingKey === ratingKey);
+  if (track) {
+    return { ...track, type: 'track', parentThumb: '/library/metadata/30/thumb/1' };
   }
   const show = SHOWS.find((s) => ratingKey.startsWith(s.grandparentRatingKey));
   if (show) {
