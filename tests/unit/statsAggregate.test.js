@@ -18,18 +18,25 @@ const options = {
 
 const keysOf = (agg) => agg.buckets.map((b) => b.key);
 
+/** Per bucket, all types together. */
+const sumOf = (agg, key) =>
+  agg.buckets.map((_, i) => Object.values(agg.byType).reduce((sum, t) => sum + t[key][i], 0));
+const playsOf = (agg) => sumOf(agg, 'bucketPlays');
+const hoursOf = (agg) => sumOf(agg, 'bucketSeconds').map((sec) => sec / 3600);
+
 describe('aggregateStats', () => {
   it('returns zeroed buckets for no history', () => {
     const agg = aggregateStats([], options);
-    expect(agg.totalPlays).toBe(0);
-    expect(agg.totalDurationSec).toBe(0);
-    expect(agg.uniqueUsers).toBe(0);
-    expect(agg.uniqueTitles).toBe(0);
+    expect(agg.totals.plays).toBe(0);
+    expect(agg.totals.durationSec).toBe(0);
+    expect(agg.totals.users).toBe(0);
+    expect(agg.totals.titles).toBe(0);
     expect(agg.avgDaily).toBe('0.0');
-    expect(agg.bucketCounts).toEqual([0, 0, 0, 0, 0, 0, 0]);
-    expect(agg.bucketHours).toEqual([0, 0, 0, 0, 0, 0, 0]);
-    expect(agg.hourBuckets).toHaveLength(24);
-    expect(agg.topTitles).toEqual([]);
+    expect(playsOf(agg)).toEqual([0, 0, 0, 0, 0, 0, 0]);
+    expect(hoursOf(agg)).toEqual([0, 0, 0, 0, 0, 0, 0]);
+    expect(agg.weekHours.map((hours) => hours.length)).toEqual(new Array(7).fill(24));
+    expect(agg.topShows).toEqual([]);
+    expect(agg.previousTotals).toBeNull();
   });
 
   it('builds one local day per day of the window, oldest first, ending today', () => {
@@ -58,9 +65,9 @@ describe('aggregateStats', () => {
       options,
     );
     const i = keysOf(agg).indexOf('2026-03-09');
-    expect(agg.bucketCounts[i]).toBe(1);
-    expect(agg.bucketCounts[i + 1]).toBe(0);
-    expect(agg.hourBuckets[23]).toBe(1);
+    expect(playsOf(agg)[i]).toBe(1);
+    expect(playsOf(agg)[i + 1]).toBe(0);
+    expect(agg.weekHours[1][23]).toBe(1); // 9 March 2026 was a Monday
   });
 
   it('counts plays and watch time per day', () => {
@@ -70,9 +77,9 @@ describe('aggregateStats', () => {
       { type: 'movie', ratingKey: '3', viewedAt: at(3, 4, 8), duration: 3600 },
     ];
     const agg = aggregateStats(history, options);
-    expect(agg.bucketCounts).toEqual([1, 0, 0, 0, 0, 0, 2]);
-    expect(agg.bucketHours).toEqual([1, 0, 0, 0, 0, 0, 2]);
-    expect(agg.totalDurationSec).toBe(10800);
+    expect(playsOf(agg)).toEqual([1, 0, 0, 0, 0, 0, 2]);
+    expect(hoursOf(agg)).toEqual([1, 0, 0, 0, 0, 0, 2]);
+    expect(agg.totals.durationSec).toBe(10800);
     expect(agg.avgDaily).toBe('0.4');
   });
 
@@ -81,10 +88,10 @@ describe('aggregateStats', () => {
       [{ type: 'movie', ratingKey: '1', viewedAt: at(2, 1, 12), duration: 60 }],
       options,
     );
-    expect(agg.totalPlays).toBe(1);
-    expect(agg.totalDurationSec).toBe(60);
-    expect(agg.bucketCounts.every((c) => c === 0)).toBe(true);
-    expect(agg.hourBuckets[12]).toBe(1);
+    expect(agg.totals.plays).toBe(1);
+    expect(agg.totals.durationSec).toBe(60);
+    expect(playsOf(agg).every((c) => c === 0)).toBe(true);
+    expect(agg.weekHours[0][12]).toBe(1); // a Sunday
   });
 
   it('adds up weeks when the window is long', () => {
@@ -95,9 +102,9 @@ describe('aggregateStats', () => {
     ];
     const agg = aggregateStats(history, { ...options, days: 91 });
     expect(agg.bucketUnit).toBe('week');
-    expect(agg.bucketCounts).toHaveLength(13);
-    expect(agg.bucketCounts.slice(-2)).toEqual([1, 2]);
-    expect(agg.bucketHours.slice(-2)).toEqual([0.5, 2]);
+    expect(playsOf(agg)).toHaveLength(13);
+    expect(playsOf(agg).slice(-2)).toEqual([1, 2]);
+    expect(hoursOf(agg).slice(-2)).toEqual([0.5, 2]);
   });
 
   it('groups episodes by show and ranks titles by plays', () => {
@@ -128,38 +135,57 @@ describe('aggregateStats', () => {
       { type: 'track', ratingKey: 't1', title: 'Song C' },
     ];
     const agg = aggregateStats(history, options);
-    expect(agg.uniqueTitles).toBe(3);
-    expect(agg.topTitles).toEqual([
-      { title: 'Show A', type: 'episode', plays: 3 },
-      { title: 'Movie B', type: 'movie', plays: 2 },
-      { title: 'Song C', type: 'track', plays: 1 },
-    ]);
-    expect(agg.contentType).toEqual({ movie: 2, episode: 3, track: 1, other: 0 });
+    expect(agg.totals.titles).toBe(3);
+    expect(agg.topShows).toEqual([{ name: 'Show A', plays: 3, durationSec: 0 }]);
+    expect(agg.topMovies).toEqual([{ name: 'Movie B', plays: 2, durationSec: 0 }]);
+    const plays = Object.entries(agg.byType).map(([type, t]) => [type, t.plays]);
+    expect(Object.fromEntries(plays)).toEqual({ episode: 3, movie: 2, track: 1, other: 0 });
   });
 
-  it('keeps the ten most played titles', () => {
+  it('groups tracks by artist, and splits every bucket by type', () => {
+    const history = [
+      {
+        type: 'track',
+        ratingKey: 't1',
+        title: 'Song C',
+        grandparentTitle: 'Band',
+        viewedAt: at(3, 10, 9),
+      },
+      {
+        type: 'track',
+        ratingKey: 't2',
+        title: 'Song D',
+        grandparentTitle: 'Band',
+        viewedAt: at(3, 10, 9),
+      },
+      { type: 'movie', ratingKey: 'm1', title: 'Movie B', viewedAt: at(3, 10, 9) },
+      { type: 'clip', ratingKey: 'c1', title: 'Trailer', viewedAt: at(3, 9, 9) },
+    ];
+    const agg = aggregateStats(history, { ...options, days: 2 });
+    expect(agg.topArtists).toEqual([{ name: 'Band', plays: 2, durationSec: 0 }]);
+    expect(agg.totals.titles).toBe(4);
+    expect(agg.byType.track.bucketPlays).toEqual([0, 2]);
+    expect(agg.byType.movie.bucketPlays).toEqual([0, 1]);
+    expect(agg.byType.other.bucketPlays).toEqual([1, 0]);
+  });
+
+  it('adds up the period before on its own', () => {
+    const previous = [
+      { type: 'movie', ratingKey: '1', user: 'alice', duration: 60 },
+      { type: 'movie', ratingKey: '1', user: 'bob', duration: 60 },
+    ];
+    const agg = aggregateStats([], { ...options, previous });
+    expect(agg.totals.plays).toBe(0);
+    expect(agg.previousTotals).toEqual({ plays: 2, durationSec: 120, users: 2, titles: 1 });
+  });
+
+  it('keeps the five most played titles', () => {
     const history = Array.from({ length: 15 }, (_, i) => ({
       type: 'movie',
       ratingKey: String(i),
       title: `M${i}`,
     }));
-    expect(aggregateStats(history, options).topTitles).toHaveLength(10);
-  });
-
-  it('classifies the play method from transcodeDecision', () => {
-    const history = [
-      { transcodeDecision: 'transcode' },
-      { transcodeDecision: 'Transcode' },
-      { transcodeDecision: 'copy' },
-      { transcodeDecision: 'directstream' },
-      { transcodeDecision: 'directplay' },
-      {},
-    ];
-    expect(aggregateStats(history, options).playMethod).toEqual({
-      direct: 2,
-      stream: 2,
-      transcode: 2,
-    });
+    expect(aggregateStats(history, options).topMovies).toHaveLength(5);
   });
 
   it('ranks users and platforms through the injected lookups', () => {
@@ -170,12 +196,12 @@ describe('aggregateStats', () => {
       { user: 'alice', platform: 'Android', duration: 100 },
     ];
     const agg = aggregateStats(history, options);
-    expect(agg.uniqueUsers).toBe(2);
+    expect(agg.totals.users).toBe(2);
     expect(agg.topUsers).toEqual([
-      ['alice', { plays: 3, durationSec: 300 }],
-      ['bob', { plays: 1, durationSec: 50 }],
+      { name: 'alice', plays: 3, durationSec: 300 },
+      { name: 'bob', plays: 1, durationSec: 50 },
     ]);
-    expect(agg.topPlatforms[0]).toEqual(['iOS', 2]);
+    expect(agg.topPlatforms[0]).toEqual({ name: 'iOS', plays: 2, durationSec: 200 });
     expect(agg.topPlatforms).toHaveLength(3);
   });
 

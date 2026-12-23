@@ -32,7 +32,9 @@ test('stats KPIs match the last 30 days of mock history', async ({ page, request
   await expect(page.locator('#statsKpiPlays')).toHaveText(recent.length.toLocaleString('en-US'));
   await expect(page.locator('#statsKpiUsers')).toHaveText(String(users.size));
   await expect(page.locator('#statsKpiTitles')).toHaveText(String(titles.size));
-  await expect(page.locator('#statsKpiAvgDaily')).toHaveText((recent.length / 30).toFixed(1));
+  await expect(page.locator('#statsKpiAvgDaily')).toHaveText(
+    `${(recent.length / 30).toFixed(1)} a day`,
+  );
   await expect(page.locator('#statsErrorBanner')).toBeHidden();
 });
 
@@ -53,8 +55,7 @@ test('the range picker changes every number, and is remembered', async ({ page, 
     await expect(page.locator('#statsRangeLabel')).toHaveText(label);
     const plays = days ? all.filter((r) => r.viewedAt >= startOf(days)).length : all.length;
     await expect(page.locator('#statsKpiPlays')).toHaveText(plays.toLocaleString('en-US'));
-    await expect(page.locator('#statsPlaysUnit')).toHaveText(unit);
-    await expect(page.locator('#statsWatchTimeUnit')).toHaveText(`hours ${unit}`);
+    await expect(page.locator('#statsActivityUnit')).toHaveText(`plays ${unit}`);
     await expect(page.locator('[data-stats-range][aria-pressed="true"]')).toHaveCount(1);
     await expect(rangeButton(page, range)).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#statsContent')).toHaveAttribute('aria-busy', 'false');
@@ -116,28 +117,87 @@ test('when a range cannot be loaded, the picker goes back to what is shown', asy
   await expect(page.locator('#statsRangeLabel')).toHaveText('- last 30 days');
 });
 
-test('charts, heatmap and top titles render', async ({ page }) => {
+test('charts and ranked lists render', async ({ page }) => {
   await page.goto('/');
   await openTab(page, 'stats');
 
-  await expect(page.locator('#statsTitlesList .stats-title-row').first()).toBeVisible();
-  await expect(page.locator('#statsTitlesList')).toContainText('Show <img src=x');
-  await expect(page.locator('#statsHeatmap > *')).not.toHaveCount(0);
-
-  // Chart.js has drawn something onto each canvas.
-  for (const id of [
-    'statsPlaysChart',
-    'statsContentTypeChart',
-    'statsAvgDurationChart',
-    'statsPlatformChart',
-  ]) {
-    const hasChart = await page.evaluate((canvasId) => {
-      const canvas = document.getElementById(canvasId);
-      const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
-      return data.some((v, i) => i % 4 === 3 && v > 0);
-    }, id);
-    expect(hasChart, id).toBe(true);
+  for (const id of ['statsUsers', 'statsPlatforms', 'statsShows', 'statsMovies', 'statsArtists']) {
+    await expect(page.locator(`#${id} .rank-row`).first()).toBeVisible();
   }
+  await expect(page.locator('#statsShows')).toContainText('Show <img src=x');
+  await expect(page.locator('#statsHeatmap .heatmap-cell')).toHaveCount(7 * 24);
+  await expect(page.locator('#statsHeatmapReadout')).toHaveText(/^busiest: \w+ \d+[ap]m-\d+[ap]m$/);
+  await expect(page.locator('#statsActivityLegend li')).toHaveCount(3);
+
+  // Chart.js has drawn something onto the canvas.
+  const drawn = await page.evaluate(() => {
+    const canvas = document.getElementById('statsActivityChart');
+    const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+    return data.some((v, i) => i % 4 === 3 && v > 0);
+  });
+  expect(drawn).toBe(true);
+});
+
+test('activity switches between plays and time', async ({ page }) => {
+  await page.goto('/');
+  await openTab(page, 'stats');
+  const tv = page.locator('#statsActivityLegend li').first();
+  await expect(tv).toHaveText(/^\s*TV\s+\d+\s*$/);
+
+  await page.locator('[data-stats-measure="time"]').click();
+  await expect(page.locator('#statsActivityUnit')).toHaveText('hours per day');
+  await expect(tv).toHaveText(/TV\s+(\d+d )?\d+h/);
+  await expect(page.locator('[data-stats-measure][aria-pressed="true"]')).toHaveText('Time');
+});
+
+test('the numbers are compared with the period before, when there is one', async ({
+  page,
+  request,
+}) => {
+  const all = await mockHistory(request);
+  await page.goto('/');
+  await openTab(page, 'stats');
+  const delta = page.locator('#statsDeltaPlays');
+
+  await rangeButton(page, 'week').click();
+  await expect(page.locator('#statsRangeLabel')).toHaveText('- last 7 days');
+  const now = new Date();
+  const until = new Date(now);
+  until.setDate(now.getDate() - 7);
+  const thisWeek = all.filter((r) => r.viewedAt >= startOf(7)).length;
+  const before = all.filter(
+    (r) => r.viewedAt >= startOf(14) && r.viewedAt < until.getTime() / 1000,
+  ).length;
+  const pct = Math.round(((thisWeek - before) / before) * 100);
+  const change = pct === 0 ? 'Same' : `${pct > 0 ? '▲' : '▼'} ${Math.abs(pct)}%`;
+  await expect(delta).toHaveText(`${change} vs prev. 7 days`);
+
+  await rangeButton(page, 'all').click();
+  await expect(delta).toHaveText('since the first play');
+});
+
+test('a short history without music gets no comparison and no artists', async ({ page }) => {
+  await page.route(`${MOCK_URL}/status/sessions/history/all*`, async (route) => {
+    const url = new URL(route.request().url());
+    const start = Number(url.searchParams.get('X-Plex-Container-Start') || 0);
+    const size = Number(url.searchParams.get('X-Plex-Container-Size') || 50);
+    url.searchParams.set('X-Plex-Container-Start', '0');
+    url.searchParams.set('X-Plex-Container-Size', '10000');
+    const { MediaContainer } = await (await route.fetch({ url: url.href })).json();
+    // The server is 40 days old: the 30 days before these are not complete.
+    const since = Date.now() / 1000 - 40 * 86400;
+    const rows = MediaContainer.Metadata.filter((r) => r.type !== 'track' && r.viewedAt > since);
+    const Metadata = rows.slice(start, start + size);
+    await route.fulfill({
+      json: { MediaContainer: { size: Metadata.length, totalSize: rows.length, Metadata } },
+      headers: { 'Access-Control-Allow-Origin': '*' },
+    });
+  });
+  await page.goto('/');
+  await openTab(page, 'stats');
+  await expect(page.locator('#statsMovies .rank-row').first()).toBeVisible();
+  await expect(page.locator('#statsArtists')).toBeHidden();
+  await expect(page.locator('#statsDeltaPlays')).toHaveText('nothing earlier to compare');
 });
 
 test('shows an error banner when the history cannot be loaded', async ({ page }) => {

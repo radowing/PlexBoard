@@ -5,6 +5,11 @@ What changed in PlexBoard, newest first. The hosted app at [plexboard-app.vercel
 ## Unreleased
 
 - **Stats time range:** pick a week, a month, 3 months, 6 months, a year or all time. Long ranges are charted per week or per month, and the choice is remembered. The first visit to a longer range downloads the older plays; after that they come from the browser's cache.
+- **Stats redesign:** more on the page in less space, on every screen size.
+  - New: the most active users, each number compared with the period before, and a map of weekday by hour in place of the single row of hours.
+  - One activity chart, split into TV, movies and music, that switches between plays and watch time. It replaces two charts and the content type ring.
+  - Shows, movies and artists have a list each, so shows no longer crowd out the rest. Platforms are a list with bars instead of a ring.
+  - Chart colours that stay apart with colour blindness, in both themes.
 - Stats count whole calendar days, today included, so the charts add up to the totals. Before, the 30 days began at the current time of day and the first few hours were in the totals but on no bar.
 - Stats ask Plex for title lengths in groups of 50 instead of one by one, and no longer again after every reload.
 - The demo has two years of history.

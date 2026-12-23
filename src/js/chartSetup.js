@@ -1,7 +1,7 @@
 // ── CHART.JS ──────────────────────────────────────────────────────────────────
 // Chart.js bundled from npm, with only the pieces PlexBoard draws registered:
-// bar, line (with fill) and doughnut charts on category/linear axes, plus the
-// legend (bandwidth chart) and tooltips (stats charts).
+// bar and line (with fill) charts on category/linear axes, plus the
+// legend (bandwidth chart) and tooltips (stats chart).
 
 import {
   Chart,
@@ -10,8 +10,6 @@ import {
   LineController,
   LineElement,
   PointElement,
-  DoughnutController,
-  ArcElement,
   CategoryScale,
   LinearScale,
   Filler,
@@ -25,8 +23,6 @@ Chart.register(
   LineController,
   LineElement,
   PointElement,
-  DoughnutController,
-  ArcElement,
   CategoryScale,
   LinearScale,
   Filler,

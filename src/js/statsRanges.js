@@ -44,6 +44,24 @@ export function rangeStartSec(range, now) {
 }
 
 /**
+ * The period before a range, to compare with: as long, and cut at the same time
+ * of day as now, so a day that is still running isn't held against a full one.
+ * @param {string} range
+ * @param {Date} now
+ * @returns {{ fromSec: number, toSec: number }|null} null for all time.
+ */
+export function previousPeriod(range, now) {
+  const { days } = STATS_RANGES[range];
+  if (days === null) return null;
+  const to = new Date(now);
+  to.setDate(to.getDate() - days);
+  return {
+    fromSec: startOfDay(now, 2 * days - 1).getTime() / 1000,
+    toSec: Math.floor(to.getTime() / 1000),
+  };
+}
+
+/**
  * Length of a range in days. All time runs from the day of the oldest play.
  * @param {string} range
  * @param {object[]} history - Plays in the range, newest first.

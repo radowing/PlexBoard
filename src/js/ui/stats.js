@@ -1,6 +1,6 @@
 // ── STATS TAB MODULE ──────────────────────────────────────────────────────────
 // Fetches and aggregates watch-history data for the Stats tab.
-// Chart rendering lives in ./charts.js so this file stays focused on data.
+// Renders the headline numbers and the ranked lists; the charts are in ./charts.js.
 
 import { state } from '../state.js';
 import {
@@ -18,16 +18,14 @@ import {
   STATS_RANGES,
   DEFAULT_STATS_RANGE,
   isStatsRange,
+  previousPeriod,
   rangeStartSec,
   rangeDays,
 } from '../statsRanges.js';
-import { renderStatsCharts, rebuildStatsCharts, renderStatsHeatmap } from './charts.js';
-import { getContentIcon } from './icons.js';
-import { setVisible } from './core.js';
+import { renderStatsCharts } from './charts.js';
+import { getPlatformIcon } from './icons.js';
+import { getAvatarColor, setVisible } from './core.js';
 import { html, renderInto, styleMap, trusted } from './lit.js';
-
-// Re-export so callers that imported rebuildStatsCharts from this file don't break.
-export { rebuildStatsCharts };
 
 const RANGE_KEY = 'plexboardStatsRange';
 
@@ -117,6 +115,20 @@ export async function fetchStatsTab(force = false) {
   }
 }
 
+/** A page of the server's watch history, newest first. */
+async function fetchHistoryPage(start, size) {
+  const data = await serverGet('/status/sessions/history/all', {
+    sort: 'viewedAt:desc',
+    'X-Plex-Container-Start': start,
+    'X-Plex-Container-Size': size,
+  });
+  const mc = data.MediaContainer;
+  return {
+    records: mc.Metadata || [],
+    total: parseInt(mc.totalSize || mc.size || 0, 10),
+  };
+}
+
 /**
  * Bring the history of a range up to date and work out its numbers.
  * @param {string} range
@@ -126,34 +138,36 @@ export async function fetchStatsTab(force = false) {
  */
 async function loadStats(range, force, isCancelled) {
   const now = new Date();
+  const startSec = rangeStartSec(range, now);
+  const before = previousPeriod(range, now);
   await Promise.all([fetchDevices(), ensureAccountsMapLoaded()]);
 
-  // ── 1. Plays in the window: stored ones plus whatever is new ───────────────
-  const { rows: history, downloaded } = await loadHistoryWindow({
+  // ── 1. Plays of the range and of the period before it: stored ones plus new ──
+  let serverTotal = 0;
+  const { rows, downloaded } = await loadHistoryWindow({
     serverKey: await getServerMachineId(),
-    cutoffSec: rangeStartSec(range, now),
+    cutoffSec: before ? before.fromSec : startSec,
     force,
     // The demo's history is made up on every visit: don't keep it.
     store: state.demo ? null : historyStore,
     fetchPage: async (start, size) => {
       if (isCancelled()) throw new Error('Another range was picked');
-      const data = await serverGet('/status/sessions/history/all', {
-        sort: 'viewedAt:desc',
-        'X-Plex-Container-Start': start,
-        'X-Plex-Container-Size': size,
-      });
-      const mc = data.MediaContainer;
-      return {
-        records: mc.Metadata || [],
-        total: parseInt(mc.totalSize || mc.size || 0, 10),
-      };
+      const page = await fetchHistoryPage(start, size);
+      serverTotal = page.total;
+      return page;
     },
   });
-  console.log(`[PlexBoard] Stats: ${history.length} plays, ${downloaded} downloaded.`);
+  console.log(`[PlexBoard] Stats: ${rows.length} plays, ${downloaded} downloaded.`);
+
+  const history = rows.filter((r) => r.viewedAt >= startSec);
+  let previous = null;
+  if (before && (await reachesBackTo(before.fromSec, serverTotal))) {
+    previous = rows.filter((r) => r.viewedAt >= before.fromSec && r.viewedAt < before.toSec);
+  }
 
   // ── 2. Resolve missing durations ───────────────────────────────────────────
   await fetchDurations(
-    history.map((h) => h.ratingKey),
+    [...history, ...(previous ?? [])].map((r) => r.ratingKey),
     isCancelled,
   );
 
@@ -161,6 +175,7 @@ async function loadStats(range, force, isCancelled) {
   return computeStats(history, {
     days: rangeDays(range, history, now),
     now: now.getTime(),
+    previous,
     durationCache: state.durationCache,
     accountsMap: state.accountsMap,
     ownerName: state.statsAdminUsername,
@@ -168,40 +183,127 @@ async function loadStats(range, force, isCancelled) {
   });
 }
 
+/**
+ * Whether the server's history goes back to a time. If it began later, the
+ * period before is not complete, and comparing with it would show false growth.
+ */
+async function reachesBackTo(sec, serverTotal) {
+  if (serverTotal === 0) return false;
+  try {
+    const { records } = await fetchHistoryPage(serverTotal - 1, 1);
+    return records[0]?.viewedAt <= sec;
+  } catch (err) {
+    console.warn('Could not find the oldest play:', err);
+    return false;
+  }
+}
+
+/** '▲ 12%', or null when there was nothing before. */
+function formatPercentChange(value, before) {
+  if (!before) return null;
+  const pct = Math.round(((value - before) / before) * 100);
+  return pct === 0 ? 'Same' : `${pct > 0 ? '▲' : '▼'} ${Math.abs(pct).toLocaleString()}%`;
+}
+
+/** '▲ 3': a percentage says little about a handful of users. */
+function formatCountChange(value, before) {
+  const diff = value - before;
+  return diff === 0 ? 'Same' : `${diff > 0 ? '▲' : '▼'} ${Math.abs(diff).toLocaleString()}`;
+}
+
 /** Put the numbers on the page. */
 function renderStats(agg, range) {
+  const { totals, previousTotals } = agg;
   const setText = (id, text) => (document.getElementById(id).textContent = text);
 
   setText('statsRangeLabel', `- ${STATS_RANGES[range].description}`);
-  setText('statsKpiPlays', agg.totalPlays.toLocaleString());
-  setText('statsKpiWatchTime', formatStatsDuration(agg.totalDurationSec));
-  setText('statsKpiUsers', agg.uniqueUsers);
-  setText('statsKpiTitles', agg.uniqueTitles.toLocaleString());
-  setText('statsKpiAvgDaily', agg.avgDaily);
-  setText('statsPlaysUnit', `per ${agg.bucketUnit}`);
-  setText('statsWatchTimeUnit', `hours per ${agg.bucketUnit}`);
+  setText('statsKpiPlays', totals.plays.toLocaleString());
+  setText('statsKpiAvgDaily', `${agg.avgDaily} a day`);
+  setText('statsKpiWatchTime', formatStatsDuration(totals.durationSec));
+  setText('statsKpiUsers', totals.users.toLocaleString());
+  setText('statsKpiTitles', totals.titles.toLocaleString());
+
+  const before = STATS_RANGES[range].description.replace('last', 'prev.');
+  for (const [id, key, format] of [
+    ['statsDeltaPlays', 'plays', formatPercentChange],
+    ['statsDeltaWatchTime', 'durationSec', formatPercentChange],
+    ['statsDeltaUsers', 'users', formatCountChange],
+    ['statsDeltaTitles', 'titles', formatCountChange],
+  ]) {
+    const change = previousTotals && format(totals[key], previousTotals[key]);
+    const note = change
+      ? html`<strong>${change}</strong> vs ${before}`
+      : range === 'all'
+        ? 'since the first play'
+        : 'nothing earlier to compare';
+    renderInto(html`${note}`, document.getElementById(id));
+  }
 
   renderStatsCharts();
-  renderStatsHeatmap(agg.hourBuckets);
-  renderInto(titlesTemplate(agg.topTitles), document.getElementById('statsTitlesList'));
+
+  const { plays } = totals;
+  const time = (entry) => formatStatsDuration(entry.durationSec);
+  const share = (entry) => `${Math.round((entry.plays / plays) * 100)}%`;
+  const rank = (_, i) => i + 1;
+  renderRanking('statsUsers', withRest(agg.topUsers, totals, 'Everyone else'), time, initial);
+  renderRanking('statsPlatforms', withRest(agg.topPlatforms, totals, 'Other'), share, (entry) =>
+    entry.isRest ? '' : trusted(getPlatformIcon(entry.name)),
+  );
+  renderRanking('statsShows', agg.topShows, time, rank);
+  renderRanking('statsMovies', agg.topMovies, time, rank);
+  renderRanking('statsArtists', agg.topArtists, time, rank);
+
+  // Many servers have no music: leave the room to the other two.
+  const hasMusic = agg.topArtists.length > 0;
+  setVisible(document.getElementById('statsArtists').closest('.chart-card'), hasMusic);
+  document.getElementById('statsContent').classList.toggle('no-music', !hasMusic);
 }
 
-/** The Most Played Titles list. */
-function titlesTemplate(topTitles) {
-  if (topTitles.length === 0) return html`<div class="empty-state"><span>No data</span></div>`;
-  const maxPlays = topTitles[0].plays;
-  return topTitles.map((t, i) => {
-    const pct = maxPlays > 0 ? Math.round((t.plays / maxPlays) * 100) : 0;
-    return html`
-      <div class="stats-title-row">
-        <span class="stats-title-rank">${i + 1}</span>
-        <span class="stats-title-name" title=${t.title}>${t.title}</span>
-        <span class="stats-title-type">${trusted(getContentIcon(t.type, 16, true))}</span>
-        <div class="stats-title-bar-wrap">
-          <div class="stats-title-bar" style=${styleMap({ width: `${pct}%` })}></div>
-        </div>
-        <span class="stats-title-plays">${t.plays}×</span>
-      </div>
-    `;
-  });
+/**
+ * When a list leaves plays out, make its last row stand for all the rest, so
+ * the rows add up to the total and the list gets no longer.
+ */
+function withRest(entries, totals, name) {
+  const sumOf = (list, key) => list.reduce((total, entry) => total + entry[key], 0);
+  if (sumOf(entries, 'plays') >= totals.plays) return entries;
+  const shown = entries.slice(0, -1);
+  const plays = totals.plays - sumOf(shown, 'plays');
+  const durationSec = totals.durationSec - sumOf(shown, 'durationSec');
+  return [...shown, { name, plays, durationSec, isRest: true }];
+}
+
+/** A coloured circle with the first letter of a user's name. */
+function initial({ name, isRest }) {
+  if (isRest) return '';
+  return html`<span
+    class="user-avatar"
+    style=${styleMap({ 'background-color': getAvatarColor(name) })}
+    >${name.charAt(0)}</span
+  >`;
+}
+
+/**
+ * Fill a ranked list: name, a detail, plays, and a bar for comparing.
+ * @param {string} id - The `<ol>` to fill.
+ * @param {{ name: string, plays: number, durationSec: number, isRest?: boolean }[]} entries
+ * @param {(entry: object) => string} detail
+ * @param {(entry: object, index: number) => any} lead - What stands before the name.
+ */
+function renderRanking(id, entries, detail, lead) {
+  const max = Math.max(...entries.map((entry) => entry.plays));
+  const rows = entries.map(
+    (entry, i) => html`
+      <li class="rank-row ${entry.isRest ? 'is-rest' : ''}">
+        <span class="rank-lead" aria-hidden="true">${lead(entry, i)}</span>
+        <span class="rank-name" title=${entry.name}>${entry.name}</span>
+        <span class="rank-detail">${detail(entry)}</span>
+        <span class="rank-value" title="plays">${entry.plays.toLocaleString()}</span>
+        <span class="rank-bar"
+          ><span style=${styleMap({ width: `${(entry.plays / max) * 100}%` })}></span
+        ></span>
+      </li>
+    `,
+  );
+  const empty = html`<li class="rank-empty">No plays in this period</li>`;
+  renderInto(rows.length > 0 ? rows : empty, document.getElementById(id));
 }

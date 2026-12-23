@@ -39,6 +39,7 @@ function getWorker() {
  * @param {object} input
  * @param {number} input.days
  * @param {number} input.now - Epoch ms
+ * @param {object[]|null} input.previous - Plays of the period before
  * @param {Record<string, number|null>} input.durationCache
  * @param {Record<string, string>} input.accountsMap
  * @param {string|null} input.ownerName
@@ -49,6 +50,7 @@ export function computeStats(history, input) {
     aggregateStats(history, {
       days: input.days,
       now: new Date(input.now),
+      previous: input.previous,
       getDuration: (r) => itemDurationSec(r, input.durationCache),
       getUser: (r) => accountNameFor(r, input.accountsMap, input.ownerName),
       getPlatform: (r) => platformFor(r, input.devicesMap),

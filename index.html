@@ -392,94 +392,67 @@
             </div>
           </div>
 
-          <div id="statsContent">
-          <!-- KPI Strip -->
-          <div class="stats-kpi-strip" id="statsKpiStrip">
-            <div class="stats-kpi-card">
-              <span class="kpi-label">Total Plays</span>
-              <span class="kpi-value stats-num" id="statsKpiPlays">-</span>
-            </div>
-            <div class="stats-kpi-card">
-              <span class="kpi-label">Watch Time</span>
-              <span class="kpi-value stats-num" id="statsKpiWatchTime">-</span>
-            </div>
-            <div class="stats-kpi-card">
-              <span class="kpi-label">Unique Users</span>
-              <span class="kpi-value stats-num" id="statsKpiUsers">-</span>
-            </div>
-            <div class="stats-kpi-card">
-              <span class="kpi-label">Unique Titles</span>
-              <span class="kpi-value stats-num" id="statsKpiTitles">-</span>
-            </div>
-            <div class="stats-kpi-card">
-              <span class="kpi-label">Avg Daily Plays</span>
-              <span class="kpi-value stats-num" id="statsKpiAvgDaily">-</span>
-            </div>
-          </div>
-
-          <!-- Row 1: Plays Over Time + Content Type Donut -->
-          <div class="stats-row stats-row-main">
-            <div class="chart-card stats-plays-chart">
-              <h3>Plays Over Time <span class="stats-sub-label" id="statsPlaysUnit">per day</span></h3>
-              <div class="chart-wrapper h-220">
-                <canvas id="statsPlaysChart"></canvas>
+          <div id="statsContent" class="stats-grid">
+            <div class="stats-kpi-strip">
+              <div class="stats-kpi-card">
+                <span class="kpi-label">Plays</span>
+                <span class="stats-kpi-line"><span class="kpi-value" id="statsKpiPlays">-</span> <span class="stats-sub-label" id="statsKpiAvgDaily"></span></span>
+                <span class="stats-kpi-delta" id="statsDeltaPlays">&nbsp;</span>
+              </div>
+              <div class="stats-kpi-card">
+                <span class="kpi-label">Watch Time</span>
+                <span class="stats-kpi-line"><span class="kpi-value" id="statsKpiWatchTime">-</span></span>
+                <span class="stats-kpi-delta" id="statsDeltaWatchTime">&nbsp;</span>
+              </div>
+              <div class="stats-kpi-card">
+                <span class="kpi-label">Users</span>
+                <span class="stats-kpi-line"><span class="kpi-value" id="statsKpiUsers">-</span></span>
+                <span class="stats-kpi-delta" id="statsDeltaUsers">&nbsp;</span>
+              </div>
+              <div class="stats-kpi-card">
+                <span class="kpi-label">Titles</span>
+                <span class="stats-kpi-line"><span class="kpi-value" id="statsKpiTitles">-</span></span>
+                <span class="stats-kpi-delta" id="statsDeltaTitles">&nbsp;</span>
               </div>
             </div>
-            <div class="chart-card stats-donut-card">
-              <h3>Content Type</h3>
-              <div class="stats-donut-wrapper">
-                <canvas id="statsContentTypeChart"></canvas>
-              </div>
-              <div class="stats-donut-legend" id="statsContentLegend"></div>
-            </div>
-          </div>
 
-          <!-- Row 2: Watch Time Trend -->
-          <div class="stats-row col-span-full">
-            <div class="chart-card">
-              <h3>Watch Time <span class="stats-sub-label" id="statsWatchTimeUnit">hours per day</span></h3>
-              <div class="chart-wrapper h-200">
-                <canvas id="statsAvgDurationChart"></canvas>
-              </div>
-            </div>
-          </div>
-
-          <!-- Row 3: Peak Viewing Hours Heatmap -->
-          <div class="stats-row col-span-full">
-            <div class="chart-card">
-              <h3>Peak Viewing Hours <span class="stats-sub-label">plays by hour of day</span></h3>
-              <div class="stats-heatmap-wrap">
-                <div class="stats-heatmap-labels" aria-hidden="true">
-                  <span>12am</span><span>3am</span><span>6am</span><span>9am</span>
-                  <span>12pm</span><span>3pm</span><span>6pm</span><span>9pm</span>
-                </div>
-                <div class="stats-heatmap" id="statsHeatmap" role="img" aria-label="Peak viewing hours heatmap"></div>
-                <div class="stats-heatmap-legend">
-                  <span class="text-muted">Fewer</span>
-                  <div class="stats-heatmap-legend-scale" id="statsHeatmapLegend"></div>
-                  <span class="text-muted">More</span>
+            <div class="chart-card stats-wide">
+              <div class="chart-card-header">
+                <h3>Activity <span class="stats-sub-label" id="statsActivityUnit">plays per day</span></h3>
+                <div class="range-picker range-picker-small" role="group" aria-label="Count by">
+                  <button type="button" data-stats-measure="plays" aria-pressed="true">Plays</button>
+                  <button type="button" data-stats-measure="time" aria-pressed="false">Time</button>
                 </div>
               </div>
-            </div>
-          </div>
-
-          <!-- Row 4: Most Played Titles + Platform Breakdown -->
-          <div class="stats-row stats-row-secondary">
-            <div class="chart-card">
-              <h3>Most Played Titles <span class="stats-sub-label">top 10</span></h3>
-              <div class="stats-titles-list" id="statsTitlesList">
-                <div class="empty-state"><span>No data yet</span></div>
+              <ul class="stats-legend" id="statsActivityLegend"></ul>
+              <div class="stats-activity-plot">
+                <canvas id="statsActivityChart" role="img" aria-label="Activity over time, by type"></canvas>
               </div>
             </div>
-            <div class="chart-card stats-donut-card">
-              <h3>Platforms</h3>
-              <div class="stats-donut-wrapper">
-                <canvas id="statsPlatformChart"></canvas>
-              </div>
-              <div class="stats-donut-legend" id="statsPlatformLegend"></div>
+            <div class="chart-card stats-side">
+              <h3>Top Users <span class="stats-sub-label">by plays</span></h3>
+              <ol class="rank-list" id="statsUsers"></ol>
             </div>
-          </div>
-
+            <div class="chart-card stats-wide">
+              <h3>When People Watch <span class="stats-sub-label" id="statsHeatmapReadout">plays by weekday and hour</span></h3>
+              <div class="heatmap" id="statsHeatmap" role="img" aria-label="Plays by weekday and hour"></div>
+            </div>
+            <div class="chart-card stats-side">
+              <h3>Platforms <span class="stats-sub-label">by plays</span></h3>
+              <ol class="rank-list" id="statsPlatforms"></ol>
+            </div>
+            <div class="chart-card stats-third">
+              <h3>Top Shows <span class="stats-sub-label">by plays</span></h3>
+              <ol class="rank-list" id="statsShows"></ol>
+            </div>
+            <div class="chart-card stats-third">
+              <h3>Top Movies <span class="stats-sub-label">by plays</span></h3>
+              <ol class="rank-list" id="statsMovies"></ol>
+            </div>
+            <div class="chart-card stats-third">
+              <h3>Top Artists <span class="stats-sub-label">by plays</span></h3>
+              <ol class="rank-list" id="statsArtists"></ol>
+            </div>
           </div><!-- /statsContent -->
 
           <!-- First load -->

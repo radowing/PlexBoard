@@ -4,6 +4,7 @@ import {
   bucketUnitFor,
   buildBuckets,
   isStatsRange,
+  previousPeriod,
   rangeDays,
   rangeStartSec,
 } from '../../src/js/statsRanges.js';
@@ -31,6 +32,14 @@ describe('ranges', () => {
     const history = [{ viewedAt: sec(2026, 2, 10, 9) }, { viewedAt: sec(2026, 2, 7, 23, 59) }];
     expect(rangeDays('all', history, NOW)).toBe(4);
     expect(rangeDays('all', [], NOW)).toBe(30);
+  });
+
+  it('compare with a period as long, cut at the same time of day', () => {
+    expect(previousPeriod('week', NOW)).toEqual({
+      fromSec: sec(2026, 1, 25),
+      toSec: sec(2026, 2, 3, 12), // noon, though the clocks changed in between
+    });
+    expect(previousPeriod('all', NOW)).toBeNull();
   });
 
   it('only known names count as ranges', () => {

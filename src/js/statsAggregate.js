@@ -57,10 +57,54 @@ export function platformFor(row, devicesMap) {
 
 // ── Aggregation ───────────────────────────────────────────────────────────────
 
+/** The kinds of plays the Stats tab tells apart, in the order it shows them. */
+export const PLAY_TYPES = ['episode', 'movie', 'track', 'other'];
+
+const typeOf = (row) => (PLAY_TYPES.includes(row.type) ? row.type : 'other');
+
+/** What a play counts towards: its show for an episode, else the item itself. */
+function titleOf(row) {
+  if (row.type === 'episode') {
+    return {
+      key: row.grandparentRatingKey || row.grandparentTitle || row.ratingKey || 'unknown',
+      title: row.grandparentTitle || row.title || 'Unknown',
+    };
+  }
+  return { key: row.ratingKey || row.title || 'unknown', title: row.title || 'Unknown' };
+}
+
+/** Add a play to a tally of { name, plays, durationSec } by key. */
+function count(tally, key, name, durationSec) {
+  let entry = tally.get(key);
+  if (!entry) tally.set(key, (entry = { name, plays: 0, durationSec: 0 }));
+  entry.plays++;
+  entry.durationSec += durationSec;
+}
+
+/** The entries with the most plays, then the most time. */
+const top = (tally, n) =>
+  [...tally.values()]
+    .sort((a, b) => b.plays - a.plays || b.durationSec - a.durationSec)
+    .slice(0, n);
+
+/** The headline numbers of some plays. */
+function totalsOf(rows, getDuration, getUser) {
+  let durationSec = 0;
+  const users = new Set();
+  const titles = new Set();
+  for (const r of rows) {
+    durationSec += getDuration(r);
+    users.add(getUser(r));
+    titles.add(titleOf(r).key);
+  }
+  return { plays: rows.length, durationSec, users: users.size, titles: titles.size };
+}
+
 /**
  * @typedef {object} AggregateOptions
  * @property {number} days - Length of the window, in days, ending today.
  * @property {Date} [now] - "Today"; defaults to the current time.
+ * @property {object[]|null} [previous] - Plays of the period before, to compare with.
  * @property {(row: object) => number} getDuration - Seconds watched for a row.
  * @property {(row: object) => string} getUser - Display name of the row's account.
  * @property {(row: object) => string} getPlatform - Platform label for the row's device.
@@ -78,96 +122,69 @@ export function platformFor(row, devicesMap) {
  */
 export function aggregateStats(
   history,
-  { days, now = new Date(), getDuration, getUser, getPlatform },
+  { days, now = new Date(), previous = null, getDuration, getUser, getPlatform },
 ) {
-  let totalDurationSec = 0;
-
-  const userPlays = {}; // { username: { plays, durationSec } }
-  const titlePlays = {}; // { titleKey: { title, type, plays } }
-  const contentType = { movie: 0, episode: 0, track: 0, other: 0 };
-  const playMethod = { direct: 0, stream: 0, transcode: 0 };
-  const hourBuckets = new Array(24).fill(0);
-  const platformCounts = {}; // { platform: count }
-  const uniqueTitles = new Set();
-
   const { unit, buckets, bucketOfDay } = buildBuckets(days, now);
-  const bucketCounts = buckets.map(() => 0);
-  const bucketSeconds = buckets.map(() => 0);
+  const byType = Object.fromEntries(
+    PLAY_TYPES.map((type) => [
+      type,
+      {
+        plays: 0,
+        durationSec: 0,
+        bucketPlays: buckets.map(() => 0),
+        bucketSeconds: buckets.map(() => 0),
+      },
+    ]),
+  );
+  const weekHours = Array.from({ length: 7 }, () => new Array(24).fill(0)); // [Sunday = 0][hour]
+
+  const users = new Map();
+  const platforms = new Map();
+  const shows = new Map();
+  const movies = new Map();
+  const artists = new Map();
 
   for (const r of history) {
     const durSec = getDuration(r);
-    totalDurationSec += durSec;
+    const type = byType[typeOf(r)];
+    type.plays++;
+    type.durationSec += durSec;
 
-    // ── User ──
-    const user = getUser(r);
-    if (!userPlays[user]) userPlays[user] = { plays: 0, durationSec: 0 };
-    userPlays[user].plays++;
-    userPlays[user].durationSec += durSec;
+    count(users, getUser(r), getUser(r), durSec);
+    count(platforms, getPlatform(r), getPlatform(r), durSec);
 
-    // ── Title (episodes are grouped by show) ──
-    let titleKey = r.ratingKey || r.title || 'unknown';
-    let displayTitle = r.title || 'Unknown';
-    if (r.type === 'episode') {
-      displayTitle = r.grandparentTitle || displayTitle;
-      titleKey = r.grandparentRatingKey || r.grandparentTitle || titleKey;
+    const { key, title } = titleOf(r);
+    if (r.type === 'episode') count(shows, key, title, durSec);
+    else if (r.type === 'movie') count(movies, key, title, durSec);
+    else if (r.type === 'track') {
+      const artist = r.grandparentTitle || title;
+      count(artists, artist, artist, durSec);
     }
-    if (!titlePlays[titleKey]) {
-      titlePlays[titleKey] = { title: displayTitle, type: r.type || 'other', plays: 0 };
-    }
-    titlePlays[titleKey].plays++;
-    uniqueTitles.add(titleKey);
 
-    // ── Content type ──
-    if (r.type === 'movie') contentType.movie++;
-    else if (r.type === 'episode') contentType.episode++;
-    else if (r.type === 'track') contentType.track++;
-    else contentType.other++;
-
-    // ── Play method ──
-    const td = (r.transcodeDecision || '').toLowerCase();
-    if (td === 'transcode') playMethod.transcode++;
-    else if (td === 'copy' || td === 'directstream') playMethod.stream++;
-    else playMethod.direct++;
-
-    // ── Platform ──
-    const plat = getPlatform(r);
-    platformCounts[plat] = (platformCounts[plat] || 0) + 1;
-
-    // ── Time buckets ──
     if (r.viewedAt) {
       const viewed = new Date(r.viewedAt * 1000);
       const bucket = bucketOfDay.get(localDateKey(viewed));
       if (bucket !== undefined) {
-        bucketCounts[bucket]++;
-        bucketSeconds[bucket] += durSec;
+        type.bucketPlays[bucket]++;
+        type.bucketSeconds[bucket] += durSec;
       }
-      hourBuckets[viewed.getHours()]++;
+      weekHours[viewed.getDay()][viewed.getHours()]++;
     }
   }
 
-  const totalPlays = history.length;
-
+  const totals = totalsOf(history, getDuration, getUser);
   return {
-    totalPlays,
-    totalDurationSec,
-    uniqueUsers: Object.keys(userPlays).length,
-    uniqueTitles: uniqueTitles.size,
-    avgDaily: days > 0 ? (totalPlays / days).toFixed(1) : '0',
+    totals,
+    previousTotals: previous && totalsOf(previous, getDuration, getUser),
+    avgDaily: days > 0 ? (totals.plays / days).toFixed(1) : '0',
     bucketUnit: unit,
     buckets,
-    bucketCounts,
-    bucketHours: bucketSeconds.map((sec) => parseFloat((sec / 3600).toFixed(1))),
-    hourBuckets,
-    contentType,
-    playMethod,
-    topUsers: Object.entries(userPlays)
-      .sort((a, b) => b[1].plays - a[1].plays)
-      .slice(0, 7),
-    topTitles: Object.values(titlePlays)
-      .sort((a, b) => b.plays - a.plays)
-      .slice(0, 10),
-    topPlatforms: Object.entries(platformCounts)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 6),
+    byType,
+    weekHours,
+    topUsers: top(users, 6),
+    topPlatforms: top(platforms, 6),
+    topShows: top(shows, 5),
+    topMovies: top(movies, 5),
+    topArtists: top(artists, 5),
   };
 }
