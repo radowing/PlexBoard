@@ -1849,40 +1849,50 @@ a.btn-secondary {
   flex-shrink: 0;
 }
 
-/* Narrow cards: a small poster beside the titles, the rest across the card */
+/* Narrow cards: only who is watching goes across the card, under the poster.
+   Names need that room; the rest fits beside the poster. */
 @container (max-width: 440px) {
   .session-card {
     display: grid;
-    grid-template-columns: 64px minmax(0, 1fr);
-    grid-template-rows: auto 1fr auto auto;
-    gap: 10px 12px;
-    padding: 12px 12px 0;
+    grid-template-columns: 84px minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr auto;
+    column-gap: 12px;
+    min-height: 0;
   }
 
   .session-thumb-col {
-    grid-row: 1 / 3;
-    width: 64px;
-    height: 96px;
-    border-radius: var(--radius-sm);
+    grid-row: 1 / 4;
+    width: auto;
+  }
+
+  /* As tall as the text beside it */
+  .session-media-thumb {
+    position: absolute;
+    inset: 0;
   }
 
   .session-content {
     display: contents;
   }
 
-  .session-delivery {
-    align-self: start;
-    align-content: start;
+  .session-titles {
+    padding: 11px 12px 0 0;
   }
 
-  .session-progress-group,
+  .session-delivery {
+    margin: 7px 12px 7px 0;
+  }
+
+  .session-progress-group {
+    align-self: end;
+    gap: 3px;
+    padding: 0 12px 9px 0;
+  }
+
   .session-footer {
     grid-column: 1 / -1;
-  }
-
-  .session-footer {
-    margin: 0 -12px;
-    padding: 7px 12px 8px;
+    margin: 0;
+    padding: 5px 12px 6px;
   }
 }
 
