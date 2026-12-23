@@ -1496,22 +1496,21 @@ a.btn-secondary {
 }
 
 /* Every card is as tall as the others: each text has one line, and what doesn't
-   fit is in the details. The layout follows the card's own width, not the
-   window's: see @container below. */
-.session-cell {
-  container-type: inline-size;
-}
+   fit is in the details. */
 
 /* ── Session Card ──────────────────────────────────────────────────────────── */
 .session-card {
+  --poster-width: 84px;
+  --card-gap: 12px;
   background-color: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  display: flex;
-  flex-direction: row;
+  display: grid;
+  grid-template-columns: var(--poster-width) minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr auto;
+  column-gap: var(--card-gap);
   overflow: hidden;
   height: 100%;
-  min-height: 148px;
   transition:
     border-color var(--duration-fast) var(--ease-out),
     box-shadow var(--duration-fast) var(--ease-out),
@@ -1526,16 +1525,18 @@ a.btn-secondary {
   transform: translateY(-1px);
 }
 
-/* Left: poster thumbnail strip */
+/* The poster */
 .session-thumb-col {
-  width: 106px;
-  flex-shrink: 0;
+  grid-row: 1 / 4;
   position: relative;
   background-color: var(--bg-base);
   overflow: hidden;
 }
 
 .session-media-thumb {
+  /* As tall as the text beside it */
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -1557,21 +1558,14 @@ a.btn-secondary {
   color: var(--text-faint);
 }
 
-/* Right: content column */
+/* What is beside and under the poster is laid out by the card */
 .session-content {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 14px 16px 0 16px;
-  gap: 10px;
-  border-left: 1px solid var(--border);
+  display: contents;
 }
 
 .session-titles {
-  flex: 1;
   min-width: 0;
+  padding: 11px var(--card-gap) 0 0;
 }
 
 .session-main-title {
@@ -1632,6 +1626,7 @@ a.btn-secondary {
   align-items: baseline;
   gap: 10px;
   min-width: 0;
+  margin: 7px var(--card-gap) 7px 0;
   font-size: var(--font-xs);
 }
 
@@ -1803,7 +1798,9 @@ a.btn-secondary {
 .session-progress-group {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  align-self: end;
+  gap: 3px;
+  padding: 0 var(--card-gap) 9px 0;
 }
 
 /* Play icon + bar on one line */
@@ -1859,24 +1856,25 @@ a.btn-secondary {
   font-variant-numeric: tabular-nums;
 }
 
-/* Footer: avatar + user/device on left, bandwidth on right */
+/* Across the whole card, under the poster */
 .session-footer {
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-top: auto;
   border-top: 1px solid var(--border);
   background-color: var(--bg-surface-elevated);
-  padding: 6px 16px 7px 16px;
-  margin-left: -16px;
-  margin-right: -16px;
+  padding: 5px var(--card-gap) 6px;
 }
 
+/* The device starts right under the title, whatever the name before it: the
+   picture (20px) and its two gaps (6px) are what the name can't have. */
 .session-user {
-  display: flex;
+  display: grid;
+  grid-template-columns: 20px calc(var(--poster-width) - 32px) minmax(0, 1fr);
   align-items: center;
-  gap: 6px;
+  column-gap: 6px;
   min-width: 0;
 }
 
@@ -1889,8 +1887,6 @@ a.btn-secondary {
 }
 
 .session-username {
-  /* As wide on every card, so that the devices line up under each other */
-  flex: 0 0 clamp(72px, 26cqw, 140px);
   font-size: var(--font-xs);
   font-weight: 500;
   overflow: hidden;
@@ -1913,53 +1909,6 @@ a.btn-secondary {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   flex-shrink: 0;
-}
-
-/* Narrow cards: only who is watching goes across the card, under the poster.
-   Names need that room; the rest fits beside the poster. */
-@container (max-width: 440px) {
-  .session-card {
-    display: grid;
-    grid-template-columns: 84px minmax(0, 1fr);
-    grid-template-rows: auto auto 1fr auto;
-    column-gap: 12px;
-    min-height: 0;
-  }
-
-  .session-thumb-col {
-    grid-row: 1 / 4;
-    width: auto;
-  }
-
-  /* As tall as the text beside it */
-  .session-media-thumb {
-    position: absolute;
-    inset: 0;
-  }
-
-  .session-content {
-    display: contents;
-  }
-
-  .session-titles {
-    padding: 11px 12px 0 0;
-  }
-
-  .session-delivery {
-    margin: 7px 12px 7px 0;
-  }
-
-  .session-progress-group {
-    align-self: end;
-    gap: 3px;
-    padding: 0 12px 9px 0;
-  }
-
-  .session-footer {
-    grid-column: 1 / -1;
-    margin: 0;
-    padding: 5px 12px 6px;
-  }
 }
 
 /* ── Shared: user avatar (canonical definition) ──────────────────────────── */
