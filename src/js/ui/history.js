@@ -29,7 +29,8 @@ import {
 import { rangeStartSec } from '../statsRanges.js';
 import { knownDurationSec } from '../statsAggregate.js';
 import { formatDuration, localDateKey } from '../utils.js';
-import { initialAvatar, setVisible } from './core.js';
+import { userAvatar } from './avatar.js';
+import { setVisible } from './core.js';
 import { html, renderInto } from './lit.js';
 
 const SEARCH_DELAY_MS = 250;
@@ -336,7 +337,9 @@ function playRow(row) {
         <span class="play-title-sub" title=${subtitle}>${subtitle}</span>
       </div>
       <span class="play-user" title=${user}>
-        ${initialAvatar(user)}<span class="play-user-name">${user}</span>
+        ${userAvatar(user, state.accountThumbs[row.accountID])}<span class="play-user-name"
+          >${user}</span
+        >
       </span>
       <span class="play-device" title=${device}>${device}</span>
       <time

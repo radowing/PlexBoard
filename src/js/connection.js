@@ -377,6 +377,7 @@ export function disconnectServer() {
   state.serverVersion = '0.0.0';
   state.connectionStatus = 'disconnected';
   state.accountsMap = {};
+  state.accountThumbs = {};
   state.accountsMapPromise = null;
   state.currentAccountIds = null;
   state.currentAccountIdsPromise = null;

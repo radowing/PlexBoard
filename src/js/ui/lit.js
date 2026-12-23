@@ -11,8 +11,10 @@ import { render } from 'lit-html';
 import { unsafeHTML } from 'lit-html/directives/unsafe-html.js';
 
 export { html, nothing } from 'lit-html';
+export { ref } from 'lit-html/directives/ref.js';
 export { repeat } from 'lit-html/directives/repeat.js';
 export { styleMap } from 'lit-html/directives/style-map.js';
+export { until } from 'lit-html/directives/until.js';
 
 /**
  * Insert markup written in this codebase, such as the SVG icons in icons.js.

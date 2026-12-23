@@ -46,7 +46,8 @@ import {
   searchHistory,
   setHistoryFilters,
 } from './ui/history.js';
-import { fetchStatsTab, changeStatsRange, resetStats } from './ui/stats.js';
+import { fetchStatsTab, changeStatsRange, initStatsTips, resetStats } from './ui/stats.js';
+import { hideTooltip, initTooltip } from './ui/tooltip.js';
 import { renderStatsCharts, setActivityMeasure } from './ui/charts.js';
 import { startTimers, stopTimers } from './timers.js';
 import { startLiveUpdates, stopLiveUpdates } from './liveUpdates.js';
@@ -58,6 +59,7 @@ import { isDemoRequested, loadDemo, exitDemo } from './demo.js';
 on('poll', () => fetchLatestStats());
 
 on('tab', (tabId) => {
+  hideTooltip();
   if (tabId === 'overview') {
     if (!state.bandwidthChartInstance) initBandwidthChart();
   } else if (tabId === 'history') {
@@ -201,6 +203,8 @@ function wireEventListeners() {
 window.addEventListener('DOMContentLoaded', () => {
   initDOMCache();
   wireEventListeners();
+  initTooltip();
+  initStatsTips();
 
   // Show this page's exact origin in the connection help text.
   document.querySelectorAll('[data-page-origin]').forEach((el) => {

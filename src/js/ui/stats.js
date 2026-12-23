@@ -18,7 +18,9 @@ import {
 } from '../statsRanges.js';
 import { renderStatsCharts } from './charts.js';
 import { getPlatformIcon } from './icons.js';
-import { initialAvatar, setVisible } from './core.js';
+import { userAvatar } from './avatar.js';
+import { setVisible } from './core.js';
+import { setTip, tip } from './tooltip.js';
 import { html, renderInto, styleMap, trusted } from './lit.js';
 
 const RANGE_KEY = 'plexboardStatsRange';
@@ -33,6 +35,29 @@ let shownRange = null;
 function savedRange() {
   const saved = state.demo ? null : localStorage.getItem(RANGE_KEY);
   return isStatsRange(saved) ? saved : DEFAULT_STATS_RANGE;
+}
+
+/** Explain the headline numbers. Called once, at startup. */
+export function initStatsTips() {
+  setTip(document.getElementById('statsKpiWatchTime').closest('.stats-kpi-card'), () => {
+    const totals = state.statsAggregated?.totals;
+    if (!totals?.plays) return null;
+    const rows = [
+      { label: 'Per user', value: formatStatsDuration(totals.durationSec / totals.users) },
+      { label: 'Per play', value: formatStatsDuration(totals.durationSec / totals.plays) },
+    ];
+    if (totals.estimatedSec > 0) {
+      rows.push({
+        label: 'Estimated, for deleted titles',
+        value: formatStatsDuration(totals.estimatedSec),
+      });
+    }
+    return {
+      title: 'Watch time, all users together',
+      rows,
+      note: 'Every play counts with the full length of its title: Plex does not say how much of it was watched.',
+    };
+  });
 }
 
 /** Mark the picked range in the range picker. */
@@ -230,7 +255,8 @@ function renderStats(agg, range) {
   const rank = (_, i) => i + 1;
   renderRanking('statsUsers', withRest(agg.topUsers, totals, 'Everyone else'), {
     detail: time,
-    lead: (entry) => (entry.isRest ? '' : initialAvatar(entry.name)),
+    lead: (entry) =>
+      entry.isRest ? '' : userAvatar(entry.name, state.accountThumbs[accountIdOf(entry.name)]),
     filters: (entry) => {
       const user = accountIdOf(entry.name);
       return user && { user, range };
@@ -285,6 +311,7 @@ function withRest(entries, totals, name) {
  *   filters that show an entry's plays; its row then opens them.
  */
 function renderRanking(id, entries, { detail, lead, filters }) {
+  const { totals } = state.statsAggregated;
   const max = Math.max(...entries.map((entry) => entry.plays));
   const nameOf = (entry) => {
     const target = !entry.isRest && filters?.(entry);
@@ -300,11 +327,27 @@ function renderRanking(id, entries, { detail, lead, filters }) {
   };
   const rows = entries.map(
     (entry, i) => html`
-      <li class="rank-row ${entry.isRest ? 'is-rest' : ''}">
+      <li
+        class="rank-row ${entry.isRest ? 'is-rest' : ''}"
+        ${tip(() => ({
+          title: entry.name,
+          value: entry.plays.toLocaleString(),
+          detail: entry.plays === 1 ? 'play' : 'plays',
+          rows: [
+            { label: 'Watch time', value: formatStatsDuration(entry.durationSec) },
+            {
+              label: 'Of all plays',
+              value: `${Math.round((entry.plays / totals.plays) * 100)}%`,
+              share: entry.plays / totals.plays,
+            },
+          ],
+          note: !entry.isRest && filters?.(entry) ? 'Open in History' : '',
+        }))}
+      >
         <span class="rank-lead" aria-hidden="true">${lead(entry, i)}</span>
-        <span class="rank-name" title=${entry.name}>${nameOf(entry)}</span>
+        <span class="rank-name">${nameOf(entry)}</span>
         <span class="rank-detail">${detail(entry)}</span>
-        <span class="rank-value" title="plays">${entry.plays.toLocaleString()}</span>
+        <span class="rank-value">${entry.plays.toLocaleString()}</span>
         <span class="rank-bar"
           ><span style=${styleMap({ width: `${(entry.plays / max) * 100}%` })}></span
         ></span>

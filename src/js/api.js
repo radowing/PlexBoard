@@ -149,6 +149,7 @@ export function getItemDuration(item) {
 
 async function fetchAccountsMap() {
   const tempMap = {};
+  const thumbs = {};
 
   try {
     const data = await serverGet('/accounts');
@@ -157,6 +158,7 @@ async function fetchAccountsMap() {
       if (a.id !== undefined && a.name) {
         tempMap[String(a.id)] = a.name;
       }
+      if (a.thumb) thumbs[String(a.id)] = a.thumb;
     });
   } catch (_) {
     // No account list: names fall back to "Account <id>".
@@ -167,6 +169,7 @@ async function fetchAccountsMap() {
     const friendlyName = userData?.friendly_name || userData?.title || userData?.username;
     if (friendlyName) {
       tempMap['1'] = friendlyName;
+      thumbs['1'] ||= userData.thumb;
     }
   } catch (_) {
     // plex.tv unreachable: the owner falls back to the server name below.
@@ -182,7 +185,10 @@ async function fetchAccountsMap() {
     tempMap['0'] = state.statsAdminUsername;
   }
 
+  thumbs['0'] = thumbs['1'];
+
   state.accountsMap = tempMap;
+  state.accountThumbs = thumbs;
 }
 
 export function ensureAccountsMapLoaded() {

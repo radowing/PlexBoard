@@ -153,7 +153,12 @@ export function startMockPlex({ port = 32400, host = '127.0.0.1', slowMs = 0 } =
     }
 
     if (path === '/accounts') {
-      return container({ size: ACCOUNTS.length, Account: ACCOUNTS });
+      const pictures = { 1: 'owner.png', 3: 'missing.png' };
+      const Account = ACCOUNTS.map((account) => ({
+        ...account,
+        ...(pictures[account.id] && { thumb: `${origin}/avatar/${pictures[account.id]}` }),
+      }));
+      return container({ size: Account.length, Account });
     }
 
     if (path === '/devices') {

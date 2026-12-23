@@ -1407,6 +1407,12 @@ a.btn-secondary {
   background-color: var(--bg-surface-hover);
 }
 
+.mini-session-row .user-avatar {
+  width: 24px;
+  height: 24px;
+  font-size: 11px;
+}
+
 .mini-session-info {
   flex: 1;
   min-width: 0;
@@ -2205,12 +2211,112 @@ a.btn-secondary {
   background-color: var(--bg-surface-elevated);
 }
 
+/* Reaches over the gaps, so the tooltip doesn't blink between cells */
+.heatmap-cell {
+  position: relative;
+}
+
+.heatmap-cell::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+}
+
 .heatmap-cell:hover {
   box-shadow: 0 0 0 1px var(--text-secondary);
 }
 
 .heatmap-hour {
   grid-column: span 3;
+}
+
+/* Tooltip (src/js/ui/tooltip.js) */
+.tooltip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 500;
+  min-width: 150px;
+  max-width: 260px;
+  padding: 10px 12px;
+  background-color: var(--bg-surface-elevated);
+  border: 1px solid var(--border-hover);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow);
+  font-size: var(--font-xs);
+  line-height: 1.4;
+  color: var(--text-secondary);
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(3px);
+  transition:
+    opacity var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.tooltip.is-visible {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+}
+
+.tooltip-title {
+  overflow-wrap: anywhere;
+}
+
+.tooltip-value {
+  font-size: var(--font-xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.tooltip-detail {
+  font-size: var(--font-xs);
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--text-secondary);
+}
+
+.tooltip-rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 16px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.tooltip-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tooltip-row-value {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--text-primary);
+}
+
+.tooltip-bar {
+  grid-column: 1 / -1;
+  height: 3px;
+  margin-bottom: 4px;
+  border-radius: var(--radius-pill);
+  background-color: var(--border);
+}
+
+.tooltip-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.tooltip-note {
+  margin-top: 8px;
 }
 
 /* New-version bar (src/js/ui/updatePrompt.js) */

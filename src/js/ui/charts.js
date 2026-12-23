@@ -10,6 +10,7 @@ import { Chart } from '../chartSetup.js';
 import { PLAY_TYPES } from '../statsAggregate.js';
 import { formatStatsDuration } from '../utils.js';
 import { html, renderInto, styleMap } from './lit.js';
+import { setTip, tip } from './tooltip.js';
 
 const CHART_FONT_FAMILY =
   "'Geist Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
@@ -21,6 +22,9 @@ let measure = 'plays';
 
 /** Read a CSS custom property, e.g. '--accent', for use on a canvas. */
 const cssVar = (prop) => getComputedStyle(document.body).getPropertyValue(prop).trim();
+
+/** '12%', and '0.4%' for the small ones. */
+const percent = (share) => `${(share * 100).toFixed(share < 0.1 ? 1 : 0)}%`;
 
 const plural = (n, word) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`;
 
@@ -48,7 +52,6 @@ export function setActivityMeasure(next) {
 /** Plays or hours per day, week or month, stacked by type. */
 function renderActivity({ buckets, bucketUnit, byType }) {
   const inPlays = measure === 'plays';
-  const format = (value) => (inPlays ? plural(value, 'play') : formatStatsDuration(value * 3600));
   const types = PLAY_TYPES.filter((type) => byType[type].plays > 0);
 
   document.getElementById('statsActivityUnit').textContent =
@@ -76,16 +79,21 @@ function renderActivity({ buckets, bucketUnit, byType }) {
 
   const ticks = { color: cssVar('--text-muted'), font: { family: CHART_FONT_FAMILY, size: 10 } };
 
+  const canvas = document.getElementById('statsActivityChart');
+  setTip(canvas, activityTip);
   state.statsChartInstance?.destroy();
-  state.statsChartInstance = new Chart(document.getElementById('statsActivityChart'), {
+  state.statsChartInstance = new Chart(canvas, {
     type: 'bar',
+    plugins: [hoverBand],
     data: {
       labels: buckets.map((b) => b.label),
       datasets: types.map((type, i) => ({
         label: TYPE_LABELS[type],
         data: series[i],
         backgroundColor: cssVar(`--type-${type}`),
+        hoverBackgroundColor: cssVar(`--type-${type}`), // hoverBand marks the slot
         borderColor: cssVar('--bg-surface'),
+        hoverBorderColor: cssVar('--bg-surface'),
         borderWidth: (ctx) => ({ top: isTop(ctx) ? 0 : 1 }),
         borderRadius: (ctx) => (isTop(ctx) ? { topLeft: 3, topRight: 3 } : 0),
         borderSkipped: 'bottom',
@@ -101,18 +109,7 @@ function renderActivity({ buckets, bucketUnit, byType }) {
       interaction: { mode: 'index', intersect: false },
       plugins: {
         legend: { display: false },
-        tooltip: {
-          filter: (item) => item.raw > 0,
-          boxWidth: 8,
-          boxHeight: 8,
-          boxPadding: 4,
-          callbacks: {
-            title: ([item]) => (item ? buckets[item.dataIndex].title : ''),
-            label: (item) => `${item.dataset.label}: ${format(item.raw)}`,
-            footer: (items) =>
-              items.length > 1 ? `Total: ${format(items.reduce((sum, i) => sum + i.raw, 0))}` : '',
-          },
-        },
+        tooltip: { enabled: false }, // see activityTip()
       },
       scales: {
         x: {
@@ -131,6 +128,53 @@ function renderActivity({ buckets, bucketUnit, byType }) {
       },
     },
   });
+}
+
+/** Shades the slot under the pointer, so the tooltip clearly belongs to it. */
+const hoverBand = {
+  id: 'hoverBand',
+  beforeDatasetsDraw(chart) {
+    const [active] = chart.getActiveElements();
+    if (!active) return;
+    const { ctx, chartArea, scales } = chart;
+    const width = chartArea.width / chart.data.labels.length;
+    ctx.save();
+    ctx.fillStyle = cssVar('--border');
+    ctx.fillRect(
+      scales.x.getPixelForValue(active.index) - width / 2,
+      chartArea.top,
+      width,
+      chartArea.height,
+    );
+    ctx.restore();
+  },
+};
+
+/** What a day, week or month adds up to, for the slot under the pointer. */
+function activityTip(event) {
+  const chart = state.statsChartInstance;
+  const [slot] = chart.getElementsAtEventForMode(event, 'index', { intersect: false }, false);
+  if (!slot) return null;
+  const { buckets, byType } = state.statsAggregated;
+  const { index } = slot;
+  const inPlays = measure === 'plays';
+  const amountOf = (type) => byType[type][inPlays ? 'bucketPlays' : 'bucketSeconds'][index];
+  const sum = (key) => PLAY_TYPES.reduce((total, type) => total + byType[type][key][index], 0);
+  const plays = sum('bucketPlays');
+  const time = formatStatsDuration(sum('bucketSeconds'));
+  const total = inPlays ? plays : sum('bucketSeconds');
+
+  return {
+    title: buckets[index].title,
+    value: inPlays ? plural(plays, 'play') : time,
+    detail: plays === 0 ? '' : inPlays ? time : plural(plays, 'play'),
+    rows: PLAY_TYPES.filter((type) => amountOf(type) > 0).map((type) => ({
+      color: `var(--type-${type})`,
+      label: TYPE_LABELS[type],
+      value: inPlays ? amountOf(type).toLocaleString() : formatStatsDuration(amountOf(type)),
+      share: amountOf(type) / total,
+    })),
+  };
 }
 
 // ── Heatmap ───────────────────────────────────────────────────────────────────
@@ -167,16 +211,32 @@ function renderHeatmap(weekHours) {
     const day = weekHours.findIndex((hours) => hours.includes(max));
     summary = `busiest: ${slot(day, weekHours[day].indexOf(max))}`;
   }
-  const readout = document.getElementById('statsHeatmapReadout');
-  readout.textContent = summary;
+  document.getElementById('statsHeatmapReadout').textContent = summary;
 
   const grid = document.getElementById('statsHeatmap');
   grid.setAttribute('aria-label', `Plays by weekday and hour, ${summary}`);
-  // Hovering or tapping a cell shows its numbers next to the heading.
-  const show = (e) => (readout.textContent = e.target.dataset?.tip ?? summary);
-  grid.onpointerover = show;
-  grid.onpointerdown = show;
-  grid.onpointerleave = () => (readout.textContent = summary);
+  const total = weekHours.flat().reduce((sum, plays) => sum + plays, 0);
+  const cellTip = (day, hour) => {
+    const plays = weekHours[day][hour];
+    const rows = [];
+    if (plays > 0) {
+      const ofDay = weekHours[day].reduce((sum, n) => sum + n, 0);
+      rows.push(
+        {
+          label: `Of ${dayName(day, 'long')}`,
+          value: percent(plays / ofDay),
+          share: plays / ofDay,
+        },
+        { label: 'Of the whole week', value: percent(plays / total), share: plays / total },
+      );
+    }
+    return {
+      title: slot(day, hour),
+      value: plural(plays, 'play'),
+      rows,
+      note: plays > 0 && plays === max ? 'The busiest hour of the week' : '',
+    };
+  };
 
   const rows = Array.from({ length: 7 }, (_, i) => (first + i) % 7).map(
     (day) => html`
@@ -187,7 +247,7 @@ function renderHeatmap(weekHours) {
         return html`<span
           class="heatmap-cell"
           style=${styleMap(plays ? { background: `rgba(var(--accent-rgb), ${alpha.toFixed(2)})` } : {})}
-          data-tip=${`${slot(day, hour)}: ${plural(plays, 'play')}`}
+          ${tip(() => cellTip(day, hour))}
         ></span>`;
       })}
     `,

@@ -23,7 +23,7 @@ A client-only PWA dashboard for a Plex Media Server: vanilla JS (ES modules), li
 - `src/js/plays.js` - loads plays through that store, for Stats and History. `src/js/historyFilters.js` - the History filters, titles and day groups (pure).
 - `src/js/currentAccounts.js` - reads plex.tv `/api/users` for the History user filter.
 - `src/js/pwa.js` - service worker registration (vite-plugin-pwa, configured in `vite.config.js`).
-- `src/js/ui/*.js` - one module per tab, plus `charts.js`, `icons.js`, `core.js` (DOM cache, `setVisible`, feedback, theme), `lit.js` (`renderInto`, `trusted`), `setupModal.js`, `updatePrompt.js`.
+- `src/js/ui/*.js` - one module per tab, plus `charts.js`, `icons.js`, `core.js` (DOM cache, `setVisible`, feedback, theme), `lit.js` (`renderInto`, `trusted`), `avatar.js` (profile pictures), `tooltip.js` (`tip()` in a template, `setTip()` elsewhere), `setupModal.js`, `updatePrompt.js`.
 - `src/css/style.css` - one stylesheet; design tokens at the top, light theme overrides, then responsive rules.
 - `vercel.json` - security headers (CSP etc.); `vite preview` sends the same ones.
 - `tests/unit` (Vitest), `tests/e2e` (Playwright), `tests/mock-plex` (fake Plex server).

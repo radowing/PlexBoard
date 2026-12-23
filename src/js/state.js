@@ -56,6 +56,7 @@ export const state = {
   statsRange: null, // a key of STATS_RANGES; null until the tab first loads
   statsAdminUsername: null,
   accountsMap: {},
+  accountThumbs: {}, // account ID -> address of the profile picture
   accountsMapPromise: null,
   currentAccountIds: null, // Set of account IDs that can use the server now; null = unknown
   currentAccountIdsPromise: null,

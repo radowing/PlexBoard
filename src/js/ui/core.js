@@ -91,14 +91,7 @@ export function updateThemeToggleIcon() {
   renderInto(trusted(state.theme === 'light' ? SUN_ICON : MOON_ICON), btn);
 }
 
-/** A coloured circle with the first letter of a user's name. */
-export function initialAvatar(name) {
-  const color = getAvatarColor(name);
-  return html`<span class="user-avatar" aria-hidden="true" style=${`background-color: ${color}`}
-    >${name.charAt(0)}</span
-  >`;
-}
-
+/** A colour for a user, the same every time. */
 export function getAvatarColor(username) {
   if (!username) username = 'Unknown';
   if (state.avatarColorCache.has(username)) return state.avatarColorCache.get(username);

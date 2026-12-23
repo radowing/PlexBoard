@@ -19,13 +19,14 @@ export const DEMO_SERVER = {
 export const DEMO_OWNER_NAME = 'Alex';
 
 /** Server accounts. 0 is how Plex reports the owner in some rows. */
+/** Nikos and Theo have no picture, so their initial shows. */
 export const ACCOUNTS = [
   { id: 0, name: '' },
-  { id: 1, name: 'alex' },
-  { id: 2, name: 'maria' },
+  { id: 1, name: 'alex', thumb: '/demo/avatar/1' },
+  { id: 2, name: 'maria', thumb: '/demo/avatar/2' },
   { id: 3, name: 'nikos' },
-  { id: 4, name: 'sam' },
-  { id: 5, name: 'jules' },
+  { id: 4, name: 'sam', thumb: '/demo/avatar/4' },
+  { id: 5, name: 'jules', thumb: '/demo/avatar/5' },
   // Theo watched here but no longer has access: left out of the History filter.
   { id: 6, name: 'theo' },
 ];
