@@ -23,6 +23,7 @@ A client-only PWA dashboard for a Plex Media Server: vanilla JS (ES modules), li
 - `src/js/plays.js` - loads plays through that store, for Stats and History. `src/js/historyFilters.js` - the History filters, titles and day groups (pure).
 - `src/js/currentAccounts.js` - reads plex.tv `/api/users` for the History user filter, and profile pictures from it and `/api/home/users`.
 - `src/js/recentlyAdded.js` - names and groups what `/library/recentlyAdded` lists, for the Overview (pure).
+- `src/js/playbackClock.js` - where a stream is between Plex's position reports (pure). `viewOffset` can be many seconds old: never show or compare it directly.
 - `src/js/sessionInfo.js` - how a stream is delivered (pure). While Plex transcodes, a session's `Media` is what it sends; the file is in `state.sourceMedia`.
 - `src/js/pwa.js` - service worker registration (vite-plugin-pwa, configured in `vite.config.js`).
 - `src/js/ui/overview.js` - the sessions fetch, the stream count and when the slow cards reload. Its cards: `today.js`, `bandwidth.js`, `recentlyAdded.js`, `libraries.js`; the stream list is in `sessions.js`.

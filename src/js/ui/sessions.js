@@ -5,6 +5,7 @@
 import { state } from '../state.js';
 import { fetchSourceMedia } from '../api.js';
 import { episodeCode, playTitles, posterOf } from '../historyFilters.js';
+import { positionAt, updateClock } from '../playbackClock.js';
 import {
   METHOD_LABELS,
   describeStream,
@@ -87,97 +88,38 @@ const posterPlaceholder = html`<div class="session-thumb-placeholder">${filmIcon
 const picturesOf = ({ User }) =>
   [User?.thumb, ...(state.accountThumbs[User?.id] || [])].filter(Boolean);
 
-/** Playback position in ms: interpolated while playing, else as last reported. */
+/** Playback position in ms, between Plex's reports too (see playbackClock.js). */
 function liveOffset(stream) {
-  const tracker = state.progressTrackers.get(sessionKeyOf(stream));
-  if (!tracker) return stream.viewOffset || 0;
-  if (tracker.paused) return tracker.startOffset;
-  return Math.min(tracker.startOffset + (performance.now() - tracker.startTime), tracker.duration);
+  const clock = state.playbackClocks.get(sessionKeyOf(stream));
+  return clock ? positionAt(clock, performance.now()) : stream.viewOffset || 0;
 }
 
 // ── Progress Interpolation ────────────────────────────────────────────────────
 
 /**
- * Sync progress tracker anchors from fresh API data, then run a rAF loop that
- * re-renders the cards so progress bars move smoothly between polls.
- *
- * Strategy:
- *  - If the session is new or state changed → reset the anchor.
- *  - If still playing and drift vs interpolation < 5 s → keep the anchor.
- *  - If still paused → silently sync the offset.
- *
+ * Bring the playback clocks up to date with a poll, then run a rAF loop that
+ * re-renders the streams so progress bars move smoothly between polls.
  * @param {object[]} sessions - Array of session objects from the Plex API.
  */
 export function startProgressInterpolation(sessions) {
   const now = performance.now();
-  const activeKeys = new Set();
-
-  for (const s of sessions) {
-    const key = s.sessionKey || s.ratingKey;
-    if (!key) continue;
-    activeKeys.add(key);
-
-    const paused = s.Player && s.Player.state === 'paused';
-    const serverOffset = s.viewOffset || 0;
-    const duration = s.duration || 0;
-    const existing = state.progressTrackers.get(key);
-
-    if (existing) {
-      const pauseChanged = existing.paused !== paused;
-
-      if (!pauseChanged && !paused) {
-        // Still playing - check for drift before resetting the anchor.
-        const elapsed = now - existing.startTime;
-        const interpolated = Math.min(existing.startOffset + elapsed, existing.duration);
-        const drift = Math.abs(serverOffset - interpolated);
-
-        if (drift < 5000) {
-          // Within 5 s - preserve anchor to avoid bar jitter; just refresh duration.
-          state.progressTrackers.set(key, { ...existing, duration });
-          continue;
-        }
-      }
-
-      if (!pauseChanged && paused) {
-        // Still paused - sync offset silently.
-        state.progressTrackers.set(key, {
-          startOffset: serverOffset,
-          startTime: now,
-          duration,
-          paused,
-        });
-        continue;
-      }
-      // State changed or large drift → fall through to reset.
-    }
-
-    state.progressTrackers.set(key, {
-      startOffset: serverOffset,
-      startTime: now,
-      duration,
-      paused,
-    });
-  }
-
-  // Remove trackers for sessions that ended.
-  for (const k of state.progressTrackers.keys()) {
-    if (!activeKeys.has(k)) state.progressTrackers.delete(k);
-  }
+  const before = state.playbackClocks;
+  state.playbackClocks = new Map(
+    sessions.map((s) => [sessionKeyOf(s), updateClock(before.get(sessionKeyOf(s)), s, now)]),
+  );
 
   if (state.progressRafId) {
     cancelAnimationFrame(state.progressRafId);
     state.progressRafId = null;
   }
-  if (state.progressTrackers.size === 0) return;
+  if (state.playbackClocks.size === 0) return;
 
   function tick() {
     // The other list catches up with the next poll.
     if (state.activeTab === 'overview') renderStreamList();
     else renderSessionCards();
-    const anyRunning = [...state.progressTrackers.values()].some(
-      (t) => !t.paused && t.duration > 0,
-    );
-    if (anyRunning) state.progressRafId = requestAnimationFrame(tick);
+    if ([...state.playbackClocks.values()].some((clock) => clock.running))
+      state.progressRafId = requestAnimationFrame(tick);
   }
 
   state.progressRafId = requestAnimationFrame(tick);
@@ -261,7 +203,7 @@ function progressOf(stream) {
     ending = `Ends ${end.toLocaleTimeString(undefined, { timeStyle: 'short' })}`;
   }
   return {
-    position: `${format(offset)} / ${format(duration)}`,
+    position: duration > 0 ? `${format(offset)} / ${format(duration)}` : format(offset),
     ending,
     pct: duration > 0 ? Math.min(100, (offset / duration) * 100) : 0,
   };

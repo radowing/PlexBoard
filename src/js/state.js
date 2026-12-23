@@ -83,7 +83,7 @@ export const state = {
 
   // Sessions state
   allSessions: [],
-  progressTrackers: new Map(),
+  playbackClocks: new Map(), // session key -> PlaybackClock (see playbackClock.js)
   sourceMedia: {}, // ratingKey -> the file's Media versions; null while unknown
   progressRafId: null,
   sessionsFetchInFlight: false, // true while a /status/sessions poll is pending

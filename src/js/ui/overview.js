@@ -155,8 +155,8 @@ async function fetchSessions() {
     }
 
     state.allSessions = sessions;
+    startProgressInterpolation(sessions); // first: the cards show its positions
     renderActiveSessions(sessions);
-    startProgressInterpolation(sessions);
   } catch (err) {
     if (err instanceof PlexHttpError && err.status === 401) return;
     console.error('Fetch stats failed:', err);
