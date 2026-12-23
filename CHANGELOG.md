@@ -2,6 +2,10 @@
 
 What changed in PlexBoard, newest first. The hosted app at [plexboard-app.vercel.app](https://plexboard-app.vercel.app/) always runs the latest version from `main`.
 
+## Unreleased
+
+- **Fixed:** on phones the end of a tab could be hidden behind the bottom navigation bar (installed app on Android).
+
 ## Open-source release - December 2026
 
 - **Demo:** "Try the demo" on the sign-in screen, or [`/?demo`](https://plexboard-app.vercel.app/?demo), shows the whole app with made-up data, without a Plex account. Nothing leaves the page, and a stored sign-in is left alone.

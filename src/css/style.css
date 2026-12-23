@@ -2348,8 +2348,15 @@ body.light-theme .sessions-empty-state {
     font-size: 16px;
   }
 
-  /* App container stacks vertically; bottom padding reserves bottom nav space */
+  /* App container stacks vertically; bottom padding reserves bottom nav space.
+     It is pinned to the same box as the fixed nav instead of being sized with
+     100dvh: if the two disagree (seen in the installed app on Android), the
+     end of every tab is hidden behind the nav. */
   .app-container {
+    position: fixed;
+    inset: 0;
+    width: auto;
+    height: auto;
     flex-direction: column;
     overflow: hidden;
     padding-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px));
