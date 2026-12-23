@@ -97,8 +97,10 @@ export const state = {
 // ── Persistence: Duration Cache ──────────────────────────────────────────────
 // Persisted to localStorage so history and stats tabs don't re-fetch durations
 // for items already seen in previous sessions.
-const DURATION_CACHE_KEY = 'plexboard_duration_cache';
+const DURATION_CACHE_KEY = 'plexboard_durations';
 try {
+  // The first cache held seconds a thousand times too long for items under 100 s.
+  localStorage.removeItem('plexboard_duration_cache');
   state.durationCache = JSON.parse(localStorage.getItem(DURATION_CACHE_KEY)) || {};
 } catch (_) {
   state.durationCache = {};

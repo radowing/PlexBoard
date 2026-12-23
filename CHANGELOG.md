@@ -10,6 +10,8 @@ What changed in PlexBoard, newest first. The hosted app at [plexboard-app.vercel
   - One activity chart, split into TV, movies and music, that switches between plays and watch time. It replaces two charts and the content type ring.
   - Shows, movies and artists have a list each, so shows no longer crowd out the rest. Platforms are a list with bars instead of a ring.
   - Chart colours that stay apart with colour blindness, in both themes.
+- **Fixed:** anything shorter than 100 seconds (a short track, a trailer) counted a thousand times too long, up to 27 hours a play, in Stats, History and the CSV export. Lengths stored in the browser are fetched again once.
+- Stats say how much of the watch time is estimated: titles deleted from the server count with a typical length.
 - Stats count whole calendar days, today included, so the charts add up to the totals. Before, the 30 days began at the current time of day and the first few hours were in the totals but on no bar.
 - Stats ask Plex for title lengths in groups of 50 instead of one by one, and no longer again after every reload.
 - The demo has two years of history.

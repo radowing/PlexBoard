@@ -3,7 +3,13 @@
 // the lookup tables; functions can't cross into a worker, so they're rebuilt
 // here from statsAggregate.js.
 
-import { aggregateStats, itemDurationSec, accountNameFor, platformFor } from './statsAggregate.js';
+import {
+  aggregateStats,
+  itemDurationSec,
+  knownDurationSec,
+  accountNameFor,
+  platformFor,
+} from './statsAggregate.js';
 
 self.onmessage = ({ data }) => {
   const { id, history, previous, days, now, durationCache, accountsMap, ownerName, devicesMap } =
@@ -14,6 +20,7 @@ self.onmessage = ({ data }) => {
       now: new Date(now),
       previous,
       getDuration: (r) => itemDurationSec(r, durationCache),
+      isEstimated: (r) => knownDurationSec(r, durationCache) === null,
       getUser: (r) => accountNameFor(r, accountsMap, ownerName),
       getPlatform: (r) => platformFor(r, devicesMap),
     });

@@ -61,7 +61,7 @@ function cacheMetadata(key, metadata) {
   state.thumbCache[key] = thumb || null;
   state.yearCache[key] = metadata.year || null;
   const durMs = parseInt(metadata.duration) || 0;
-  state.durationCache[key] = durMs > 0 ? Math.floor(durMs > 100000 ? durMs / 1000 : durMs) : null;
+  state.durationCache[key] = durMs > 0 ? Math.floor(durMs / 1000) : null;
 }
 
 /** Remember that an item no longer exists, so it isn't requested again. */

@@ -38,6 +38,25 @@ test('stats KPIs match the last 30 days of mock history', async ({ page, request
   await expect(page.locator('#statsErrorBanner')).toBeHidden();
 });
 
+test('watch time is the length of every play, added up', async ({ page, request }) => {
+  const recent = (await mockHistory(request)).filter((r) => r.viewedAt >= startOf(30));
+  const lengths = new Map();
+  for (const key of new Set(recent.map((r) => r.ratingKey))) {
+    const res = await request.get(`${MOCK_URL}/library/metadata/${key}?X-Plex-Token=${MOCK_TOKEN}`);
+    const ms = res.ok() ? (await res.json()).MediaContainer.Metadata[0].duration : 0;
+    lengths.set(key, ms ? ms / 1000 : 6000); // the deleted item is a movie
+  }
+  const seconds = recent.reduce((sum, r) => sum + lengths.get(r.ratingKey), 0);
+
+  await page.goto('/');
+  await openTab(page, 'stats');
+  const hours = Math.floor(seconds / 3600);
+  await expect(page.locator('#statsKpiWatchTime')).toHaveText(
+    `${Math.floor(hours / 24)}d ${hours % 24}h`,
+  );
+  await expect(page.locator('#statsKpiEstimated')).toHaveText(/^\d+% estimated$/);
+});
+
 test('the range picker changes every number, and is remembered', async ({ page, request }) => {
   const all = await mockHistory(request);
   await page.goto('/');

@@ -45,6 +45,12 @@ describe('fetchDurations', () => {
     expect(asked).toHaveLength(3); // all cached
   });
 
+  it('reads short lengths as milliseconds too', async () => {
+    serve({ 1: 95_000, 2: 30_000 });
+    await fetchDurations(['1', '2']);
+    expect(state.durationCache).toEqual({ 1: 95, 2: 30 });
+  });
+
   it('remembers the ones that were deleted', async () => {
     serve({ 1: 600_000, 2: 900_000 });
     await fetchDurations(['1', '2', '3']);

@@ -2,7 +2,13 @@
 // Aggregate in a Web Worker (stats.worker.js) so a long history doesn't block
 // the page; fall back to the main thread when workers are unavailable.
 
-import { aggregateStats, itemDurationSec, accountNameFor, platformFor } from './statsAggregate.js';
+import {
+  aggregateStats,
+  itemDurationSec,
+  knownDurationSec,
+  accountNameFor,
+  platformFor,
+} from './statsAggregate.js';
 
 /** @type {Worker|null|undefined} undefined = not tried yet, null = unavailable */
 let worker;
@@ -52,6 +58,7 @@ export function computeStats(history, input) {
       now: new Date(input.now),
       previous: input.previous,
       getDuration: (r) => itemDurationSec(r, input.durationCache),
+      isEstimated: (r) => knownDurationSec(r, input.durationCache) === null,
       getUser: (r) => accountNameFor(r, input.accountsMap, input.ownerName),
       getPlatform: (r) => platformFor(r, input.devicesMap),
     });

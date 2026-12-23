@@ -220,6 +220,8 @@ function renderStats(agg, range) {
   setText('statsKpiPlays', totals.plays.toLocaleString());
   setText('statsKpiAvgDaily', `${agg.avgDaily} a day`);
   setText('statsKpiWatchTime', formatStatsDuration(totals.durationSec));
+  const estimated = Math.round((totals.estimatedSec / totals.durationSec) * 100) || 0;
+  setText('statsKpiEstimated', estimated > 0 ? `${estimated}% estimated` : '');
   setText('statsKpiUsers', totals.users.toLocaleString());
   setText('statsKpiTitles', totals.titles.toLocaleString());
 

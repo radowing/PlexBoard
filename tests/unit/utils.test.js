@@ -71,14 +71,9 @@ describe('formatDuration', () => {
     expect(formatDuration(999, 'ms')).toBe('0s');
   });
 
-  it('auto-detects milliseconds above 100000', () => {
-    expect(formatDuration(5_400_000)).toBe('1h 30m');
-    expect(formatDuration(5400)).toBe('1h 30m');
-  });
-
   it('returns 0s for nothing', () => {
-    expect(formatDuration(0)).toBe('0s');
-    expect(formatDuration(undefined)).toBe('0s');
+    expect(formatDuration(0, 'ms')).toBe('0s');
+    expect(formatDuration(undefined, 'ms')).toBe('0s');
   });
 });
 

@@ -176,7 +176,23 @@ describe('aggregateStats', () => {
     ];
     const agg = aggregateStats([], { ...options, previous });
     expect(agg.totals.plays).toBe(0);
-    expect(agg.previousTotals).toEqual({ plays: 2, durationSec: 120, users: 2, titles: 1 });
+    expect(agg.previousTotals).toEqual({
+      plays: 2,
+      durationSec: 120,
+      estimatedSec: 0,
+      users: 2,
+      titles: 1,
+    });
+  });
+
+  it('says how much of the time is estimated', () => {
+    const history = [
+      { type: 'movie', ratingKey: '1', duration: 5400 },
+      { type: 'movie', ratingKey: '2', duration: 600 },
+    ];
+    const agg = aggregateStats(history, { ...options, isEstimated: (r) => r.ratingKey === '2' });
+    expect(agg.totals.durationSec).toBe(6000);
+    expect(agg.totals.estimatedSec).toBe(600);
   });
 
   it('keeps the five most played titles', () => {
@@ -217,7 +233,8 @@ describe('lookups', () => {
   it('itemDurationSec prefers the row, then the cache, then a typical length', async () => {
     const { itemDurationSec } = await import('../../src/js/statsAggregate.js');
     expect(itemDurationSec({ duration: 5_400_000 }, {})).toBe(5400);
-    expect(itemDurationSec({ duration: 1800 }, {})).toBe(1800);
+    // Short items are in milliseconds too: this one once counted as 26 hours.
+    expect(itemDurationSec({ type: 'track', duration: 95_000 }, {})).toBe(95);
     expect(itemDurationSec({ ratingKey: '7' }, { 7: 123 })).toBe(123);
     expect(itemDurationSec({ ratingKey: '7', type: 'movie' }, { 7: null })).toBe(6000);
     expect(itemDurationSec({ type: 'episode' }, {})).toBe(2400);

@@ -774,6 +774,7 @@ h3 {
 
 .stats-kpi-line {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 8px;
   white-space: nowrap;

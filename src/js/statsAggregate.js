@@ -12,18 +12,27 @@ import { buildBuckets } from './statsRanges.js';
 // the aggregation can run in a Web Worker (see stats.worker.js).
 
 /**
- * Seconds watched for a history row: its own duration, else the metadata
- * cache, else a typical length for its type.
+ * The length Plex knows for a history row, in seconds: the row's own, else the
+ * one in the metadata cache. Null when neither has it, as for deleted items.
+ * @param {object} item
+ * @param {Record<string, number|null>} durationCache - ratingKey -> seconds
+ */
+export function knownDurationSec(item, durationCache) {
+  // Plex always gives milliseconds, for a 30-second track too.
+  if (item.duration > 0) return Math.floor(item.duration / 1000);
+  return (item.ratingKey ? durationCache[item.ratingKey] : null) ?? null;
+}
+
+/**
+ * Seconds counted for a history row: its known length, else a typical one for
+ * its type. Plex doesn't say how much of it was watched.
  * @param {object} item
  * @param {Record<string, number|null>} durationCache - ratingKey -> seconds
  */
 export function itemDurationSec(item, durationCache) {
   if (!item) return 0;
-  if (item.duration && item.duration > 0) {
-    return item.duration > 100000 ? Math.floor(item.duration / 1000) : Math.floor(item.duration);
-  }
-  const cached = item.ratingKey ? durationCache[item.ratingKey] : undefined;
-  if (cached !== undefined && cached !== null) return cached;
+  const known = knownDurationSec(item, durationCache);
+  if (known !== null) return known;
   if (item.type === 'movie') return 6000;
   if (item.type === 'episode') return 2400;
   if (item.type === 'track') return 210;
@@ -88,16 +97,19 @@ const top = (tally, n) =>
     .slice(0, n);
 
 /** The headline numbers of some plays. */
-function totalsOf(rows, getDuration, getUser) {
+function totalsOf(rows, { getDuration, getUser, isEstimated }) {
   let durationSec = 0;
+  let estimatedSec = 0;
   const users = new Set();
   const titles = new Set();
   for (const r of rows) {
-    durationSec += getDuration(r);
+    const sec = getDuration(r);
+    durationSec += sec;
+    if (isEstimated(r)) estimatedSec += sec;
     users.add(getUser(r));
     titles.add(titleOf(r).key);
   }
-  return { plays: rows.length, durationSec, users: users.size, titles: titles.size };
+  return { plays: rows.length, durationSec, estimatedSec, users: users.size, titles: titles.size };
 }
 
 /**
@@ -106,6 +118,7 @@ function totalsOf(rows, getDuration, getUser) {
  * @property {Date} [now] - "Today"; defaults to the current time.
  * @property {object[]|null} [previous] - Plays of the period before, to compare with.
  * @property {(row: object) => number} getDuration - Seconds watched for a row.
+ * @property {(row: object) => boolean} [isEstimated] - Whether that is a typical length.
  * @property {(row: object) => string} getUser - Display name of the row's account.
  * @property {(row: object) => string} getPlatform - Platform label for the row's device.
  */
@@ -122,7 +135,15 @@ function totalsOf(rows, getDuration, getUser) {
  */
 export function aggregateStats(
   history,
-  { days, now = new Date(), previous = null, getDuration, getUser, getPlatform },
+  {
+    days,
+    now = new Date(),
+    previous = null,
+    getDuration,
+    isEstimated = () => false,
+    getUser,
+    getPlatform,
+  },
 ) {
   const { unit, buckets, bucketOfDay } = buildBuckets(days, now);
   const byType = Object.fromEntries(
@@ -172,10 +193,11 @@ export function aggregateStats(
     }
   }
 
-  const totals = totalsOf(history, getDuration, getUser);
+  const lookups = { getDuration, getUser, isEstimated };
+  const totals = totalsOf(history, lookups);
   return {
     totals,
-    previousTotals: previous && totalsOf(previous, getDuration, getUser),
+    previousTotals: previous && totalsOf(previous, lookups),
     avgDaily: days > 0 ? (totals.plays / days).toFixed(1) : '0',
     bucketUnit: unit,
     buckets,

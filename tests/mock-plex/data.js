@@ -55,6 +55,14 @@ const TRACKS = [
     parentTitle: 'Low Water',
     duration: 215_000,
   },
+  // Under 100 seconds, and still in milliseconds.
+  {
+    ratingKey: '301',
+    title: 'Interlude',
+    grandparentTitle: 'The Breakers',
+    parentTitle: 'Low Water',
+    duration: 95_000,
+  },
 ];
 
 /** Tiny deterministic PRNG (mulberry32). */
@@ -138,8 +146,9 @@ export function lookupMetadata(ratingKey) {
     if (!movie.duration) return null;
     return { ...movie, type: 'movie', thumb: `/library/metadata/${ratingKey}/thumb/1` };
   }
-  if (ratingKey.startsWith('300')) {
-    return { ...TRACKS[0], type: 'track', parentThumb: '/library/metadata/30/thumb/1' };
+  const track = TRACKS.find((t) => t.ratingKey === ratingKey);
+  if (track) {
+    return { ...track, type: 'track', parentThumb: '/library/metadata/30/thumb/1' };
   }
   const show = SHOWS.find((s) => ratingKey.startsWith(s.grandparentRatingKey));
   if (show) {
