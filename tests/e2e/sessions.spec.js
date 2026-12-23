@@ -185,19 +185,21 @@ test('progress never steps back while Plex repeats an old position', async ({ pa
   expect(widths.at(-1)).toBeGreaterThan(widths[0]);
 });
 
-test('devices start under the title on every card, whatever the name', async ({ page }) => {
+test('the device is under the title, and its line at the edge of the poster', async ({ page }) => {
   const cards = page.locator('#sessionsGrid .session-card');
   await expect(cards).toHaveCount(3);
   const offsets = await cards.evaluateAll((els) =>
     els.map((card) => {
-      const leftOf = (part) => card.querySelector(part).getBoundingClientRect().left;
-      const { paddingLeft, borderLeftWidth } = getComputedStyle(
-        card.querySelector('.session-device'),
-      );
-      const text =
-        leftOf('.session-device') + parseFloat(paddingLeft) + parseFloat(borderLeftWidth);
-      return Math.round(text - leftOf('.session-main-title'));
+      const boxOf = (part) => card.querySelector(part).getBoundingClientRect();
+      const device = card.querySelector('.session-device');
+      const style = getComputedStyle(device);
+      const lineEnd = device.getBoundingClientRect().left + parseFloat(style.borderLeftWidth);
+      const text = lineEnd + parseFloat(style.paddingLeft);
+      return [
+        lineEnd - boxOf('.session-thumb-col').right,
+        text - boxOf('.session-main-title').left,
+      ].map((offset) => Math.abs(Math.round(offset * 10) / 10));
     }),
   );
-  expect(offsets).toEqual([0, 0, 0]);
+  expect(offsets).toEqual(Array(3).fill([0, 0]));
 });

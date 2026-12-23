@@ -1865,17 +1865,19 @@ a.btn-secondary {
   gap: 8px;
   border-top: 1px solid var(--border);
   background-color: var(--bg-surface-elevated);
-  padding: 5px var(--card-gap) 6px;
+  /* The picture is as far from the side as from the top and bottom */
+  padding: 6px var(--card-gap) 6px 6px;
 }
 
-/* The device starts right under the title, whatever the name before it, with a
-   thin line between the two. The name gets what the picture (20px), the gaps
-   (6px) and the line's side of the device leave. */
+/* The line before the device goes on from the edge of the poster, and the device
+   starts right under the title. The name has what is left of the poster's width
+   after the footer's padding (6px), the picture (20px), two gaps (5px) and the
+   line. */
 .session-user {
   display: grid;
-  grid-template-columns: 20px calc(var(--poster-width) - 38px) minmax(0, 1fr);
+  grid-template-columns: 20px calc(var(--poster-width) - 37px) minmax(0, 1fr);
   align-items: center;
-  column-gap: 6px;
+  column-gap: 5px;
   min-width: 0;
 }
 
@@ -1897,7 +1899,7 @@ a.btn-secondary {
 
 .session-device {
   min-width: 0;
-  padding-left: 5px;
+  padding-left: var(--card-gap);
   border-left: 1px solid var(--border-hover);
   font-size: var(--font-xs);
   color: var(--text-muted);
