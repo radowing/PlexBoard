@@ -156,6 +156,11 @@ export function lookupMetadata(ratingKey) {
       ratingKey,
       type: 'episode',
       duration: show.duration,
+      // Two versions of the file; the session plays the second.
+      Media: [
+        { id: 20, videoResolution: '4k', videoCodec: 'hevc', audioCodec: 'eac3' },
+        { id: 21, videoResolution: '1080', videoCodec: 'hevc', audioCodec: 'aac' },
+      ],
       grandparentThumb: `/library/metadata/${show.grandparentRatingKey}/thumb/1`,
     };
   }
@@ -180,7 +185,7 @@ export function buildSessions(origin) {
       thumb: '/library/metadata/100/thumb/1',
       User: { id: '1', title: 'owner', thumb: `${origin}/avatar/owner.png` },
       Player: { title: 'Living Room TV', product: 'Plex for Samsung', state: 'playing' },
-      Session: { bandwidth: 12000, location: 'lan' },
+      Session: { id: 'session-1', bandwidth: 12000, location: 'lan' },
       Media: [{ videoResolution: '4k', videoCodec: 'hevc', audioCodec: 'eac3' }],
     },
     {
@@ -197,12 +202,16 @@ export function buildSessions(origin) {
       // This avatar 404s, so the page must fall back to the initial.
       User: { id: '3', title: `mallory ${XSS}`, thumb: `${origin}/avatar/missing.png` },
       Player: { title: `Laptop ${XSS}`, product: 'Plezy', state: 'playing' },
-      Session: { bandwidth: 4000, location: 'wan' },
-      Media: [{ videoResolution: '1080', videoCodec: 'h264', audioCodec: 'aac' }],
+      Session: { id: 'session-2', bandwidth: 4000, location: 'wan' },
+      // While Plex transcodes, Media is what it sends. The file is in lookupMetadata().
+      Media: [{ id: 21, videoResolution: '720', videoCodec: 'h264', audioCodec: 'aac' }],
       TranscodeSession: {
         videoDecision: 'transcode',
         audioDecision: 'copy',
-        height: 720,
+        sourceVideoCodec: 'hevc',
+        videoCodec: 'h264',
+        width: 1280,
+        height: 536,
         audioCodec: 'aac',
       },
     },
@@ -215,7 +224,7 @@ export function buildSessions(origin) {
       parentThumb: '/library/metadata/30/thumb/1',
       User: { id: '2', title: 'alice' },
       Player: { title: "Alice's iPhone", product: 'Plexamp', state: 'paused' },
-      Session: { bandwidth: 320, location: 'lan' },
+      Session: { id: 'session-3', bandwidth: 320, location: 'lan' },
       Media: [{ audioCodec: 'flac' }],
     },
   ];
@@ -236,4 +245,10 @@ export const PLEX_TV_USERS_XML = `<?xml version="1.0" encoding="UTF-8"?>
   <User id="3" title="mallory" username="mallory" home="0">
     <Server id="102" serverId="10" machineIdentifier="another-server" name="Other" owned="1" pending="0"/>
   </User>
+</MediaContainer>`;
+
+/** plex.tv's list of the mock owner's Plex Home: the only place with alice's picture. */
+export const PLEX_TV_HOME_XML = `<?xml version="1.0" encoding="UTF-8"?>
+<MediaContainer friendlyName="myPlex" identifier="com.plexapp.plugins.myplex" size="1">
+  <User id="2" title="alice" admin="0" restricted="1" thumb="http://127.0.0.1:32400/avatar/alice.png"/>
 </MediaContainer>`;

@@ -17,6 +17,7 @@ for (const theme of ['dark', 'light']) {
         await openTab(page, tab);
         if (tab === 'history') await expect(page.locator('#historyList .play-row')).toHaveCount(20);
         if (tab === 'stats') await expect(page.locator('#statsShows .rank-row')).toHaveCount(5);
+        if (tab === 'sessions') await page.locator('.session-card').nth(1).click(); // the details
         // Let entrance animations finish, so colours are measured at rest.
         await page.waitForTimeout(600);
 
@@ -27,6 +28,7 @@ for (const theme of ['dark', 'light']) {
           v.nodes.map((n) => `${tab}: ${n.target.join(' ')} - ${n.any[0]?.message}`),
         );
         expect(problems).toEqual([]);
+        if (tab === 'sessions') await page.keyboard.press('Escape');
       }
     });
 

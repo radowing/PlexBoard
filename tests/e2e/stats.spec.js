@@ -322,7 +322,8 @@ test('users have their picture, or an initial when it does not load', async ({ p
   const avatarOf = (name) =>
     page.locator('#statsUsers .rank-row', { hasText: name }).locator('.user-avatar');
   await expect(avatarOf('Mock Owner').locator('img')).toHaveCount(1);
-  await expect(avatarOf('alice')).toHaveText('a'); // has none
+  // A Plex Home profile: only the Home's own list has the picture.
+  await expect(avatarOf('alice').locator('img')).toHaveCount(1);
   await expect(avatarOf('mallory')).toHaveText('m'); // answers 404
   await expect(avatarOf('mallory').locator('img')).toHaveCount(0);
 });

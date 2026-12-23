@@ -9,6 +9,7 @@
 //   'poll'         ()       - time to refresh live data
 //   'unauthorized' ()       - the server rejected the stored token
 //   'signedOut'    ()       - the user signed out: drop what the tabs show
+//   'pictures'     ()       - more profile pictures became known
 //   'showHistory'  (filters) - open the History tab, narrowed down to these
 
 /** @type {Map<string, Set<Function>>} */

@@ -33,14 +33,21 @@ export function initDOMCache() {
   state.DOM.statusDot = document.getElementById('statusDot');
   state.DOM.globalCorsWarning = document.getElementById('globalCorsWarning');
   state.DOM.sessionsGrid = document.getElementById('sessionsGrid');
-  state.DOM.sessionsCountBadge = document.getElementById('sessionsCountBadge');
+  state.DOM.sessionsSummary = document.getElementById('sessionsSummary');
   state.DOM.overviewMiniList = document.getElementById('overviewMiniSessionsList');
   state.DOM.retryCountdown = document.getElementById('retryCountdown');
   state.DOM.btnRetryConnection = document.getElementById('btnRetryConnection');
 }
 
+/** How far down each tab was left. They share one scrolling element. */
+const scrollPositions = new Map();
+
+export const forgetScrollPositions = () => scrollPositions.clear();
+
 export function switchTab(tabId) {
   if (state.activeTab === tabId && tabId !== 'history') return;
+  const scroller = document.querySelector('.main-content');
+  scrollPositions.set(state.activeTab, scroller.scrollTop);
   state.activeTab = tabId;
 
   document.querySelectorAll('.sidebar-nav-item').forEach((btn) => {
@@ -50,6 +57,7 @@ export function switchTab(tabId) {
   document.querySelectorAll('.tab-view').forEach((view) => {
     view.classList.toggle('active', view.id === `view-${tabId}`);
   });
+  scroller.scrollTop = scrollPositions.get(tabId) ?? 0;
 
   emit('tab', tabId);
 }

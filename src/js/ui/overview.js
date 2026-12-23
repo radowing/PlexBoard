@@ -7,6 +7,7 @@ import { state } from '../state.js';
 import { ensureAccountsMapLoaded } from '../api.js';
 import { setVisible } from './core.js';
 import { serverGet, PlexHttpError } from '../http.js';
+import { playbackMethod } from '../sessionInfo.js';
 import { renderActiveSessions, startProgressInterpolation } from './sessions.js';
 
 /** Font family applied to all Chart.js axes / legends in this module. */
@@ -207,12 +208,7 @@ async function fetchSessions() {
       if (isLocal) totalLanBw += bw;
       else totalWanBw += bw;
 
-      if (session.TranscodeSession) {
-        const ts = session.TranscodeSession;
-        if (ts.videoDecision === 'transcode' || ts.audioDecision === 'transcode') {
-          transcodeCount++;
-        }
-      }
+      if (playbackMethod(session) === 'transcode') transcodeCount++;
     }
 
     // Only write to the DOM when the displayed value actually changes.

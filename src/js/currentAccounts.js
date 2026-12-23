@@ -45,3 +45,21 @@ export function parseCurrentAccountIds(xml, machineId) {
   }
   return ids;
 }
+
+/**
+ * The people in a list from plex.tv: friends and shared users (`/api/users`)
+ * or the members of a Plex Home (`/api/home/users`).
+ * @param {string} xml
+ * @returns {{ id: string, name: string, thumb: string }[]} Those with a picture.
+ */
+export function parsePictures(xml) {
+  if (!xml) return [];
+  const doc = new DOMParser().parseFromString(xml, 'application/xml');
+  return [...doc.getElementsByTagName('User')]
+    .map((user) => ({
+      id: user.getAttribute('id') || '',
+      name: user.getAttribute('title') || user.getAttribute('username') || '',
+      thumb: user.getAttribute('thumb') || '',
+    }))
+    .filter((user) => user.thumb);
+}

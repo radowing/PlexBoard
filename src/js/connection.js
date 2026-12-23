@@ -6,7 +6,7 @@
 import { emit } from './events.js';
 import { state } from './state.js';
 import { plexRequest, PLEX_TV } from './http.js';
-import { setFeedbackMessage, setVisible, switchTab } from './ui/core.js';
+import { setFeedbackMessage, setVisible, forgetScrollPositions, switchTab } from './ui/core.js';
 import { fetchLatestStats } from './ui/overview.js';
 import { fetchLibraries } from './ui/libraries.js';
 import { stopTimers } from './timers.js';
@@ -378,6 +378,7 @@ export function disconnectServer() {
   state.connectionStatus = 'disconnected';
   state.accountsMap = {};
   state.accountThumbs = {};
+  state.sourceMedia = {};
   state.accountsMapPromise = null;
   state.currentAccountIds = null;
   state.currentAccountIdsPromise = null;
@@ -407,6 +408,7 @@ export function disconnectServer() {
   setVisible(document.getElementById('setupFeedback'), false);
 
   switchTab('overview');
+  forgetScrollPositions();
 
   showSetupModal();
 }

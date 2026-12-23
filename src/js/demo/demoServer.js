@@ -28,6 +28,10 @@ const LATENCY_MS = 120;
 /** @type {object[]|null} Built on first use, then kept for the visit. */
 let history = null;
 
+/** Sessions stopped from the page: they stay away until a reload. */
+const stopped = new Set();
+const runningSessions = (timeMs) => buildSessions(timeMs).filter((s) => !stopped.has(s.Session.id));
+
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const json = (body, status = 200) =>
@@ -40,7 +44,7 @@ const notFound = () => json({ error: 'Not found' }, 404);
 /** Answers for plex.tv. */
 function plexTv(path) {
   if (path === '/api/v2/user') return json({ friendly_name: DEMO_OWNER_NAME, username: 'alex' });
-  if (path === '/api/users') {
+  if (path === '/api/users' || path === '/api/home/users') {
     return new Response(plexTvUsersXml(), { headers: { 'Content-Type': 'application/xml' } });
   }
   return notFound();
@@ -51,8 +55,13 @@ function mediaServer(path, query) {
   if (path === '/' || path === '/identity') return container({ ...DEMO_SERVER });
 
   if (path === '/status/sessions') {
-    const sessions = buildSessions(Date.now());
+    const sessions = runningSessions(Date.now());
     return container({ size: sessions.length, Metadata: sessions });
+  }
+
+  if (path === '/status/sessions/terminate') {
+    stopped.add(query.get('sessionId'));
+    return json({});
   }
 
   if (path === '/status/sessions/history/all') {
@@ -114,7 +123,7 @@ export async function demoFetch(url) {
 export function demoBandwidthAt(timeMs) {
   let lanKbps = 0;
   let wanKbps = 0;
-  for (const s of buildSessions(timeMs)) {
+  for (const s of runningSessions(timeMs)) {
     if (s.Session.location === 'lan') lanKbps += s.Session.bandwidth;
     else wanKbps += s.Session.bandwidth;
   }

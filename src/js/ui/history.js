@@ -25,6 +25,7 @@ import {
   isFiltered,
   needsLocalPlays,
   playTitles,
+  posterOf,
 } from '../historyFilters.js';
 import { rangeStartSec } from '../statsRanges.js';
 import { knownDurationSec } from '../statsAggregate.js';
@@ -272,6 +273,11 @@ function renderMessage(message) {
   setVisible(el('historyPager'), state.historyPage > 1); // keep the way back
 }
 
+/** Draw the list again, now that a profile picture turned up. */
+export function refreshHistoryPictures() {
+  if (el('historyList').querySelector('.play-row')) renderHistory();
+}
+
 /** Render the page in `state.historyCached` and the pager. */
 function renderHistory() {
   const total = state.historyTotalCount;
@@ -305,13 +311,6 @@ function renderHistory() {
   el('btnPrevHistory').disabled = state.historyPage === 1;
   el('btnNextHistory').disabled = state.historyPage >= pages;
   setVisible(el('historyPager'), pages > 1);
-}
-
-/** The upright poster (or album cover) a history row names, if any. */
-function posterOf(row) {
-  if (row.type === 'episode') return row.grandparentThumb || row.parentThumb || row.thumb;
-  if (row.type === 'track') return row.parentThumb || row.thumb || row.grandparentThumb;
-  return row.thumb;
 }
 
 const deviceOf = (row) => state.devicesMap[row.deviceID]?.name || row.device || '';

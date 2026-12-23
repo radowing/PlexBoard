@@ -95,6 +95,13 @@ export function playTitles(row, year = row.year) {
   return { title: row.title || kind, subtitle: join(' · ', kind, year) };
 }
 
+/** The upright poster (or album cover) a play or session names, if any. */
+export function posterOf(row) {
+  if (row.type === 'episode') return row.grandparentThumb || row.parentThumb || row.thumb;
+  if (row.type === 'track') return row.parentThumb || row.thumb || row.grandparentThumb;
+  return row.thumb;
+}
+
 /**
  * Split plays into the local days they were watched on, keeping their order.
  * @param {object[]} rows

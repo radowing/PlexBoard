@@ -200,6 +200,9 @@ export function lookupMetadata(ratingKey) {
       grandparentTitle: show.title,
       duration: show.duration,
       grandparentThumb: thumbOf(show.key),
+      Media: [
+        { videoResolution: '1080', videoCodec: 'hevc', audioCodec: 'eac3', audioChannels: 6 },
+      ],
     };
   }
   const album = ALBUMS.find((a) => ratingKey.startsWith(`${a.key}-`));
@@ -403,9 +406,14 @@ export function buildSessions(nowMs) {
       viewOffset: loopOffset(nowMs, movie.duration, 41 * MIN),
       thumb: thumbOf(movie.key),
       User: { id: '1', title: 'alex' },
-      Player: { title: 'Living Room TV', product: 'Plex for Samsung', state: 'playing' },
-      Session: { bandwidth: kbps(26000, 0), location: 'lan' },
-      Media: [{ videoResolution: '4k', videoCodec: 'hevc', audioCodec: 'eac3' }],
+      Player: {
+        title: 'Living Room TV',
+        product: 'Plex for Samsung',
+        version: '5.98',
+        state: 'playing',
+      },
+      Session: { bandwidth: kbps(26000, 0), location: 'lan', id: 'demo-session-1' },
+      Media: [{ videoResolution: '4k', videoCodec: 'hevc', audioCodec: 'eac3', audioChannels: 6 }],
     },
     {
       sessionKey: 'demo-2',
@@ -416,14 +424,36 @@ export function buildSessions(nowMs) {
       viewOffset: loopOffset(nowMs, show.duration, 12 * MIN),
       grandparentThumb: thumbOf(show.key),
       User: { id: '2', title: 'maria' },
-      Player: { title: "Maria's iPhone", product: 'Plex for iOS', state: 'playing' },
-      Session: { bandwidth: kbps(4200, 2), location: 'wan' },
-      Media: [{ videoResolution: '1080', videoCodec: 'h264', audioCodec: 'aac' }],
+      Player: {
+        title: "Maria's iPhone",
+        product: 'Plex for iOS',
+        version: '8.45',
+        state: 'playing',
+      },
+      Session: { bandwidth: kbps(4200, 2), location: 'wan', id: 'demo-session-2' },
+      // Like Plex, what is sent; lookupMetadata() has the file.
+      Media: [
+        {
+          videoResolution: '720',
+          videoCodec: 'h264',
+          audioCodec: 'aac',
+          audioChannels: 2,
+          Part: [{ Stream: [{ streamType: 3, selected: true, displayTitle: 'Greek (SRT)' }] }],
+        },
+      ],
       TranscodeSession: {
         videoDecision: 'transcode',
-        audioDecision: 'copy',
-        height: 720,
+        audioDecision: 'transcode',
+        subtitleDecision: 'burn',
+        sourceVideoCodec: 'hevc',
+        sourceAudioCodec: 'eac3',
+        videoCodec: 'h264',
         audioCodec: 'aac',
+        audioChannels: 2,
+        width: 1280,
+        height: 720,
+        speed: 3.4,
+        transcodeHwEncodingTitle: 'Intel Quick Sync',
       },
     },
     {
@@ -437,8 +467,8 @@ export function buildSessions(nowMs) {
       viewOffset: 97_000,
       parentThumb: thumbOf(album.key),
       User: { id: '3', title: 'nikos' },
-      Player: { title: "Nikos's Pixel", product: 'Plexamp', state: 'paused' },
-      Session: { bandwidth: 320, location: 'lan' },
+      Player: { title: "Nikos's Pixel", product: 'Plexamp', version: '4.12', state: 'paused' },
+      Session: { bandwidth: 320, location: 'lan', id: 'demo-session-3' },
       Media: [{ audioCodec: 'flac' }],
     },
     {
@@ -450,8 +480,13 @@ export function buildSessions(nowMs) {
       viewOffset: loopOffset(nowMs, show2.duration, 30 * MIN),
       grandparentThumb: thumbOf(show2.key),
       User: { id: '4', title: 'sam' },
-      Player: { title: 'Fire TV Stick', product: 'Plex for Fire TV', state: 'playing' },
-      Session: { bandwidth: kbps(9800, 4), location: 'wan' },
+      Player: {
+        title: 'Fire TV Stick',
+        product: 'Plex for Fire TV',
+        version: '10.29',
+        state: 'playing',
+      },
+      Session: { bandwidth: kbps(9800, 4), location: 'wan', id: 'demo-session-4' },
       Media: [{ videoResolution: '1080', videoCodec: 'hevc', audioCodec: 'ac3' }],
       TranscodeSession: { videoDecision: 'copy', audioDecision: 'copy' },
     },
@@ -472,8 +507,8 @@ export function buildSessions(nowMs) {
       viewOffset: Math.floor(into * 1000),
       thumb: thumbOf(film.key),
       User: { id: '5', title: 'jules' },
-      Player: { title: 'MacBook Air', product: 'Plex Web', state: 'playing' },
-      Session: { bandwidth: kbps(7600, 6), location: 'lan' },
+      Player: { title: 'MacBook Air', product: 'Plex Web', version: '4.145', state: 'playing' },
+      Session: { bandwidth: kbps(7600, 6), location: 'lan', id: 'demo-session-5' },
       Media: [{ videoResolution: '1080', videoCodec: 'h264', audioCodec: 'aac' }],
     });
   }
