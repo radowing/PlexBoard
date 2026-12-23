@@ -477,7 +477,7 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* "Demo" next to the version while the demo runs (src/js/demo.js) */
+/* "Demo" next to the version while the demo runs (src/js/demo/demo.js) */
 .demo-badge {
   font-size: var(--font-xs);
   font-weight: 600;
@@ -2539,7 +2539,7 @@ button.play-user-name:hover,
   grid-column: span 3;
 }
 
-/* Tooltip (src/js/ui/tooltip.js) */
+/* Tooltip (src/js/ui/shared/tooltip.js) */
 .tooltip {
   position: fixed;
   top: 0;
@@ -2816,6 +2816,10 @@ body.light-theme {
   --error-light: rgba(185, 28, 28, 0.08);
 
   /* Chart colours: at least 3:1 against the light surfaces. */
+  /* Again: var() was filled in on :root, with the dark theme's colours. */
+  --method-play: var(--success-fg);
+  --method-stream: var(--text-muted);
+  --method-transcode: var(--warning-fg);
   --type-episode: #c28a0a;
   --type-movie: #2b88bf;
   --type-track: #c94277;
