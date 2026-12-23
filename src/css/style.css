@@ -1833,6 +1833,61 @@ a.btn-secondary {
   gap: 12px;
 }
 
+.stats-header h2 {
+  flex: 1;
+  white-space: nowrap;
+}
+
+.stats-range-spinner {
+  width: 12px;
+  height: 12px;
+  margin-left: 4px;
+}
+
+/* Time range: one row of buttons, the picked one raised */
+.range-picker {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.range-picker button {
+  padding: 5px 11px;
+  background: none;
+  border: none;
+  border-radius: var(--radius-xs);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: var(--font-xs);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
+}
+
+.range-picker button:hover {
+  color: var(--text-primary);
+}
+
+.range-picker button[aria-pressed='true'] {
+  color: var(--text-primary);
+  background-color: var(--bg-surface-active);
+}
+
+/* Dimmed while another range loads. The delay keeps a quick change from flashing. */
+#statsContent {
+  transition: opacity 0.15s ease;
+}
+
+#statsContent.is-stale {
+  opacity: 0.45;
+  transition-delay: 0.2s;
+}
+
 .stats-row {
   display: grid;
   gap: 14px;
@@ -2533,6 +2588,17 @@ body.light-theme .sessions-empty-state {
   .history-table th:nth-child(4),
   .history-table td:nth-child(4) {
     display: none;
+  }
+
+  /* Range picker on its own row, under the title and Refresh */
+  .range-picker {
+    order: 1;
+    width: 100%;
+  }
+
+  .range-picker button {
+    flex: 1;
+    padding: 9px 0;
   }
 
   /* 2-column Stats KPI strip */

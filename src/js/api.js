@@ -39,18 +39,8 @@ async function fetchItemMetadata(key) {
     });
     const metadata = data.MediaContainer?.Metadata?.[0];
     if (metadata) {
-      // Cache thumb from full metadata (history endpoint omits these fields)
-      const thumb =
-        metadata.type === 'track'
-          ? metadata.parentThumb || metadata.thumb || metadata.grandparentThumb
-          : metadata.thumb || metadata.parentThumb || metadata.grandparentThumb;
-      state.thumbCache[key] = thumb || null;
-      state.yearCache[key] = metadata.year || null;
-      if (metadata.duration) {
-        const durMs = parseInt(metadata.duration);
-        state.durationCache[key] = durMs > 100000 ? Math.floor(durMs / 1000) : Math.floor(durMs);
-        return;
-      }
+      cacheMetadata(key, metadata);
+      return;
     }
   } catch (err) {
     if (!(err instanceof PlexHttpError && err.status === 404)) {
@@ -58,7 +48,24 @@ async function fetchItemMetadata(key) {
       return;
     }
   }
-  // Deleted or without a duration: remember, so it isn't requested again.
+  cacheAsDeleted(key);
+}
+
+/** Fill the caches from an item's full metadata; fields it lacks become null. */
+function cacheMetadata(key, metadata) {
+  // The history endpoint omits these fields.
+  const thumb =
+    metadata.type === 'track'
+      ? metadata.parentThumb || metadata.thumb || metadata.grandparentThumb
+      : metadata.thumb || metadata.parentThumb || metadata.grandparentThumb;
+  state.thumbCache[key] = thumb || null;
+  state.yearCache[key] = metadata.year || null;
+  const durMs = parseInt(metadata.duration) || 0;
+  state.durationCache[key] = durMs > 0 ? Math.floor(durMs > 100000 ? durMs / 1000 : durMs) : null;
+}
+
+/** Remember that an item no longer exists, so it isn't requested again. */
+function cacheAsDeleted(key) {
   state.durationCache[key] = null;
   if (state.thumbCache[key] === undefined) state.thumbCache[key] = null;
   if (state.yearCache[key] === undefined) state.yearCache[key] = null;
@@ -81,6 +88,57 @@ export async function fetchMissingDurations(ratingKeys, fetchMissingThumbs = fal
     await Promise.all(batch.map((key) => fetchItemMetadata(key)));
   }
   saveDurationCache();
+}
+
+const DURATIONS_PER_REQUEST = 50;
+const DURATION_REQUESTS_AT_ONCE = 4;
+
+/**
+ * Fill the duration cache for many items, for the Stats tab. A long range can
+ * hold thousands of titles, so items are asked for in groups: Plex answers
+ * /library/metadata/1,2,3 with the ones that exist.
+ * @param {string[]} ratingKeys
+ * @param {() => boolean} [isCancelled] - Checked between requests.
+ */
+export async function fetchDurations(ratingKeys, isCancelled = () => false) {
+  const missing = [...new Set(ratingKeys)].filter(
+    (key) => key && state.durationCache[key] === undefined,
+  );
+  if (missing.length === 0) return;
+
+  const groups = [];
+  for (let i = 0; i < missing.length; i += DURATIONS_PER_REQUEST) {
+    groups.push(missing.slice(i, i + DURATIONS_PER_REQUEST));
+  }
+  const worker = async () => {
+    while (groups.length > 0 && !isCancelled()) await fetchDurationGroup(groups.shift());
+  };
+  await Promise.all(Array.from({ length: DURATION_REQUESTS_AT_ONCE }, worker));
+  saveDurationCache();
+}
+
+/** @param {string[]} keys */
+async function fetchDurationGroup(keys) {
+  let items = [];
+  try {
+    const path = `/library/metadata/${keys.map(encodeURIComponent).join(',')}`;
+    const data = await serverGet(path, null, { retries: 1 });
+    items = data.MediaContainer?.Metadata || [];
+  } catch (err) {
+    // A 4xx is about the items asked for: go on to ask one by one.
+    if (!(err instanceof PlexHttpError && err.status < 500)) {
+      console.warn(`Failed to fetch metadata for ${keys.length} items:`, err);
+      return;
+    }
+  }
+  const wanted = new Set(keys);
+  for (const item of items) {
+    if (wanted.delete(String(item.ratingKey))) cacheMetadata(String(item.ratingKey), item);
+  }
+  // Several answers prove the server read the whole list, so the rest are
+  // deleted. Fewer don't: ask for those one by one before writing them off.
+  if (items.length > 1) wanted.forEach((key) => cacheAsDeleted(key));
+  else for (const key of wanted) await fetchItemMetadata(key);
 }
 
 /** Seconds watched for a history row (see itemDurationSec). */

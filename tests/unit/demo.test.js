@@ -4,6 +4,7 @@ import {
   ACCOUNTS,
   DEVICES,
   DEMO_MACHINE_ID,
+  DEMO_HISTORY_DAYS,
   buildHistory,
   buildSessions,
   lookupMetadata,
@@ -35,7 +36,7 @@ describe('demo history', () => {
       expect(history[i - 1].viewedAt).toBeGreaterThanOrEqual(history[i].viewedAt);
     }
     expect(history[0].viewedAt).toBeLessThanOrEqual(NOW_SEC);
-    expect(history.at(-1).viewedAt).toBeGreaterThan(NOW_SEC - 46 * DAY);
+    expect(history.at(-1).viewedAt).toBeGreaterThan(NOW_SEC - (DEMO_HISTORY_DAYS + 1) * DAY);
   });
 
   it('only names accounts and devices the server lists, and items it knows', () => {
@@ -48,6 +49,13 @@ describe('demo history', () => {
       expect(meta, row.ratingKey).not.toBeNull();
       expect(meta.duration).toBeGreaterThan(0);
       expect(meta.type).toBe(row.type);
+    }
+  });
+
+  it('goes back far enough for every Stats range, with plays throughout', () => {
+    const ageDays = history.map((r) => (NOW_SEC - r.viewedAt) / DAY);
+    for (const days of [7, 30, 91, 182, 364, 700]) {
+      expect(ageDays.some((age) => age > days && age < days + 7)).toBe(true);
     }
   });
 
@@ -120,6 +128,11 @@ describe('demo server', () => {
     const maria = await get('/status/sessions/history/all?accountID=2&X-Plex-Container-Size=500');
     expect(maria.MediaContainer.totalSize).toBeLessThan(all.MediaContainer.totalSize);
     expect(maria.MediaContainer.Metadata.every((r) => r.accountID === 2)).toBe(true);
+  });
+
+  it('answers for several items at once', async () => {
+    const some = await get('/library/metadata/demo-m1,nope,demo-m2');
+    expect(some.MediaContainer.Metadata.map((m) => m.ratingKey)).toEqual(['demo-m1', 'demo-m2']);
   });
 
   it('answers 404 for what it does not know', async () => {

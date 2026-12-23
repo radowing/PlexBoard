@@ -80,19 +80,56 @@ describe('loadHistoryWindow', () => {
     expect(await store.readHistory(serverKey, 0)).toHaveLength(10);
   });
 
-  it('forgets plays that have left the window', async () => {
-    const server = fakeServer(plays(5));
-    await loadHistoryWindow({ serverKey, cutoffSec: CUTOFF, fetchPage: server.fetchPage, store });
-    // A day later, the cutoff moves past the oldest two plays.
-    const later = NOW - 3 * 3600;
-    const result = await loadHistoryWindow({
-      serverKey,
-      cutoffSec: later,
-      fetchPage: server.fetchPage,
-      store,
+  /** Load the plays since `cutoffSec` through the store. */
+  const load = (server, cutoffSec, more = {}) =>
+    loadHistoryWindow({ serverKey, cutoffSec, fetchPage: server.fetchPage, store, ...more });
+
+  it('downloads older plays when the window gets longer, and keeps them', async () => {
+    const server = fakeServer(plays(2000)); // about 83 days
+    await load(server, NOW - 7 * DAY);
+
+    const longer = await load(server, NOW - 60 * DAY);
+    expect(longer.rows).toHaveLength(60 * 24);
+    expect(longer.fromCache).toBe(false);
+
+    const shorter = await load(server, NOW - 7 * DAY);
+    expect(shorter.rows).toHaveLength(7 * 24);
+    expect(shorter.downloaded).toBe(1); // the newest stored one again
+
+    const longerAgain = await load(server, NOW - 60 * DAY);
+    expect(longerAgain.rows).toHaveLength(60 * 24);
+    expect(longerAgain.downloaded).toBe(1);
+  });
+
+  it('all time holds every play, and later only downloads new ones', async () => {
+    const server = fakeServer(plays(2000));
+    expect((await load(server, 0)).rows).toHaveLength(2000);
+    server.rows = [play(5000, NOW - 60), ...server.rows];
+    const again = await load(server, 0);
+    expect(again.rows).toHaveLength(2001);
+    expect(again.downloaded).toBe(2);
+  });
+
+  it('leaves no gap when a short window follows a long time away', async () => {
+    const all = plays(2000);
+    const server = fakeServer(all.filter((r) => r.viewedAt < NOW - 20 * DAY));
+    await load(server, NOW - 60 * DAY); // last visit, 20 days ago
+    server.rows = all;
+
+    expect((await load(server, NOW - 7 * DAY)).rows).toHaveLength(7 * 24);
+    expect((await load(server, NOW - 60 * DAY)).rows).toHaveLength(60 * 24);
+  });
+
+  it('a load that was running while the store was emptied claims only what it has', async () => {
+    const server = fakeServer(plays(2000));
+    await load(server, NOW - 60 * DAY);
+    await load(server, NOW - 60 * DAY, {
+      fetchPage: async (...args) => {
+        await store.clearHistory(serverKey); // Refresh, in another tab
+        return server.fetchPage(...args);
+      },
     });
-    expect(result.rows.map((r) => r.historyKey)).toEqual(['/h/1', '/h/2', '/h/3']);
-    expect(await store.readHistory(serverKey, 0)).toHaveLength(3);
+    expect((await load(server, NOW - 60 * DAY)).rows).toHaveLength(60 * 24);
   });
 
   it('force downloads everything again, dropping plays deleted on the server', async () => {

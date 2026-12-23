@@ -5,6 +5,7 @@
 // be unit-tested and later moved into a Web Worker unchanged.
 
 import { localDateKey, normalizePlatform } from './utils.js';
+import { buildBuckets } from './statsRanges.js';
 
 // ── Lookups ───────────────────────────────────────────────────────────────────
 // Pure versions of the per-row lookups, taking their tables as arguments, so
@@ -68,8 +69,9 @@ export function platformFor(row, devicesMap) {
 /**
  * Aggregate history rows for the Stats tab.
  * Rows are expected to be inside the window already; plays on days outside it
- * still count towards totals but are not put in a day bucket.
- * Days are local calendar days (see localDateKey), oldest first.
+ * still count towards totals but are not put in a chart bucket.
+ * Buckets are days, weeks or months, depending on the length of the window (see
+ * buildBuckets), oldest first. Days are local calendar days (see localDateKey).
  *
  * @param {object[]} history - Plex history rows (`/status/sessions/history/all`).
  * @param {AggregateOptions} options
@@ -84,18 +86,13 @@ export function aggregateStats(
   const titlePlays = {}; // { titleKey: { title, type, plays } }
   const contentType = { movie: 0, episode: 0, track: 0, other: 0 };
   const playMethod = { direct: 0, stream: 0, transcode: 0 };
-  const dayBuckets = new Map(); // 'YYYY-MM-DD' -> { count, durationSec }, oldest first
   const hourBuckets = new Array(24).fill(0);
   const platformCounts = {}; // { platform: count }
   const uniqueTitles = new Set();
 
-  const dayLabels = [];
-  for (let i = days - 1; i >= 0; i--) {
-    const d = new Date(now);
-    d.setDate(d.getDate() - i);
-    dayLabels.push(d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
-    dayBuckets.set(localDateKey(d), { count: 0, durationSec: 0 });
-  }
+  const { unit, buckets, bucketOfDay } = buildBuckets(days, now);
+  const bucketCounts = buckets.map(() => 0);
+  const bucketSeconds = buckets.map(() => 0);
 
   for (const r of history) {
     const durSec = getDuration(r);
@@ -139,20 +136,13 @@ export function aggregateStats(
     // ── Time buckets ──
     if (r.viewedAt) {
       const viewed = new Date(r.viewedAt * 1000);
-      const bucket = dayBuckets.get(localDateKey(viewed));
-      if (bucket) {
-        bucket.count++;
-        bucket.durationSec += durSec;
+      const bucket = bucketOfDay.get(localDateKey(viewed));
+      if (bucket !== undefined) {
+        bucketCounts[bucket]++;
+        bucketSeconds[bucket] += durSec;
       }
       hourBuckets[viewed.getHours()]++;
     }
-  }
-
-  const dayCounts = [];
-  const hoursPerDay = [];
-  for (const { count, durationSec } of dayBuckets.values()) {
-    dayCounts.push(count);
-    hoursPerDay.push(parseFloat((durationSec / 3600).toFixed(1)));
   }
 
   const totalPlays = history.length;
@@ -163,10 +153,10 @@ export function aggregateStats(
     uniqueUsers: Object.keys(userPlays).length,
     uniqueTitles: uniqueTitles.size,
     avgDaily: days > 0 ? (totalPlays / days).toFixed(1) : '0',
-    dayKeys: [...dayBuckets.keys()],
-    dayLabels,
-    dayCounts,
-    hoursPerDay,
+    bucketUnit: unit,
+    buckets,
+    bucketCounts,
+    bucketHours: bucketSeconds.map((sec) => parseFloat((sec / 3600).toFixed(1))),
     hourBuckets,
     contentType,
     playMethod,

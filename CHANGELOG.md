@@ -4,6 +4,10 @@ What changed in PlexBoard, newest first. The hosted app at [plexboard-app.vercel
 
 ## Unreleased
 
+- **Stats time range:** pick a week, a month, 3 months, 6 months, a year or all time. Long ranges are charted per week or per month, and the choice is remembered. The first visit to a longer range downloads the older plays; after that they come from the browser's cache.
+- Stats count whole calendar days, today included, so the charts add up to the totals. Before, the 30 days began at the current time of day and the first few hours were in the totals but on no bar.
+- Stats ask Plex for title lengths in groups of 50 instead of one by one, and no longer again after every reload.
+- The demo has two years of history.
 - **Fixed:** the bottom navigation bar no longer hides the end of a tab (installed app on Android) or leaves a gap above itself (iPhone). One layout now works the same on every device.
 - **Fixed:** the page keeps clear of the status bar on very small phones and tablets, and of the notch when a phone is held sideways.
 

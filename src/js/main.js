@@ -41,7 +41,7 @@ import {
   exportHistoryCSV,
   prefetchHistory,
 } from './ui/history.js';
-import { fetchStatsTab, rebuildStatsCharts } from './ui/stats.js';
+import { fetchStatsTab, changeStatsRange, rebuildStatsCharts } from './ui/stats.js';
 import { startTimers, stopTimers } from './timers.js';
 import { startLiveUpdates, stopLiveUpdates } from './liveUpdates.js';
 import { initPwa } from './pwa.js';
@@ -68,7 +68,7 @@ on('theme', () => {
     state.bandwidthChartInstance = null;
     initBandwidthChart();
   }
-  if (state.statsLoaded) rebuildStatsCharts();
+  if (state.statsAggregated) rebuildStatsCharts();
 });
 
 on('unauthorized', () => expireSession());
@@ -150,6 +150,9 @@ function wireEventListeners() {
   if (btnScanAll) btnScanAll.addEventListener('click', scanAllLibraries);
   if (btnExportCSV) btnExportCSV.addEventListener('click', exportHistoryCSV);
   if (btnRefreshStats) btnRefreshStats.addEventListener('click', () => fetchStatsTab(true));
+  document.querySelectorAll('[data-stats-range]').forEach((btn) => {
+    btn.addEventListener('click', () => changeStatsRange(btn.dataset.statsRange));
+  });
 
   if (btnPrevHistory) btnPrevHistory.addEventListener('click', () => changeHistoryPage(-1));
   if (btnNextHistory) btnNextHistory.addEventListener('click', () => changeHistoryPage(1));

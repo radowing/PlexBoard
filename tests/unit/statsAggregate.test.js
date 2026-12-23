@@ -16,6 +16,8 @@ const options = {
   getPlatform: (r) => r.platform ?? 'Unknown',
 };
 
+const keysOf = (agg) => agg.buckets.map((b) => b.key);
+
 describe('aggregateStats', () => {
   it('returns zeroed buckets for no history', () => {
     const agg = aggregateStats([], options);
@@ -24,15 +26,15 @@ describe('aggregateStats', () => {
     expect(agg.uniqueUsers).toBe(0);
     expect(agg.uniqueTitles).toBe(0);
     expect(agg.avgDaily).toBe('0.0');
-    expect(agg.dayCounts).toEqual([0, 0, 0, 0, 0, 0, 0]);
-    expect(agg.hoursPerDay).toEqual([0, 0, 0, 0, 0, 0, 0]);
+    expect(agg.bucketCounts).toEqual([0, 0, 0, 0, 0, 0, 0]);
+    expect(agg.bucketHours).toEqual([0, 0, 0, 0, 0, 0, 0]);
     expect(agg.hourBuckets).toHaveLength(24);
     expect(agg.topTitles).toEqual([]);
   });
 
   it('builds one local day per day of the window, oldest first, ending today', () => {
     const agg = aggregateStats([], options);
-    expect(agg.dayKeys).toEqual([
+    expect(keysOf(agg)).toEqual([
       '2026-03-04',
       '2026-03-05',
       '2026-03-06',
@@ -41,13 +43,13 @@ describe('aggregateStats', () => {
       '2026-03-09',
       '2026-03-10',
     ]);
-    expect(agg.dayLabels).toHaveLength(7);
+    expect(agg.buckets).toHaveLength(7);
   });
 
   it('keeps the window right across a daylight-saving change', () => {
     // Clocks in New York go forward on 8 March 2026.
     const agg = aggregateStats([], { ...options, days: 3 });
-    expect(agg.dayKeys).toEqual(['2026-03-08', '2026-03-09', '2026-03-10']);
+    expect(keysOf(agg)).toEqual(['2026-03-08', '2026-03-09', '2026-03-10']);
   });
 
   it('puts an evening play on its local day, not the next UTC day', () => {
@@ -55,9 +57,9 @@ describe('aggregateStats', () => {
       [{ type: 'movie', ratingKey: '1', viewedAt: at(3, 9, 23, 30) }],
       options,
     );
-    const i = agg.dayKeys.indexOf('2026-03-09');
-    expect(agg.dayCounts[i]).toBe(1);
-    expect(agg.dayCounts[i + 1]).toBe(0);
+    const i = keysOf(agg).indexOf('2026-03-09');
+    expect(agg.bucketCounts[i]).toBe(1);
+    expect(agg.bucketCounts[i + 1]).toBe(0);
     expect(agg.hourBuckets[23]).toBe(1);
   });
 
@@ -68,8 +70,8 @@ describe('aggregateStats', () => {
       { type: 'movie', ratingKey: '3', viewedAt: at(3, 4, 8), duration: 3600 },
     ];
     const agg = aggregateStats(history, options);
-    expect(agg.dayCounts).toEqual([1, 0, 0, 0, 0, 0, 2]);
-    expect(agg.hoursPerDay).toEqual([1, 0, 0, 0, 0, 0, 2]);
+    expect(agg.bucketCounts).toEqual([1, 0, 0, 0, 0, 0, 2]);
+    expect(agg.bucketHours).toEqual([1, 0, 0, 0, 0, 0, 2]);
     expect(agg.totalDurationSec).toBe(10800);
     expect(agg.avgDaily).toBe('0.4');
   });
@@ -81,8 +83,21 @@ describe('aggregateStats', () => {
     );
     expect(agg.totalPlays).toBe(1);
     expect(agg.totalDurationSec).toBe(60);
-    expect(agg.dayCounts.every((c) => c === 0)).toBe(true);
+    expect(agg.bucketCounts.every((c) => c === 0)).toBe(true);
     expect(agg.hourBuckets[12]).toBe(1);
+  });
+
+  it('adds up weeks when the window is long', () => {
+    const history = [
+      { type: 'movie', ratingKey: '1', viewedAt: at(3, 10, 9), duration: 3600 },
+      { type: 'movie', ratingKey: '2', viewedAt: at(3, 4, 0), duration: 3600 }, // first day of the week
+      { type: 'movie', ratingKey: '3', viewedAt: at(3, 3, 23, 59), duration: 1800 }, // the week before
+    ];
+    const agg = aggregateStats(history, { ...options, days: 91 });
+    expect(agg.bucketUnit).toBe('week');
+    expect(agg.bucketCounts).toHaveLength(13);
+    expect(agg.bucketCounts.slice(-2)).toEqual([1, 2]);
+    expect(agg.bucketHours.slice(-2)).toEqual([0.5, 2]);
   });
 
   it('groups episodes by show and ranks titles by plays', () => {

@@ -358,7 +358,18 @@
         <!-- ── VIEW: STATS ────────────────────────────────────────────── -->
         <section id="view-stats" class="tab-view">
           <div class="stats-header">
-            <h2>Statistics <span class="stats-sub-label">- last 30 days</span></h2>
+            <h2>
+              Statistics <span class="stats-sub-label" id="statsRangeLabel" role="status">- last 30 days</span>
+              <span id="statsRangeSpinner" class="spinner stats-range-spinner hidden"></span>
+            </h2>
+            <div class="range-picker" role="group" aria-label="Time range">
+              <button type="button" data-stats-range="week" aria-pressed="false" title="Last 7 days">Week</button>
+              <button type="button" data-stats-range="month" aria-pressed="true" title="Last 30 days">Month</button>
+              <button type="button" data-stats-range="quarter" aria-pressed="false" title="Last 3 months" aria-label="3M, last 3 months">3M</button>
+              <button type="button" data-stats-range="half" aria-pressed="false" title="Last 6 months" aria-label="6M, last 6 months">6M</button>
+              <button type="button" data-stats-range="year" aria-pressed="false" title="Last 52 weeks">Year</button>
+              <button type="button" data-stats-range="all" aria-pressed="false" title="Everything your server remembers" aria-label="All time">All</button>
+            </div>
             <button class="btn-icon" id="btnRefreshStats" title="Refresh stats">
               <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polyline points="23 4 23 10 17 10"/>
@@ -369,6 +380,19 @@
             </button>
           </div>
 
+          <div id="statsErrorBanner" class="warning-banner hidden">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+            <div class="warning-content">
+              <h4>Could not load stats</h4>
+              <p>Failed to fetch history data. Check your connection to the Plex server and try again.</p>
+            </div>
+          </div>
+
+          <div id="statsContent">
           <!-- KPI Strip -->
           <div class="stats-kpi-strip" id="statsKpiStrip">
             <div class="stats-kpi-card">
@@ -396,7 +420,7 @@
           <!-- Row 1: Plays Over Time + Content Type Donut -->
           <div class="stats-row stats-row-main">
             <div class="chart-card stats-plays-chart">
-              <h3>Plays Over Time</h3>
+              <h3>Plays Over Time <span class="stats-sub-label" id="statsPlaysUnit">per day</span></h3>
               <div class="chart-wrapper h-220">
                 <canvas id="statsPlaysChart"></canvas>
               </div>
@@ -410,10 +434,10 @@
             </div>
           </div>
 
-          <!-- Row 2: Daily Watch Time Trend -->
+          <!-- Row 2: Watch Time Trend -->
           <div class="stats-row col-span-full">
             <div class="chart-card">
-              <h3>Daily Watch Time <span class="stats-sub-label">per day (hours)</span></h3>
+              <h3>Watch Time <span class="stats-sub-label" id="statsWatchTimeUnit">hours per day</span></h3>
               <div class="chart-wrapper h-200">
                 <canvas id="statsAvgDurationChart"></canvas>
               </div>
@@ -456,21 +480,12 @@
             </div>
           </div>
 
-          <!-- Stats Loading / Error states -->
+          </div><!-- /statsContent -->
+
+          <!-- First load -->
           <div id="statsLoadingOverlay" class="stats-loading-overlay hidden">
             <div class="stats-spinner"></div>
             <span>Loading stats…</span>
-          </div>
-          <div id="statsErrorBanner" class="warning-banner hidden">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="10"></circle>
-              <line x1="12" y1="8" x2="12" y2="12"></line>
-              <line x1="12" y1="16" x2="12.01" y2="16"></line>
-            </svg>
-            <div class="warning-content">
-              <h4>Could not load stats</h4>
-              <p>Failed to fetch history data. Check your connection to the Plex server and try again.</p>
-            </div>
           </div>
         </section>
 

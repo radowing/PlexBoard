@@ -40,7 +40,7 @@ const CHART_FONT_FAMILY =
 export function renderStatsCharts() {
   if (!state.statsAggregated) return;
 
-  const { dayLabels, dayCounts, contentType, totalPlays, hoursPerDay, topPlatforms } =
+  const { buckets, bucketCounts, bucketHours, contentType, totalPlays, topPlatforms } =
     state.statsAggregated;
 
   const isLight = document.body.classList.contains('light-theme');
@@ -48,9 +48,9 @@ export function renderStatsCharts() {
   const labelColor = cssVar('--text-muted') || '#888888';
   const chartFont = { family: CHART_FONT_FAMILY };
 
-  _renderPlaysOverTime(dayLabels, dayCounts, gridColor, labelColor, chartFont);
+  _renderPlaysOverTime(buckets, bucketCounts, gridColor, labelColor, chartFont);
   _renderContentTypeDonut(contentType, totalPlays);
-  _renderDailyWatchTime(dayLabels, hoursPerDay, gridColor, labelColor, chartFont);
+  _renderWatchTime(buckets, bucketHours, gridColor, labelColor, chartFont);
   _renderPlatformDonut(topPlatforms, totalPlays);
 }
 
@@ -113,7 +113,7 @@ function _destroyChart(key) {
 }
 
 /** Plays Over Time - bar chart */
-function _renderPlaysOverTime(dayLabels, dayCounts, gridColor, labelColor, chartFont) {
+function _renderPlaysOverTime(buckets, bucketCounts, gridColor, labelColor, chartFont) {
   const ctx = document.getElementById('statsPlaysChart');
   if (!ctx) return;
 
@@ -121,11 +121,11 @@ function _renderPlaysOverTime(dayLabels, dayCounts, gridColor, labelColor, chart
   state.statsPlaysChartInstance = new Chart(ctx, {
     type: 'bar',
     data: {
-      labels: dayLabels,
+      labels: buckets.map((b) => b.label),
       datasets: [
         {
           label: 'Plays',
-          data: dayCounts,
+          data: bucketCounts,
           backgroundColor: `rgba(${cssVar('--accent-rgb') || '229,160,13'}, 0.75)`,
           borderRadius: 4,
           borderSkipped: false,
@@ -140,6 +140,7 @@ function _renderPlaysOverTime(dayLabels, dayCounts, gridColor, labelColor, chart
         legend: { display: false },
         tooltip: {
           callbacks: {
+            title: ([item]) => buckets[item.dataIndex].title,
             label: (ctx) => `${ctx.raw} play${ctx.raw !== 1 ? 's' : ''}`,
           },
         },
@@ -237,8 +238,8 @@ function _renderContentTypeDonut(contentType, totalPlays) {
   }
 }
 
-/** Daily Watch Time - area line chart */
-function _renderDailyWatchTime(dayLabels, hoursPerDay, gridColor, labelColor, chartFont) {
+/** Watch Time - area line chart */
+function _renderWatchTime(buckets, bucketHours, gridColor, labelColor, chartFont) {
   const ctx = document.getElementById('statsAvgDurationChart');
   if (!ctx) return;
 
@@ -250,11 +251,11 @@ function _renderDailyWatchTime(dayLabels, hoursPerDay, gridColor, labelColor, ch
   state.statsAvgDurationChartInstance = new Chart(ctx, {
     type: 'line',
     data: {
-      labels: dayLabels,
+      labels: buckets.map((b) => b.label),
       datasets: [
         {
           label: 'Watch Time (hours)',
-          data: hoursPerDay,
+          data: bucketHours,
           borderColor: purple,
           backgroundColor: purpleFill,
           borderWidth: 2,
@@ -272,7 +273,10 @@ function _renderDailyWatchTime(dayLabels, hoursPerDay, gridColor, labelColor, ch
       plugins: {
         legend: { display: false },
         tooltip: {
-          callbacks: { label: (ctx) => `${ctx.raw} hr${ctx.raw !== 1 ? 's' : ''}` },
+          callbacks: {
+            title: ([item]) => buckets[item.dataIndex].title,
+            label: (ctx) => `${ctx.raw} hr${ctx.raw !== 1 ? 's' : ''}`,
+          },
         },
       },
       scales: {
@@ -365,7 +369,8 @@ function legendItem(icon, label, color, value, totalPlays) {
       <div style=${styleMap({ color })} class="stats-legend-icon">${icon}</div>
       <span class="stats-legend-label">${label}</span>
       <span class="stats-legend-val"
-        >${value} <span class="text-muted" style="font-weight:400">(${pct}%)</span></span
+        >${value.toLocaleString()}
+        <span class="text-muted" style="font-weight:400">(${pct}%)</span></span
       >
     </div>
   `;
