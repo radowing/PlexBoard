@@ -6,13 +6,15 @@ What changed in PlexBoard, newest first. The hosted app at [plexboard-app.vercel
 
 - **Every tab has an address:** `/#history`, `/#stats?range=year`, `/#history?user=2&type=movie`. Reloading stays where you were, Back goes back, and a page can be bookmarked with its filters or time range.
 - **A page for each user:** their plays, watch time, share, devices, busiest hours, top titles and recent plays, for any period, and what they are watching now. Open it from a name in Stats, in History or in the details of a session.
-- **Colour only where it says something:** TV, movies and music have their colours where they are compared, the activity chart and the libraries. Everything else that needs one colour is gold. Direct Stream has a grey dot: it shared its blue with TV.
+- **Colour only where it says something:** gold is the first colour, for TV in the activity chart and for everything that needs only one. Movies are blue and music is pink. Direct Stream has a grey dot.
+- On the session cards, the devices line up: the names before them have one width.
+- **Every library has its own colour,** also when several hold the same type.
 - **Overview redesign:** it fills the screen, with nothing shown twice, and phones get every number too.
   - **Today:** plays, watch time and users since midnight, each compared with yesterday until the same time of day. They replace the library count and the server version, which are in the Libraries card and the top bar.
   - **Active streams** lists all of them, not just three, with progress, how each is delivered and when it ends. Tap one for its details.
   - **Bandwidth** stacks LAN and WAN, so the top edge is the total. The current value is large, and hovering shows any moment of the last two minutes. The newest point is always at the right edge.
   - **Recently added:** posters of the newest movies, shows and albums. Several seasons of a show share one poster.
-  - **Libraries** are one card, in the same colours as Stats: TV, movies and music.
+  - **Libraries** are one card, in the colours of Stats.
 - **Deleted titles keep their poster and length.** PlexBoard stores a small copy of the poster, and the length, of what people play while the server still has it, for as long as this browser keeps its data.
 - **Closer estimates** for titles deleted before that: an episode counts as long as the others of its show, a film as the average of the films played, instead of a fixed length for every one. History shows the show's poster when only the episode is gone.
 - Tap or hover the server's name for its full name and version, also on phones.

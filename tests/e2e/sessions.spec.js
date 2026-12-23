@@ -184,3 +184,15 @@ test('progress never steps back while Plex repeats an old position', async ({ pa
   expect(widths).toEqual([...widths].sort((a, b) => a - b));
   expect(widths.at(-1)).toBeGreaterThan(widths[0]);
 });
+
+test('devices start at the same place on every card, whatever the name', async ({ page }) => {
+  const cards = page.locator('#sessionsGrid .session-card');
+  await expect(cards).toHaveCount(3);
+  const offsets = await cards.evaluateAll((els) =>
+    els.map((card) => {
+      const device = card.querySelector('.session-device').getBoundingClientRect();
+      return Math.round(device.left - card.getBoundingClientRect().left);
+    }),
+  );
+  expect(new Set(offsets).size).toBe(1);
+});

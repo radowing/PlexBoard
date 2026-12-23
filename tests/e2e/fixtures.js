@@ -66,6 +66,8 @@ export const test = base.extend({
       );
     });
     await use(page);
+    // A poll can still be on its way through a test's own route.
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
     expect(await page.evaluate(() => window.__xss)).toBeUndefined();
     expect(await page.evaluate(() => window.__csp || [])).toEqual([]);
     expect(errors, 'uncaught errors on the page').toEqual([]);

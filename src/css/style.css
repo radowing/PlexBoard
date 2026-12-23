@@ -106,10 +106,14 @@
   --method-transcode: var(--warning-fg);
   /* Kinds of plays on the Stats tab. Told apart with colour blindness too:
      check any change with a palette validator, in both themes. */
-  --type-episode: #3b9dd2;
-  --type-movie: #c88b0b;
+  --type-episode: #c88b0b; /* the first in every chart, so the gold one */
+  --type-movie: #3b9dd2;
   --type-track: #d55181;
   --type-other: #8a8a8a;
+  /* Libraries beyond the first of each type (libraryColors.js) */
+  --library-4: #8fe0d4;
+  --library-5: #7a4fd6;
+  --library-6: #3f7f45;
   /* Bandwidth, chosen the same way. Hex only: the chart adds the opacity. */
   --net-lan: #2aa198;
   --net-wan: #c88b0b;
@@ -1885,9 +1889,8 @@ a.btn-secondary {
 }
 
 .session-username {
-  /* The device gives way first */
-  flex-shrink: 0;
-  max-width: 60%;
+  /* As wide on every card, so that the devices line up under each other */
+  flex: 0 0 clamp(72px, 26cqw, 140px);
   font-size: var(--font-xs);
   font-weight: 500;
   overflow: hidden;
@@ -2859,10 +2862,13 @@ body.light-theme {
   --error-light: rgba(185, 28, 28, 0.08);
 
   /* Chart colours: at least 3:1 against the light surfaces. */
-  --type-episode: #2b88bf;
-  --type-movie: #c28a0a;
+  --type-episode: #c28a0a;
+  --type-movie: #2b88bf;
   --type-track: #c94277;
   --type-other: #67676f;
+  --library-4: #0a4a5a;
+  --library-5: #6a3fd0;
+  --library-6: #3f6b1a;
   --net-lan: #008c7e;
   --net-wan: #c28a0a;
 

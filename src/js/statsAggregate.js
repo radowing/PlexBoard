@@ -71,7 +71,8 @@ export function platformFor(row, devicesMap) {
 
 // ── Aggregation ───────────────────────────────────────────────────────────────
 
-/** The kinds of plays the Stats tab tells apart, in the order it shows them. */
+/** The kinds of plays the Stats tab tells apart, in the order it shows them:
+ * the gold one first, at the bottom of the bars. */
 export const PLAY_TYPES = ['episode', 'movie', 'track', 'other'];
 
 export const TYPE_LABELS = { episode: 'TV', movie: 'Movies', track: 'Music', other: 'Other' };

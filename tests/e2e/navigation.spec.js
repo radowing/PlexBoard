@@ -165,8 +165,11 @@ test('lists have gold bars only; types differ where they are compared', async ({
 
   const inStats = await colorsOf('#statsActivityLegend .legend-swatch');
   expect(inStats).toHaveLength(3);
+  await expect(page.locator('#statsActivityLegend li')).toHaveText([/TV/, /Movies/, /Music/]);
   await openTab(page, 'overview');
   await expect(page.locator('.library-row')).toHaveCount(4);
+  // Four libraries, two of them films: each has a colour of its own.
   const inLibraries = await colorsOf('#librariesList .legend-swatch');
-  expect(inLibraries.sort()).toEqual(inStats.sort());
+  expect(inLibraries).toHaveLength(4);
+  expect(inLibraries).toEqual(expect.arrayContaining(inStats));
 });

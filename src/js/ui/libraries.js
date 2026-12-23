@@ -4,19 +4,15 @@
 
 import { state } from '../state.js';
 import { serverGet } from '../http.js';
+import { libraryColors } from '../libraryColors.js';
 import { formatRelativeTime } from '../utils.js';
 import { fetchRecentlyAdded } from './recentlyAdded.js';
 import { html, renderInto, styleMap } from './lit.js';
 import { tip } from './tooltip.js';
 
-/** Per type of library: its colour, the same as in Stats, and what it counts. */
-const KINDS = {
-  movie: { color: 'var(--type-movie)', unit: 'movie' },
-  show: { color: 'var(--type-episode)', unit: 'show' },
-  artist: { color: 'var(--type-track)', unit: 'artist' },
-};
-const OTHER_KIND = { color: 'var(--type-other)', unit: 'item' };
-const kindOf = (library) => KINDS[library.type] || OTHER_KIND;
+/** What each type of library counts. */
+const UNITS = { movie: 'movie', show: 'show', artist: 'artist' };
+const unitOf = (library) => UNITS[library.type] || 'item';
 
 const plural = (n, word) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`;
 
@@ -80,15 +76,15 @@ function renderLibraries(libraries) {
   el('librariesSummary').textContent =
     `${plural(total, 'item')}, ${scannedAt ? `scanned ${formatRelativeTime(scannedAt).replace(/^[JY]/, (c) => c.toLowerCase())}` : 'never scanned'}`;
 
+  const colors = libraryColors(libraries);
   const sorted = [...libraries].sort((a, b) => (b.itemCount || 0) - (a.itemCount || 0));
-  const sizeOf = (lib) =>
-    lib.itemCount === undefined ? '-' : plural(lib.itemCount, kindOf(lib).unit);
+  const sizeOf = (lib) => (lib.itemCount === undefined ? '-' : plural(lib.itemCount, unitOf(lib)));
   const libraryTip = (lib) => ({
     title: lib.title,
     value: sizeOf(lib),
     rows: [
       {
-        color: kindOf(lib).color,
+        color: colors.get(lib.key),
         label: 'Of all items',
         value: `${(((lib.itemCount || 0) / total) * 100 || 0).toFixed(1)}%`,
         share: (lib.itemCount || 0) / total || 0,
@@ -103,7 +99,7 @@ function renderLibraries(libraries) {
       .map(
         (lib) =>
           html`<span
-            style=${styleMap({ 'flex-grow': lib.itemCount, background: kindOf(lib).color })}
+            style=${styleMap({ 'flex-grow': lib.itemCount, background: colors.get(lib.key) })}
             ${tip(() => libraryTip(lib))}
           ></span>`,
       ),
@@ -117,7 +113,7 @@ function renderLibraries(libraries) {
             <li class="library-row" ${tip(() => libraryTip(lib))}>
               <span
                 class="legend-swatch"
-                style=${styleMap({ background: kindOf(lib).color })}
+                style=${styleMap({ background: colors.get(lib.key) })}
               ></span>
               <span class="library-name">${lib.title}</span>
               <span class="library-size">${sizeOf(lib)}</span>
