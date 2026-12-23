@@ -9,6 +9,7 @@ import {
   ensureAccountsMapLoaded,
   ensureCurrentAccountIdsLoaded,
   fetchDurations,
+  getTypicalLengths,
 } from '../api.js';
 import { formatStatsDuration } from '../utils.js';
 import { fetchPlaysPage, loadPlays } from '../plays.js';
@@ -25,6 +26,7 @@ import { renderStatsCharts } from './charts.js';
 import { getPlatformIcon } from './icons.js';
 import { userAvatar } from './avatar.js';
 import { setVisible } from './core.js';
+import { rememberPosters } from './savedPosters.js';
 import { setTip, tip } from './tooltip.js';
 import { html, renderInto, styleMap, trusted } from './lit.js';
 
@@ -178,10 +180,8 @@ async function loadStats(range, force, isCancelled) {
   }
 
   // ── 2. Resolve missing durations ───────────────────────────────────────────
-  await fetchDurations(
-    [...history, ...(previous ?? [])].map((r) => r.ratingKey),
-    isCancelled,
-  );
+  await fetchDurations([...history, ...(previous ?? [])], isCancelled);
+  if (!isCancelled()) rememberPosters(history);
 
   // ── 3. Aggregate (in a Web Worker) ──────────────────────────────────────────
   return computeStats(history, {
@@ -189,6 +189,7 @@ async function loadStats(range, force, isCancelled) {
     now: now.getTime(),
     previous,
     durationCache: state.durationCache,
+    typical: getTypicalLengths(),
     accountsMap: state.accountsMap,
     ownerName: state.statsAdminUsername,
     devicesMap: state.devicesMap,

@@ -10,8 +10,11 @@ What changed in PlexBoard, newest first. The hosted app at [plexboard-app.vercel
   - **Bandwidth** stacks LAN and WAN, so the top edge is the total. The current value is large, and hovering shows any moment of the last two minutes. The newest point is always at the right edge.
   - **Recently added:** posters of the newest movies, shows and albums. Several seasons of a show share one poster.
   - **Libraries** are one card, in the same colours as Stats: TV, movies and music.
+- **Deleted titles keep their poster and length.** PlexBoard stores a small copy of the poster, and the length, of what people play while the server still has it, for as long as this browser keeps its data.
+- **Closer estimates** for titles deleted before that: an episode counts as long as the others of its show, a film as the average of the films played, instead of a fixed length for every one. History shows the show's poster when only the episode is gone.
 - Tap or hover the server's name for its full name and version, also on phones.
 - **Fixed:** the position and progress bar of a stream jumped back and forth by several seconds with players that report their position every 10 seconds or so. They also stand still while a stream buffers.
+- **Fixed:** opening History could forget the known length of a title that had been deleted.
 - **Fixed:** signing out and in to another server kept the old server's libraries and bandwidth on the Overview.
 - **Fixed:** "Scan All Libraries" says so when Plex refuses the scan.
 - **Sessions say how each stream is delivered:** direct play, direct stream or transcode, and what is converted to what (`4K → 720p`, `HEVC → H264`), compared with the file on the server. Each card also says when the stream will end and whether it is local or remote.

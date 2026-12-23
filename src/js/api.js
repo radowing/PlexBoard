@@ -2,7 +2,8 @@ import { state, saveDurationCache } from './state.js';
 import { normalizePlatform } from './utils.js';
 import { parseCurrentAccountIds, parsePictures } from './currentAccounts.js';
 import { emit } from './events.js';
-import { itemDurationSec, accountNameFor } from './statsAggregate.js';
+import { itemDurationSec, knownDurationSec, accountNameFor } from './statsAggregate.js';
+import { lengthKeyOf, typicalLengths } from './titles.js';
 import { serverGet, plexTvRequest, PlexHttpError } from './http.js';
 
 export async function fetchDevices() {
@@ -63,12 +64,17 @@ function cacheMetadata(key, metadata) {
   state.thumbCache[key] = thumb || null;
   state.yearCache[key] = metadata.year || null;
   const durMs = parseInt(metadata.duration) || 0;
-  state.durationCache[key] = durMs > 0 ? Math.floor(durMs / 1000) : null;
+  if (durMs > 0) state.durationCache[key] = Math.floor(durMs / 1000);
+  else state.durationCache[key] ??= null;
+  typical = null;
 }
 
-/** Remember that an item no longer exists, so it isn't requested again. */
+/**
+ * Remember that an item no longer exists, so it isn't requested again. What was
+ * known about it stays: its real length is better than any estimate.
+ */
 function cacheAsDeleted(key) {
-  state.durationCache[key] = null;
+  state.durationCache[key] ??= null;
   if (state.thumbCache[key] === undefined) state.thumbCache[key] = null;
   if (state.yearCache[key] === undefined) state.yearCache[key] = null;
 }
@@ -92,17 +98,82 @@ export async function fetchMissingDurations(ratingKeys, fetchMissingThumbs = fal
   saveDurationCache();
 }
 
+/** @type {import('./titles.js').TypicalLengths|null} Worked out when needed. */
+let typical = null;
+
+/** The average lengths of the titles whose length is known. */
+export const getTypicalLengths = () =>
+  (typical ??= typicalLengths(state.durationCache, state.lengthKeys));
+
+/** Remember under which name each title's length counts. True when any is new. */
+function rememberLengthKeys(items) {
+  let changed = false;
+  for (const item of items) {
+    const key = lengthKeyOf(item);
+    if (!key || !item.ratingKey || state.lengthKeys[item.ratingKey] === key) continue;
+    state.lengthKeys[item.ratingKey] = key;
+    changed = true;
+  }
+  if (changed) typical = null;
+  return changed;
+}
+
+/**
+ * Remember how long the titles being played are: they may be deleted before
+ * anything else asks. Called with every poll, so it only stores what is new.
+ * @param {object[]} sessions
+ */
+export function rememberSessionLengths(sessions) {
+  let changed = rememberLengthKeys(sessions);
+  for (const { ratingKey, duration } of sessions) {
+    const sec = Math.floor(Number(duration) / 1000);
+    if (!ratingKey || !(sec > 0) || state.durationCache[ratingKey] === sec) continue;
+    state.durationCache[ratingKey] = sec;
+    typical = null;
+    changed = true;
+  }
+  if (changed) saveDurationCache();
+}
+
+/** The rating key of an episode's show, if the row has it. */
+export const showKeyOf = ({ type, grandparentRatingKey, grandparentKey }) =>
+  type === 'episode' ? String(grandparentRatingKey || grandparentKey?.split('/').pop() || '') : '';
+
 const DURATIONS_PER_REQUEST = 50;
 const DURATION_REQUESTS_AT_ONCE = 4;
 
 /**
- * Fill the duration cache for many items, for the Stats tab. A long range can
- * hold thousands of titles, so items are asked for in groups: Plex answers
- * /library/metadata/1,2,3 with the ones that exist.
- * @param {string[]} ratingKeys
+ * Find out how long many plays' titles are, for the Stats tab. Of the deleted
+ * ones, a show without any known episode is asked for its usual length.
+ * @param {object[]} rows - Plex history rows.
  * @param {() => boolean} [isCancelled] - Checked between requests.
  */
-export async function fetchDurations(ratingKeys, isCancelled = () => false) {
+export async function fetchDurations(rows, isCancelled = () => false) {
+  if (rememberLengthKeys(rows)) saveDurationCache();
+  await fetchItemDurations(
+    rows.map((row) => row.ratingKey),
+    isCancelled,
+  );
+
+  const { byName } = getTypicalLengths();
+  const shows = rows.filter(
+    (row) =>
+      showKeyOf(row) &&
+      knownDurationSec(row, state.durationCache) === null &&
+      !byName.has(lengthKeyOf(row)),
+  );
+  if (shows.length === 0) return;
+  // Under the name the rows have, which may not be the show's any more.
+  for (const row of shows) state.lengthKeys[showKeyOf(row)] = lengthKeyOf(row);
+  await fetchItemDurations(shows.map(showKeyOf), isCancelled);
+}
+
+/**
+ * Fill the duration cache for many items. A long range can hold thousands of
+ * titles, so they are asked for in groups: Plex answers /library/metadata/1,2,3
+ * with the ones that exist.
+ */
+async function fetchItemDurations(ratingKeys, isCancelled) {
   const missing = [...new Set(ratingKeys)].filter(
     (key) => key && state.durationCache[key] === undefined,
   );
@@ -163,7 +234,7 @@ export async function fetchSourceMedia(ratingKey) {
 
 /** Seconds watched for a history row (see itemDurationSec). */
 export function getItemDuration(item) {
-  return itemDurationSec(item, state.durationCache);
+  return itemDurationSec(item, state.durationCache, getTypicalLengths());
 }
 
 async function fetchAccountsMap() {

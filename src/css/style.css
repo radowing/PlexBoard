@@ -2084,11 +2084,19 @@ a.btn-secondary {
 }
 
 .play-poster {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-faint);
   width: 32px;
   height: 48px;
   border-radius: var(--radius-xs);
   overflow: hidden;
   background-color: var(--bg-surface-elevated);
+}
+
+.play-poster svg {
+  width: 18px;
 }
 
 .play-poster img {

@@ -39,6 +39,7 @@ PlexBoard is a client-only PWA: vanilla JavaScript (ES modules), lit-html for re
 - `src/js/timers.js` - the 2-second poll and the refresh ring. `src/js/liveUpdates.js` - Plex's notification websocket.
 - `src/js/statsRanges.js` (time ranges and chart buckets), `statsAggregate.js` (pure aggregation), `statsHistory.js` (incremental download), `historyStore.js` (IndexedDB), `statsCompute.js` and `stats.worker.js` (Web Worker).
 - `src/js/plays.js` - loads the watch history through the browser's store, for Stats and History. `src/js/historyFilters.js` - the History filters (pure).
+- `src/js/titles.js` - what is remembered of titles that are deleted later, and estimates of their length (pure). `src/js/posterStore.js`, `src/js/ui/savedPosters.js` - copies of their posters.
 - `src/js/recentlyAdded.js` - names and groups the recently added titles (pure).
 - `src/js/playbackClock.js` - where a stream is between Plex's position reports (pure).
 - `src/js/sessionInfo.js` - how a stream is delivered: direct play, direct stream or transcode (pure).

@@ -47,6 +47,7 @@ function getWorker() {
  * @param {number} input.now - Epoch ms
  * @param {object[]|null} input.previous - Plays of the period before
  * @param {Record<string, number|null>} input.durationCache
+ * @param {import('./titles.js').TypicalLengths} input.typical
  * @param {Record<string, string>} input.accountsMap
  * @param {string|null} input.ownerName
  * @param {Record<string, object>} input.devicesMap
@@ -57,7 +58,7 @@ export function computeStats(history, input) {
       days: input.days,
       now: new Date(input.now),
       previous: input.previous,
-      getDuration: (r) => itemDurationSec(r, input.durationCache),
+      getDuration: (r) => itemDurationSec(r, input.durationCache, input.typical),
       isEstimated: (r) => knownDurationSec(r, input.durationCache) === null,
       getUser: (r) => accountNameFor(r, input.accountsMap, input.ownerName),
       getPlatform: (r) => platformFor(r, input.devicesMap),

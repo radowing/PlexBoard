@@ -66,6 +66,8 @@ export const state = {
 
   // Duration Cache (localStorage)
   durationCache: {},
+  // ratingKey -> the name its length is averaged under (lengthKeyOf), kept with it
+  lengthKeys: {},
 
   // Thumbnail Cache - keyed by ratingKey (populated from full metadata fetches)
   thumbCache: {},
@@ -102,12 +104,15 @@ export const state = {
 // Persisted to localStorage so history and stats tabs don't re-fetch durations
 // for items already seen in previous sessions.
 const DURATION_CACHE_KEY = 'plexboard_durations';
+const LENGTH_KEYS_KEY = 'plexboard_length_keys';
 try {
   // The first cache held seconds a thousand times too long for items under 100 s.
   localStorage.removeItem('plexboard_duration_cache');
   state.durationCache = JSON.parse(localStorage.getItem(DURATION_CACHE_KEY)) || {};
+  state.lengthKeys = JSON.parse(localStorage.getItem(LENGTH_KEYS_KEY)) || {};
 } catch (_) {
   state.durationCache = {};
+  state.lengthKeys = {};
 }
 
 export function saveDurationCache() {
@@ -115,6 +120,7 @@ export function saveDurationCache() {
   if (state.demo) return;
   try {
     localStorage.setItem(DURATION_CACHE_KEY, JSON.stringify(state.durationCache));
+    localStorage.setItem(LENGTH_KEYS_KEY, JSON.stringify(state.lengthKeys));
   } catch (err) {
     console.warn('Failed to save duration cache to localStorage:', err);
   }

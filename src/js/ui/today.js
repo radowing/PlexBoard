@@ -3,13 +3,14 @@
 // time of day. The plays come through the same store as Stats and History.
 
 import { state } from '../state.js';
-import { ensureAccountsMapLoaded, fetchDurations } from '../api.js';
+import { ensureAccountsMapLoaded, fetchDurations, getTypicalLengths } from '../api.js';
 import { loadPlays } from '../plays.js';
 import { PLAY_TYPES, TYPE_LABELS } from '../statsAggregate.js';
 import { computeStats } from '../statsCompute.js';
 import { todayAndYesterday } from '../statsRanges.js';
 import { formatStatsDuration } from '../utils.js';
 import { html, renderInto } from './lit.js';
+import { rememberPosters } from './savedPosters.js';
 import { setTip } from './tooltip.js';
 
 /** The numbers on screen (see aggregateStats), or null. */
@@ -30,15 +31,14 @@ export async function fetchToday() {
     const { rows } = await loadPlays(yesterday.fromSec, { isCancelled });
     const today = rows.filter((r) => r.viewedAt >= startSec);
     const before = rows.filter((r) => r.viewedAt < yesterday.toSec);
-    await fetchDurations(
-      [...today, ...before].map((r) => r.ratingKey),
-      isCancelled,
-    );
+    await fetchDurations([...today, ...before], isCancelled);
+    if (!isCancelled()) rememberPosters([...today, ...before]);
     const agg = await computeStats(today, {
       days: 1,
       now: now.getTime(),
       previous: before,
       durationCache: state.durationCache,
+      typical: getTypicalLengths(),
       accountsMap: state.accountsMap,
       ownerName: state.statsAdminUsername,
       devicesMap: state.devicesMap,

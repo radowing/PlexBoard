@@ -4,6 +4,7 @@
 // app (durations, account names, device platforms) is passed in, so this can
 // be unit-tested and later moved into a Web Worker unchanged.
 
+import { NO_LENGTHS, estimateSec } from './titles.js';
 import { localDateKey, normalizePlatform } from './utils.js';
 import { buildBuckets } from './statsRanges.js';
 
@@ -24,19 +25,15 @@ export function knownDurationSec(item, durationCache) {
 }
 
 /**
- * Seconds counted for a history row: its known length, else a typical one for
- * its type. Plex doesn't say how much of it was watched.
+ * Seconds counted for a history row: its known length, else an estimate (see
+ * titles.js). Plex doesn't say how much of it was watched.
  * @param {object} item
  * @param {Record<string, number|null>} durationCache - ratingKey -> seconds
+ * @param {import('./titles.js').TypicalLengths} [typical]
  */
-export function itemDurationSec(item, durationCache) {
+export function itemDurationSec(item, durationCache, typical = NO_LENGTHS) {
   if (!item) return 0;
-  const known = knownDurationSec(item, durationCache);
-  if (known !== null) return known;
-  if (item.type === 'movie') return 6000;
-  if (item.type === 'episode') return 2400;
-  if (item.type === 'track') return 210;
-  return 1800;
+  return knownDurationSec(item, durationCache) ?? estimateSec(item, typical);
 }
 
 /**

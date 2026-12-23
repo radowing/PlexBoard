@@ -12,14 +12,14 @@ import {
 } from './statsAggregate.js';
 
 self.onmessage = ({ data }) => {
-  const { id, history, previous, days, now, durationCache, accountsMap, ownerName, devicesMap } =
-    data;
+  const { id, history, previous, days, now, durationCache, typical } = data;
+  const { accountsMap, ownerName, devicesMap } = data;
   try {
     const result = aggregateStats(history, {
       days,
       now: new Date(now),
       previous,
-      getDuration: (r) => itemDurationSec(r, durationCache),
+      getDuration: (r) => itemDurationSec(r, durationCache, typical),
       isEstimated: (r) => knownDurationSec(r, durationCache) === null,
       getUser: (r) => accountNameFor(r, accountsMap, ownerName),
       getPlatform: (r) => platformFor(r, devicesMap),

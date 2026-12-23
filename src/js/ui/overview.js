@@ -5,13 +5,14 @@
 // streams, sessions.js.
 
 import { state } from '../state.js';
-import { ensureAccountsMapLoaded } from '../api.js';
+import { ensureAccountsMapLoaded, rememberSessionLengths } from '../api.js';
 import { serverGet, PlexHttpError } from '../http.js';
 import { METHOD_LABELS, playbackMethod } from '../sessionInfo.js';
 import { localDateKey } from '../utils.js';
 import { addBandwidthPoint, resetBandwidth } from './bandwidth.js';
 import { setVisible } from './core.js';
 import { fetchRecentlyAdded, resetRecentlyAdded } from './recentlyAdded.js';
+import { forgetPosterQueue, rememberPosters } from './savedPosters.js';
 import { renderActiveSessions, startProgressInterpolation } from './sessions.js';
 import { fetchToday, initTodayTips, resetToday } from './today.js';
 import { setTip } from './tooltip.js';
@@ -54,6 +55,7 @@ export function expectNewPlay() {
 export function resetOverview() {
   todayDueAt = 0;
   recentlyAddedDueAt = 0;
+  forgetPosterQueue();
   resetToday();
   resetRecentlyAdded();
   resetBandwidth();
@@ -155,6 +157,8 @@ async function fetchSessions() {
     }
 
     state.allSessions = sessions;
+    rememberSessionLengths(sessions);
+    rememberPosters(sessions);
     startProgressInterpolation(sessions); // first: the cards show its positions
     renderActiveSessions(sessions);
   } catch (err) {
