@@ -23,8 +23,10 @@ test.describe('signed out', () => {
     await expect(page.locator('#app')).toBeVisible();
     await expect(page.locator('#demoBadge')).toBeVisible();
     await expect(page.locator('#topBarServerName')).toHaveText('Demo Server');
-    await expect(page.locator('#kpiLibraries')).toHaveText('4');
-    await expect(page.locator('#overviewMiniSessionsList .mini-session-row')).toHaveCount(3);
+    await expect(page.locator('.library-row')).toHaveCount(4);
+    await expect(page.locator('.stream-row').nth(3)).toBeVisible();
+    await expect(page.locator('.poster-card img').first()).toHaveAttribute('src', /^data:image/);
+    await expect(page.locator('#todayPlays')).toHaveText(/^\d+$/);
     await expect
       .poll(async () => Number(await page.locator('#kpiActiveStreams').textContent()))
       .toBeGreaterThanOrEqual(4);
@@ -67,7 +69,7 @@ test('the demo leaves a stored sign-in alone', async ({ page }) => {
   const plexRequests = watchPlexRequests(page);
   await page.goto('/?demo');
   await expect(page.locator('#topBarServerName')).toHaveText('Demo Server');
-  await expect(page.locator('#kpiLibraries')).toHaveText('4');
+  await expect(page.locator('.library-row')).toHaveCount(4);
   expect(plexRequests).toEqual([]);
 
   await page.locator('#btnSignOut').click();

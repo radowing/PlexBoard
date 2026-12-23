@@ -11,7 +11,9 @@ for (const theme of ['dark', 'light']) {
 
     test('every tab has enough text contrast', async ({ page }) => {
       await page.goto('/?demo');
-      await expect(page.locator('#overviewMiniSessionsList .mini-session-row')).toHaveCount(3);
+      await expect(page.locator('.stream-row').nth(3)).toBeVisible();
+      await expect(page.locator('.poster-card').first()).toBeVisible();
+      await expect(page.locator('#todayPlays')).toHaveText(/^\d+$/);
 
       for (const tab of ['overview', 'sessions', 'history', 'stats']) {
         await openTab(page, tab);

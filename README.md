@@ -8,13 +8,13 @@ It started as a small personal project and turned into something I really enjoy 
 
 **[Open PlexBoard](https://plexboard-app.vercel.app/)** · **[Try the demo](https://plexboard-app.vercel.app/?demo)** (made-up data, no Plex account needed)
 
-![PlexBoard overview: live bandwidth, active streams and libraries](docs/screenshots/overview.png)
+![PlexBoard overview: today's numbers, live bandwidth, active streams, recently added titles and libraries](docs/screenshots/overview.png)
 
 ## What it does
 
 - **Live sessions.** Every stream with poster, progress, user, device and bandwidth. Direct play, direct stream and transcode are told apart, with what is converted to what. Tap one for the details, or to stop it with a message (needs Plex Pass). Updates arrive over Plex's notification websocket, so a play that starts or stops shows up within a second.
-- **Overview.** Active and transcoding streams, live LAN and WAN bandwidth, library sizes, and a "Scan All Libraries" button.
-- **History.** Every play, day by day, with poster, user, time, duration and device. Search titles, and filter by user, type and period, across your whole history. The user filter lists only the people who can use your server now. Export what you found to CSV.
+- **Overview.** Everything on one screen: who is watching and how far they are, today's plays, watch time and users compared with yesterday by the same time, live LAN and WAN bandwidth, posters of what was added recently, and your libraries with a "Scan All Libraries" button.
+- **History.** Every play, day by day, with poster, user, time, duration and device. Search titles, and filter by user, type and period, across your whole history. The user filter lists only the people who can use your server now. Export what you found to CSV. Titles you delete from the server keep their poster and length, if PlexBoard saw them while they were there.
 - **Statistics for any period.** The last week, month, 3 months, 6 months, year, or everything your server remembers, compared with the period before. Plays or watch time by type (TV, movies, music), the most active users, the platforms, the top shows, movies and artists, and a map of the hours of the week your server is busiest. History is cached in your browser, so later visits download only new plays.
 - **Made for every screen.** Sidebar on desktop, bottom tab bar on phones, light and dark themes. Text meets WCAG AA contrast in both themes, and the keyboard shows where you are. Installable as an app (PWA) that opens offline and tells you when a new version is ready.
 - **Keyboard shortcuts.** `1` to `4` switch tabs, `R` refreshes.
@@ -38,6 +38,7 @@ It started as a small personal project and turned into something I really enjoy 
 This mattered to me from the start: PlexBoard has no server of its own. Your browser talks to plex.tv (to sign in and find your servers) and directly to your Plex server. Nothing else sees your data, me included.
 
 - Your Plex token and server address stay in your browser's local storage. The token is sent in a request header, never in a page address, except for poster images and the live-updates websocket, which can't send headers.
+- Your watch history, and small copies of the posters in it, are kept in your browser too, so that they load quickly and outlive deleted titles. Signing out leaves them there; clearing this site's data removes them.
 - Everything that comes from Plex is shown as text, never as HTML. A strict Content-Security-Policy (`vercel.json`) blocks scripts from anywhere else.
 - The copy I host at plexboard-app.vercel.app counts page views with [Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy), which uses no cookies and sees no Plex data. A copy you host yourself counts nothing, unless you host it on Vercel and turn Web Analytics on.
 

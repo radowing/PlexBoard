@@ -66,7 +66,7 @@ export function filterPlays(rows, { user, type, range, search }, now = new Date(
 }
 
 /** 'S02E05', or as much of it as is known. */
-function episodeCode({ parentIndex, index }) {
+export function episodeCode({ parentIndex, index }) {
   const part = (letter, n) => (n === undefined ? '' : `${letter}${String(n).padStart(2, '0')}`);
   return part('S', parentIndex) + part('E', index);
 }

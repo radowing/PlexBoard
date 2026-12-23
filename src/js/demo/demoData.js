@@ -220,6 +220,65 @@ export function lookupMetadata(ratingKey) {
   return null;
 }
 
+// ── Recently added ────────────────────────────────────────────────────────────
+
+/**
+ * What /library/recentlyAdded lists, newest first: movies, seasons and albums.
+ * @param {number} nowSec - "Now" in epoch seconds.
+ */
+export function buildRecentlyAdded(nowSec) {
+  const movie = (n, librarySectionTitle = 'Movies') => {
+    const { key, title, year } = MOVIES[n];
+    return { ratingKey: key, type: 'movie', title, year, thumb: thumbOf(key), librarySectionTitle };
+  };
+  const season = (n, index) => {
+    const { key, title } = SHOWS[n];
+    return {
+      ratingKey: `${key}-${index}`,
+      type: 'season',
+      title: `Season ${index}`,
+      index,
+      parentRatingKey: key,
+      parentTitle: title,
+      thumb: thumbOf(key),
+      parentThumb: thumbOf(key),
+      librarySectionTitle: 'TV Shows',
+    };
+  };
+  const album = (n) => {
+    const { key, title, artist } = ALBUMS[n];
+    return {
+      ratingKey: key,
+      type: 'album',
+      title,
+      parentTitle: artist,
+      thumb: thumbOf(key),
+      librarySectionTitle: 'Music',
+    };
+  };
+  const items = [
+    movie(9),
+    season(3, 2),
+    movie(3),
+    album(1),
+    season(4, 4),
+    season(4, 3),
+    movie(10),
+    movie(5),
+    season(5, 1),
+    movie(0),
+    album(2),
+    movie(11, 'Documentaries'),
+    season(1, 2),
+    movie(7),
+    movie(1),
+    season(2, 5),
+    movie(4),
+    movie(8),
+  ];
+  return items.map((item, i) => ({ ...item, addedAt: nowSec - Math.round((i + 0.4) * 9 * 3600) }));
+}
+
 // ── History ───────────────────────────────────────────────────────────────────
 
 /** Tiny deterministic PRNG (mulberry32). */

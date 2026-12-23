@@ -73,7 +73,7 @@ const bareUrl = (url) => url.split('?')[0];
  * @property {string} [token]        - Sent as X-Plex-Token.
  * @property {object} [headers]      - Extra headers (override the defaults).
  * @property {any}    [body]         - Sent as JSON.
- * @property {'json'|'text'|'none'} [responseType] - Default 'json'.
+ * @property {'json'|'text'|'blob'|'none'} [responseType] - Default 'json'.
  * @property {number} [timeoutMs]    - Default 10 000.
  * @property {number} [retries]      - Extra attempts; default 2 for GET, 0 otherwise.
  * @property {AbortSignal} [signal]  - Caller's own abort signal.
@@ -140,6 +140,7 @@ async function send(url, method, options) {
 
     if (res.ok) {
       if (responseType === 'none') return null;
+      if (responseType === 'blob') return res.blob();
       return responseType === 'text' ? res.text() : res.json();
     }
 

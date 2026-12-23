@@ -25,7 +25,8 @@ const MARGIN = 8; // to the edge of the window
 let box = null;
 /**
  * What the tooltip belongs to and where that was, while it shows.
- * @type {{ target: Element, top: number, byFocus: boolean }|null}
+ * `event` is the pointer's that showed it.
+ * @type {{ target: Element, top: number, byFocus: boolean, event?: PointerEvent }|null}
  */
 let anchor = null;
 
@@ -87,6 +88,12 @@ function onPointer(event) {
   const content = target && !opens ? sources.get(target)(event) : null;
   if (!content) return hideTooltip();
   show(target, content, event.clientX, event.clientY);
+  anchor.event = event;
+}
+
+/** Say it again for what changed under a pointer that stayed where it is. */
+export function refreshTooltip(element) {
+  if (anchor?.target === element && anchor.event) onPointer(anchor.event);
 }
 
 /** Keyboard users get the tooltip of what they move to. */

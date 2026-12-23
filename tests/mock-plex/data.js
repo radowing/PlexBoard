@@ -139,6 +139,53 @@ function buildRows(random, count, firstId, pickTime) {
   return rows;
 }
 
+/**
+ * /library/recentlyAdded, newest first: movies, seasons and albums. "Office
+ * Hours" was added whole, so the page should make one poster of its seasons.
+ */
+export function buildRecentlyAdded(nowSec) {
+  const thumbOf = (key) => `/library/metadata/${key}/thumb/1`;
+  const movie = ({ ratingKey, title, year }) => ({
+    ratingKey,
+    type: 'movie',
+    title,
+    year,
+    thumb: thumbOf(ratingKey),
+    librarySectionTitle: 'Movies',
+  });
+  const season = (show, index) => ({
+    ratingKey: `${show.grandparentRatingKey}${index}`,
+    type: 'season',
+    title: `Season ${index}`,
+    index,
+    parentRatingKey: show.grandparentRatingKey,
+    parentTitle: show.grandparentTitle,
+    thumb: thumbOf(`${show.grandparentRatingKey}${index}`),
+    parentThumb: thumbOf(show.grandparentRatingKey),
+    librarySectionTitle: 'TV Shows',
+  });
+  const items = [
+    movie(MOVIES[0]),
+    season(SHOWS[0], 3),
+    season(SHOWS[0], 2),
+    season(SHOWS[0], 1),
+    season(SHOWS[1], 1),
+    {
+      ratingKey: '30',
+      type: 'album',
+      title: TRACKS[0].parentTitle,
+      parentRatingKey: '3',
+      parentTitle: TRACKS[0].grandparentTitle,
+      year: 2022,
+      thumb: thumbOf('30'),
+      librarySectionTitle: 'Music',
+    },
+    movie(MOVIES[1]),
+    movie(MOVIES[3]),
+  ];
+  return items.map((item, i) => ({ ...item, addedAt: nowSec - (i + 1) * 5 * 3600 }));
+}
+
 /** Metadata for /library/metadata/:ratingKey, or null for a 404. */
 export function lookupMetadata(ratingKey) {
   const movie = MOVIES.find((m) => m.ratingKey === ratingKey);

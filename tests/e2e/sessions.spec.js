@@ -169,3 +169,18 @@ test('progress moves between polls for a playing stream, not a paused one', asyn
   expect(await width(0)).toBeGreaterThan(playing);
   expect(await width(2)).toBe(paused);
 });
+
+test('progress never steps back while Plex repeats an old position', async ({ page }) => {
+  // The mock's position never changes, like a player between two reports.
+  const bar = page.locator('#sessionsGrid .session-progress-bar').first();
+  const widths = await bar.evaluate(async (el) => {
+    const seen = [];
+    for (let i = 0; i < 40; i++) {
+      seen.push(parseFloat(el.style.width));
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+    return seen;
+  });
+  expect(widths).toEqual([...widths].sort((a, b) => a - b));
+  expect(widths.at(-1)).toBeGreaterThan(widths[0]);
+});

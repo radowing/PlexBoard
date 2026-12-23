@@ -7,15 +7,13 @@
 
 import { state } from '../state.js';
 import { Chart } from '../chartSetup.js';
-import { PLAY_TYPES } from '../statsAggregate.js';
+import { PLAY_TYPES, TYPE_LABELS } from '../statsAggregate.js';
 import { formatStatsDuration } from '../utils.js';
 import { html, renderInto, styleMap } from './lit.js';
 import { setTip, tip } from './tooltip.js';
 
 const CHART_FONT_FAMILY =
   "'Geist Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
-
-const TYPE_LABELS = { episode: 'TV', movie: 'Movies', track: 'Music', other: 'Other' };
 
 /** What the activity chart counts: 'plays' or 'time'. */
 let measure = 'plays';

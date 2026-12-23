@@ -14,6 +14,7 @@ import {
   LIBRARIES,
   artworkFor,
   buildHistory,
+  buildRecentlyAdded,
   buildSessions,
   lookupMetadata,
   plexTvUsersXml,
@@ -72,6 +73,11 @@ function mediaServer(path, query) {
     const rows = accountID ? history.filter((r) => String(r.accountID) === accountID) : history;
     const page = rows.slice(start, start + size);
     return container({ size: page.length, totalSize: rows.length, offset: start, Metadata: page });
+  }
+
+  if (path === '/library/recentlyAdded') {
+    const items = buildRecentlyAdded(Math.floor(Date.now() / 1000));
+    return container({ size: items.length, totalSize: items.length, Metadata: items });
   }
 
   if (path === '/library/sections') {

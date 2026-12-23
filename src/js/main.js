@@ -14,12 +14,14 @@ import { state, DEFAULT_POLL_MS } from './state.js';
 import { NO_FILTERS } from './historyFilters.js';
 import { on } from './events.js';
 import {
+  expectNewPlay,
   fetchLatestStats,
-  initBandwidthChart,
+  initOverviewTips,
+  resetOverview,
   retryConnection,
-  seedBandwidthHistory,
 } from './ui/overview.js';
-import { fetchLibraries, scanAllLibraries } from './ui/libraries.js';
+import { initBandwidthChart, seedBandwidthHistory } from './ui/bandwidth.js';
+import { fetchLibraries, resetLibraries, scanAllLibraries } from './ui/libraries.js';
 import { loginWithPlex } from './auth.js';
 import { showSetupModal, hideSetupModal } from './ui/setupModal.js';
 import {
@@ -80,11 +82,7 @@ on('tab', (tabId) => {
 
 on('theme', () => {
   // Charts read their colours when drawn, so draw them again.
-  if (state.bandwidthChartInstance) {
-    state.bandwidthChartInstance.destroy();
-    state.bandwidthChartInstance = null;
-    initBandwidthChart();
-  }
+  if (state.bandwidthChartInstance) initBandwidthChart();
   renderStatsCharts();
 });
 
@@ -97,6 +95,8 @@ on('pictures', () => {
 });
 
 on('signedOut', () => {
+  resetOverview();
+  resetLibraries();
   resetHistory();
   resetStats();
 });
@@ -113,6 +113,7 @@ on('refresh', () => fetchLatestStats({ sample: false }));
 on('playbackStopped', () => {
   // A finished play is a new history row: load it next time those tabs open.
   forgetHistory();
+  expectNewPlay();
   state.statsLoaded = false;
   if (state.activeTab === 'history') fetchHistory();
 });
@@ -222,6 +223,7 @@ window.addEventListener('DOMContentLoaded', () => {
   initTooltip();
   initSessionDetails();
   initStatsTips();
+  initOverviewTips();
 
   // Show this page's exact origin in the connection help text.
   document.querySelectorAll('[data-page-origin]').forEach((el) => {

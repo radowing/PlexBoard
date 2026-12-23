@@ -15,6 +15,7 @@ import {
   fetchDurations,
   fetchMissingDurations,
   getItemDuration,
+  showKeyOf,
 } from '../api.js';
 import { imageUrl } from '../http.js';
 import { fetchPlaysPage, loadPlays } from '../plays.js';
@@ -32,7 +33,9 @@ import { knownDurationSec } from '../statsAggregate.js';
 import { formatDuration, localDateKey } from '../utils.js';
 import { userAvatar } from './avatar.js';
 import { setVisible } from './core.js';
-import { html, renderInto } from './lit.js';
+import { html, nothing, renderInto, until } from './lit.js';
+import { filmIcon } from './poster.js';
+import { posterPathOf, rememberPosters, savedPoster } from './savedPosters.js';
 
 const SEARCH_DELAY_MS = 250;
 
@@ -97,6 +100,11 @@ async function loadPage(page, filters, isCancelled) {
     incomplete.map((row) => row.ratingKey),
     true,
   );
+  // An episode that is gone can still have the poster of its show.
+  await fetchMissingDurations(rows.filter((row) => !posterPathOf(row)).map(showKeyOf), true);
+  await fetchDurations(rows, isCancelled);
+  rememberPosters(rows);
+  brokenPosters.clear();
   return { rows, total };
 }
 
@@ -313,11 +321,29 @@ function renderHistory() {
   setVisible(el('historyPager'), pages > 1);
 }
 
+/** Posters the server turned out not to have. */
+const brokenPosters = new Set();
+
+/** The poster from the server, else the copy kept from when it had it. */
+function posterImage(row) {
+  const path = posterPathOf(row);
+  if (path && !brokenPosters.has(path)) {
+    const src = imageUrl('/photo/:/transcode', { url: path, width: 80, height: 120, minSize: 1 });
+    const onError = () => {
+      brokenPosters.add(path);
+      refreshHistoryPictures();
+    };
+    if (src) return html`<img src=${src} alt="" loading="lazy" @error=${onError} />`;
+  }
+  const picture = (src) => (src ? html`<img src=${src} alt="" />` : filmIcon);
+  const saved = savedPoster(row);
+  return saved instanceof Promise ? until(saved.then(picture), nothing) : picture(saved);
+}
+
 const deviceOf = (row) => state.devicesMap[row.deviceID]?.name || row.device || '';
 
 function playRow(row) {
   const { title, subtitle } = playTitles(row, row.year || state.yearCache[row.ratingKey]);
-  const poster = posterOf(row) || state.thumbCache[row.ratingKey];
   const user = resolveAccountName(row);
   const device = deviceOf(row) || 'Unknown player';
   const watched = row.viewedAt ? new Date(row.viewedAt * 1000) : null;
@@ -325,17 +351,7 @@ function playRow(row) {
 
   return html`
     <li class="play-row">
-      <div class="play-poster">
-        ${
-          poster
-            ? html`<img
-                src=${imageUrl('/photo/:/transcode', { url: poster, width: 80, height: 120, minSize: 1 })}
-                alt=""
-                loading="lazy"
-              />`
-            : ''
-        }
-      </div>
+      <div class="play-poster">${posterImage(row)}</div>
       <div class="play-title">
         <span class="play-title-main" title=${title}>${title}</span>
         <span class="play-title-sub" title=${subtitle}>${subtitle}</span>
@@ -354,7 +370,7 @@ function playRow(row) {
       >
       <span
         class="play-duration"
-        title=${isEstimate ? 'Typical length: the server no longer has this title' : 'Length of the title'}
+        title=${isEstimate ? 'Estimated: the server no longer has this title' : 'Length of the title'}
         >${isEstimate ? '~' : ''}${formatDuration(getItemDuration(row), 'sec')}</span
       >
     </li>
@@ -387,7 +403,7 @@ export async function exportHistoryCSV() {
   try {
     await loadNames();
     const rows = await matchingPlays({ ...state.historyFilters });
-    await fetchDurations(rows.map((row) => row.ratingKey));
+    await fetchDurations(rows);
 
     const lines = rows.map((row) => {
       const { title, subtitle } = playTitles(row, row.year || state.yearCache[row.ratingKey]);
