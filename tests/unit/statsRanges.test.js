@@ -7,6 +7,7 @@ import {
   previousPeriod,
   rangeDays,
   rangeStartSec,
+  todayAndYesterday,
 } from '../../src/js/statsRanges.js';
 
 // Tests run with TZ=America/New_York (see vitest.config.js).
@@ -40,6 +41,14 @@ describe('ranges', () => {
       toSec: sec(2026, 2, 3, 12), // noon, though the clocks changed in between
     });
     expect(previousPeriod('all', NOW)).toBeNull();
+  });
+
+  it('today is compared with yesterday until the same time', () => {
+    // The day after the clocks changed.
+    expect(todayAndYesterday(new Date(2026, 2, 9, 12))).toEqual({
+      startSec: sec(2026, 2, 9),
+      yesterday: { fromSec: sec(2026, 2, 8), toSec: sec(2026, 2, 8, 12) },
+    });
   });
 
   it('only known names count as ranges', () => {

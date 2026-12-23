@@ -6,6 +6,7 @@ import { emit } from '../events.js';
 import { serverGet, PlexHttpError } from '../http.js';
 import { METHOD_LABELS, formatBandwidth } from '../sessionInfo.js';
 import { html, nothing, renderInto } from './lit.js';
+import { hideTooltip } from './tooltip.js';
 
 /**
  * @typedef {object} SessionView
@@ -54,6 +55,7 @@ export function openSessionDetails(view) {
   stopStep = 'idle';
   stopError = '';
   updateSessionDetails(view);
+  hideTooltip();
   dialog().showModal();
 }
 

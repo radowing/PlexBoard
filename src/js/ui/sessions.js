@@ -1,11 +1,10 @@
 // ── SESSIONS UI MODULE ────────────────────────────────────────────────────────
-// Renders active playback session cards and the Overview mini list, and moves
+// Renders active playback session cards and the Overview's list of streams, and moves
 // the progress bars smoothly between API polls.
 
 import { state } from '../state.js';
 import { fetchSourceMedia } from '../api.js';
-import { playTitles, posterOf } from '../historyFilters.js';
-import { imageUrl } from '../http.js';
+import { episodeCode, playTitles, posterOf } from '../historyFilters.js';
 import {
   METHOD_LABELS,
   describeStream,
@@ -21,7 +20,9 @@ import {
   shownSessionKey,
   updateSessionDetails,
 } from './sessionDetails.js';
-import { html, renderInto, repeat, styleMap, trusted } from './lit.js';
+import { html, nothing, renderInto, repeat, styleMap, trusted } from './lit.js';
+import { filmIcon, posterUrl } from './poster.js';
+import { tip } from './tooltip.js';
 
 /** Sessions from the latest poll. */
 let currentSessions = [];
@@ -57,23 +58,7 @@ function playerStateOf(stream) {
   return STATE_ICONS[st] ? st : 'PLAYING';
 }
 
-const emptyMini = html`
-  <div class="empty-state" style="padding: 20px 12px; gap: 8px; border-radius: var(--radius-md);">
-    <svg
-      viewBox="0 0 24 24"
-      width="20"
-      height="20"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    >
-      <polygon points="5 3 19 12 5 21 5 3"></polygon>
-    </svg>
-    <span>No active streams</span>
-  </div>
-`;
+const emptyList = html`<p class="overview-message">Nobody is watching right now</p>`;
 
 const emptyGrid = html`
   <div class="empty-state sessions-empty-state">
@@ -96,29 +81,7 @@ const emptyGrid = html`
   </div>
 `;
 
-const posterPlaceholder = html`
-  <div class="session-thumb-placeholder">
-    <svg
-      viewBox="0 0 24 24"
-      width="28"
-      height="28"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.5"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    >
-      <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect>
-      <line x1="7" y1="2" x2="7" y2="22"></line>
-      <line x1="17" y1="2" x2="17" y2="22"></line>
-      <line x1="2" y1="12" x2="22" y2="12"></line>
-      <line x1="2" y1="7" x2="7" y2="7"></line>
-      <line x1="2" y1="17" x2="7" y2="17"></line>
-      <line x1="17" y1="17" x2="22" y2="17"></line>
-      <line x1="17" y1="7" x2="22" y2="7"></line>
-    </svg>
-  </div>
-`;
+const posterPlaceholder = html`<div class="session-thumb-placeholder">${filmIcon}</div>`;
 
 /** Where the profile picture of who is watching may be. */
 const picturesOf = ({ User }) =>
@@ -208,7 +171,9 @@ export function startProgressInterpolation(sessions) {
   if (state.progressTrackers.size === 0) return;
 
   function tick() {
-    renderSessions();
+    // The other list catches up with the next poll.
+    if (state.activeTab === 'overview') renderStreamList();
+    else renderSessionCards();
     const anyRunning = [...state.progressTrackers.values()].some(
       (t) => !t.paused && t.duration > 0,
     );
@@ -222,7 +187,7 @@ export function startProgressInterpolation(sessions) {
 
 /**
  * Show the sessions from a poll in the Sessions grid, the open details and the
- * Overview mini list. lit-html only updates what changed, so images aren't
+ * Overview's list. lit-html only updates what changed, so images aren't
  * re-requested.
  * @param {object[]} sessions
  */
@@ -233,8 +198,8 @@ export function renderActiveSessions(sessions) {
   }
 
   state.DOM.sessionsSummary.textContent = summaryOf(sessions);
-  renderInto(miniListTemplate(sessions), state.DOM.overviewMiniList);
-  renderSessions();
+  renderSessionCards();
+  renderStreamList();
 
   const openKey = shownSessionKey();
   if (openKey !== null) {
@@ -258,10 +223,18 @@ function summaryOf(sessions) {
 }
 
 /** Render the Sessions grid from the latest poll (also called every animation frame). */
-function renderSessions() {
+function renderSessionCards() {
   renderInto(
     currentSessions.length === 0 ? emptyGrid : repeat(currentSessions, sessionKeyOf, sessionCard),
     state.DOM.sessionsGrid,
+  );
+}
+
+/** The same for the list in the Overview. */
+function renderStreamList() {
+  renderInto(
+    currentSessions.length === 0 ? emptyList : repeat(currentSessions, sessionKeyOf, streamRow),
+    state.DOM.overviewStreams,
   );
 }
 
@@ -294,12 +267,6 @@ function progressOf(stream) {
   };
 }
 
-/** A poster by its path on the server. The dialog shares the card's image. */
-const posterUrl = (stream) => {
-  const url = posterOf(stream);
-  return url ? imageUrl('/photo/:/transcode', { url, width: 300, height: 300, minSize: 1 }) : '';
-};
-
 /** What the details dialog shows of a session. */
 function detailsOf(stream) {
   const { position, ending } = progressOf(stream);
@@ -308,7 +275,7 @@ function detailsOf(stream) {
     key: sessionKeyOf(stream),
     stopId: stream.Session?.id,
     ...playTitles(stream),
-    poster: posterUrl(stream),
+    poster: posterUrl(posterOf(stream)),
     user,
     accountID: stream.User?.id === undefined ? '' : String(stream.User.id),
     avatar: userAvatar(user, picturesOf(stream)),
@@ -326,7 +293,7 @@ function sessionCard(stream) {
   const { position, ending, pct } = progressOf(stream);
   const info = infoOf(stream);
   const playerState = playerStateOf(stream);
-  const poster = posterUrl(stream);
+  const poster = posterUrl(posterOf(stream));
   const network = { 'Local network': 'LAN', Remote: 'WAN' }[info.network];
 
   return html`
@@ -394,26 +361,48 @@ function sessionCard(stream) {
   `;
 }
 
-/** The compact list in the Overview card: up to three sessions. */
-function miniListTemplate(sessions) {
-  if (sessions.length === 0) return emptyMini;
-  return repeat(sessions.slice(0, 3), sessionKeyOf, (session) => {
-    const user = resolveSessionUsername(session);
-    const pictures = picturesOf(session);
-    const device = session.Player ? session.Player.title : 'Unknown Device';
-    const titleStr =
-      session.type === 'episode'
-        ? `${session.grandparentTitle} - S${String(session.parentIndex || '').padStart(2, '0')}E${String(session.index || '').padStart(2, '0')}`
-        : session.title;
+/** One row in the Overview's list. Its title is a button that covers the row. */
+function streamRow(stream) {
+  const user = resolveSessionUsername(stream);
+  const device = stream.Player?.title || 'Unknown Player';
+  const { title, subtitle } = playTitles(stream);
+  const code = stream.type === 'episode' ? episodeCode(stream) : '';
+  const { position, ending, pct } = progressOf(stream);
+  const method = playbackMethod(stream);
 
-    return html`
-      <div class="mini-session-row">
-        ${userAvatar(user, pictures)}
-        <div class="mini-session-info">
-          <div class="mini-session-title" title=${titleStr}>${titleStr}</div>
-          <div class="mini-session-subtitle">${user} • ${device}</div>
-        </div>
-      </div>
-    `;
-  });
+  return html`
+    <div
+      class="stream-row"
+      ${tip(() => ({
+        title: subtitle,
+        value: title,
+        rows: [
+          { label: 'User', value: user },
+          { label: 'Player', value: device },
+          { label: 'Progress', value: position },
+        ],
+        note: 'Open the details',
+      }))}
+    >
+      ${userAvatar(user, picturesOf(stream))}
+      <button
+        type="button"
+        class="stream-title"
+        aria-haspopup="dialog"
+        @click=${() => openSessionDetails(detailsOf(stream))}
+      >
+        <span class="stream-name">${title}</span>
+        ${code ? html`<span class="stream-code">${code}</span>` : nothing}
+      </button>
+      <span class="play-method" data-method=${method}>${METHOD_LABELS[method]}</span>
+      <span class="stream-who">${user} · ${device}</span>
+      <span class="stream-ending">${ending || position}</span>
+      <span class="session-progress-bar-container"
+        ><span
+          class="session-progress-bar"
+          style=${styleMap({ width: `${pct.toFixed(2)}%` })}
+        ></span
+      ></span>
+    </div>
+  `;
 }

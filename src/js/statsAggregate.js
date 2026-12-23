@@ -69,6 +69,8 @@ export function platformFor(row, devicesMap) {
 /** The kinds of plays the Stats tab tells apart, in the order it shows them. */
 export const PLAY_TYPES = ['episode', 'movie', 'track', 'other'];
 
+export const TYPE_LABELS = { episode: 'TV', movie: 'Movies', track: 'Music', other: 'Other' };
+
 const typeOf = (row) => (PLAY_TYPES.includes(row.type) ? row.type : 'other');
 
 /** What a play counts towards: its show for an episode, else the item itself. */

@@ -130,6 +130,15 @@ describe('demo server', () => {
     expect(maria.MediaContainer.Metadata.every((r) => r.accountID === 2)).toBe(true);
   });
 
+  it('lists what was added recently, newest first, with artwork', async () => {
+    const items = (await get('/library/recentlyAdded')).MediaContainer.Metadata;
+    expect(new Set(items.map((i) => i.type))).toEqual(new Set(['movie', 'season', 'album']));
+    for (const [i, item] of items.entries()) {
+      if (i > 0) expect(item.addedAt).toBeLessThan(items[i - 1].addedAt);
+      expect(demoImageUrl('/photo/:/transcode', { url: item.thumb })).toMatch(/^data:image/);
+    }
+  });
+
   it('answers for several items at once', async () => {
     const some = await get('/library/metadata/demo-m1,nope,demo-m2');
     expect(some.MediaContainer.Metadata.map((m) => m.ratingKey)).toEqual(['demo-m1', 'demo-m2']);

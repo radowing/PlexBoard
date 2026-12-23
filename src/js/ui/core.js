@@ -26,15 +26,13 @@ export function setFeedbackMessage(element, message, type = 'error') {
 export function initDOMCache() {
   state.DOM.kpiActiveStreams = document.getElementById('kpiActiveStreams');
   state.DOM.kpiTranscoding = document.getElementById('kpiTranscoding');
-  state.DOM.kpiLibraries = document.getElementById('kpiLibraries');
-  state.DOM.kpiServerVersion = document.getElementById('kpiServerVersion');
   state.DOM.refreshCircle = document.getElementById('refreshCircle');
   state.DOM.refreshCircleTrack = document.getElementById('refreshCircleTrack');
   state.DOM.statusDot = document.getElementById('statusDot');
   state.DOM.globalCorsWarning = document.getElementById('globalCorsWarning');
   state.DOM.sessionsGrid = document.getElementById('sessionsGrid');
   state.DOM.sessionsSummary = document.getElementById('sessionsSummary');
-  state.DOM.overviewMiniList = document.getElementById('overviewMiniSessionsList');
+  state.DOM.overviewStreams = document.getElementById('overviewStreams');
   state.DOM.retryCountdown = document.getElementById('retryCountdown');
   state.DOM.btnRetryConnection = document.getElementById('btnRetryConnection');
 }

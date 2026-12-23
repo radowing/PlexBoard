@@ -1,167 +1,93 @@
 // ── OVERVIEW TAB MODULE ───────────────────────────────────────────────────────
-// Initialises and updates the bandwidth chart, fetches live session stats,
-// and manages the connection error / retry UI.
+// Fetches the live sessions, shows how many there are, and manages the
+// connection error / retry UI. The other cards have modules of their own:
+// today.js, bandwidth.js, recentlyAdded.js, libraries.js and, for the list of
+// streams, sessions.js.
 
-import { Chart } from '../chartSetup.js';
 import { state } from '../state.js';
 import { ensureAccountsMapLoaded } from '../api.js';
-import { setVisible } from './core.js';
 import { serverGet, PlexHttpError } from '../http.js';
-import { playbackMethod } from '../sessionInfo.js';
+import { METHOD_LABELS, playbackMethod } from '../sessionInfo.js';
+import { localDateKey } from '../utils.js';
+import { addBandwidthPoint, resetBandwidth } from './bandwidth.js';
+import { setVisible } from './core.js';
+import { fetchRecentlyAdded, resetRecentlyAdded } from './recentlyAdded.js';
 import { renderActiveSessions, startProgressInterpolation } from './sessions.js';
-
-/** Font family applied to all Chart.js axes / legends in this module. */
-const CHART_FONT = "'Geist Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+import { fetchToday, initTodayTips, resetToday } from './today.js';
+import { setTip } from './tooltip.js';
 
 /** Give up on a /status/sessions request after this long, so polling can't stall. */
 const SESSIONS_TIMEOUT_MS = 10000;
 
-// ── Internal helper ───────────────────────────────────────────────────────────
+// ── Today and recently added ──────────────────────────────────────────────────
+// These change slowly. Every poll asks whether they are due, so there is no
+// timer of their own to stop with a hidden page or a sign-out.
 
-/**
- * Read a CSS custom property value from the document body.
- * @param {string} prop - e.g. '--accent'
- * @returns {string}
- */
-function cssVar(prop) {
-  return getComputedStyle(document.body).getPropertyValue(prop).trim();
-}
+const SLOW_REFRESH_MS = 5 * 60_000;
+/** Plex writes a play into its history a moment after the player stops. */
+const PLAY_WRITTEN_MS = 3000;
 
-// ── Bandwidth Chart ───────────────────────────────────────────────────────────
+let todayDueAt = 0;
+let recentlyAddedDueAt = 0;
+let shownDay = '';
 
-/** The x-axis label for a bandwidth sample: 24-hour time with seconds. */
-function bandwidthLabel(date) {
-  return date.toLocaleTimeString(undefined, {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  });
-}
-
-/**
- * Fill the bandwidth chart with earlier samples, oldest first, so it doesn't
- * start empty. Used by the demo, which can say what its streams used before.
- * @param {{ time: number, lanKbps: number, wanKbps: number }[]} samples
- */
-export function seedBandwidthHistory(samples) {
-  const { labels, lan, wan } = state.bandwidthData;
-  samples.slice(-labels.length).forEach((s, i) => {
-    labels[i] = bandwidthLabel(new Date(s.time));
-    lan[i] = parseFloat((s.lanKbps / 1000).toFixed(2));
-    wan[i] = parseFloat((s.wanKbps / 1000).toFixed(2));
-  });
-}
-
-/**
- * Initialise the LAN / WAN bandwidth line chart.
- * If an instance already exists, only its theme-dependent colors are updated.
- */
-export function initBandwidthChart() {
-  const ctx = document.getElementById('bandwidthChart');
-  if (!ctx) return;
-
-  const isLight = document.body.classList.contains('light-theme');
-  const gridColor = isLight ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.05)';
-  const labelColor = cssVar('--text-muted') || '#888888';
-
-  // On theme toggle only recolour without destroying/recreating the instance.
-  if (state.bandwidthChartInstance) {
-    state.bandwidthChartInstance.options.scales.x.grid.color = gridColor;
-    state.bandwidthChartInstance.options.scales.y.grid.color = gridColor;
-    state.bandwidthChartInstance.options.scales.x.ticks.color = labelColor;
-    state.bandwidthChartInstance.options.scales.y.ticks.color = labelColor;
-    state.bandwidthChartInstance.update();
-    return;
+function refreshSlowCards() {
+  const now = Date.now();
+  const day = localDateKey(new Date(now));
+  if (now >= todayDueAt || day !== shownDay) {
+    todayDueAt = now + SLOW_REFRESH_MS;
+    shownDay = day;
+    fetchToday();
   }
+  if (now >= recentlyAddedDueAt) {
+    recentlyAddedDueAt = now + SLOW_REFRESH_MS;
+    fetchRecentlyAdded();
+  }
+}
 
-  // Colors are read from CSS vars so light/dark toggle works automatically.
-  const lanColor = cssVar('--success-fg') || '#4ade80';
-  const wanColor = cssVar('--accent') || '#e5a00d';
+/** A play ended: count it in today's numbers soon. */
+export function expectNewPlay() {
+  todayDueAt = Math.min(todayDueAt, Date.now() + PLAY_WRITTEN_MS);
+}
 
-  // NOTE: Chart is loaded from the CDN and is available as a global.
-  state.bandwidthChartInstance = new Chart(ctx, {
-    type: 'line',
-    data: {
-      labels: state.bandwidthData.labels,
-      datasets: [
-        {
-          label: 'LAN Bandwidth',
-          data: state.bandwidthData.lan,
-          borderColor: lanColor,
-          backgroundColor: `rgba(${cssVar('--success-rgb') || '74, 222, 128'}, 0.05)`,
-          borderWidth: 2,
-          tension: 0.3,
-          fill: true,
-          pointRadius: 0,
-          pointHoverRadius: 4,
-        },
-        {
-          label: 'WAN Bandwidth',
-          data: state.bandwidthData.wan,
-          borderColor: wanColor,
-          backgroundColor: `rgba(${cssVar('--accent-rgb') || '229, 160, 13'}, 0.05)`,
-          borderWidth: 2,
-          tension: 0.3,
-          fill: true,
-          pointRadius: 0,
-          pointHoverRadius: 4,
-        },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      animation: false,
-      plugins: {
-        legend: {
-          display: true,
-          labels: {
-            color: labelColor,
-            font: { family: CHART_FONT, size: 11 },
-          },
-        },
-        tooltip: { enabled: false },
-      },
-      scales: {
-        x: {
-          grid: { color: gridColor },
-          ticks: {
-            color: labelColor,
-            maxRotation: 0,
-            autoSkip: true,
-            autoSkipPadding: 40,
-            font: { family: CHART_FONT, size: 10 },
-          },
-        },
-        y: {
-          grid: { color: gridColor },
-          ticks: {
-            color: labelColor,
-            font: { family: CHART_FONT, size: 10 },
-          },
-          title: {
-            display: true,
-            text: 'Mbps',
-            color: labelColor,
-            font: { family: CHART_FONT, size: 10 },
-          },
-          beginAtZero: true,
-        },
-      },
-    },
+/** Empty the cards: the next sign-in may be to another server. */
+export function resetOverview() {
+  todayDueAt = 0;
+  recentlyAddedDueAt = 0;
+  resetToday();
+  resetRecentlyAdded();
+  resetBandwidth();
+}
+
+/** Explain the headline numbers. Called once, at startup. */
+export function initOverviewTips() {
+  initTodayTips();
+  // Phones have no room for all of it.
+  setTip(document.querySelector('.top-bar-server'), () => ({
+    title: 'Plex Media Server',
+    value: state.serverName,
+    rows: [{ label: 'Version', value: state.serverVersion }],
+  }));
+  setTip(state.DOM.kpiActiveStreams.closest('.stats-kpi-card'), () => {
+    const total = state.allSessions.length;
+    if (total === 0) return null;
+    const rows = Object.keys(METHOD_LABELS).map((method) => {
+      const streams = state.allSessions.filter((s) => playbackMethod(s) === method).length;
+      return { label: METHOD_LABELS[method], value: String(streams), share: streams / total };
+    });
+    return { title: 'How they are delivered', rows };
   });
 }
 
 // ── Live Stats Fetch ──────────────────────────────────────────────────────────
 
 /**
- * Fetch the current playback sessions from Plex, update KPI cards,
+ * Fetch the current playback sessions from Plex, update the stream count,
  * advance the bandwidth chart, and re-render session cards.
  *
  * The chart gets a new point only from the poll timer (`sample`), so it moves
  * in step with the refresh ring. Refreshes in between (a Plex notification)
- * update the sessions and KPIs but leave the chart alone.
+ * update the sessions but leave the chart alone.
  *
  * Handles:
  *  - 401 Unauthorized → 'unauthorized' event: sign out, show the setup modal.
@@ -169,6 +95,7 @@ export function initBandwidthChart() {
  */
 export async function fetchLatestStats({ sample = true } = {}) {
   if (state.connectionStatus !== 'connected') return;
+  refreshSlowCards();
   // A poll that finds a request still running lets that request's answer be
   // its chart point (on time), instead of stacking up another request.
   if (sample) state.bandwidthSamplePending = true;
@@ -216,12 +143,10 @@ async function fetchSessions() {
       state.DOM.kpiActiveStreams.textContent = activeCount;
       state.DOM.kpiActiveStreams.classList.toggle('accented', activeCount > 0);
     }
-    if (state.DOM.kpiTranscoding.textContent !== String(transcodeCount)) {
-      state.DOM.kpiTranscoding.textContent = transcodeCount;
-      state.DOM.kpiTranscoding.classList.toggle('warning', transcodeCount > 0);
-    }
-    if (state.DOM.kpiServerVersion.textContent !== state.serverVersion) {
-      state.DOM.kpiServerVersion.textContent = state.serverVersion;
+    const transcoding =
+      activeCount === 0 ? 'nothing playing' : `${transcodeCount || 'none'} transcoding`;
+    if (state.DOM.kpiTranscoding.textContent !== transcoding) {
+      state.DOM.kpiTranscoding.textContent = transcoding;
     }
 
     if (state.bandwidthSamplePending) {
@@ -238,43 +163,6 @@ async function fetchSessions() {
     state.DOM.statusDot.className = 'status-dot red';
     setVisible(state.DOM.globalCorsWarning, true);
     startRetryCountdown();
-  }
-}
-
-/**
- * Add one point (total kbps on the LAN and over the WAN) to the bandwidth
- * chart's ring buffer and redraw it.
- * @param {number} totalLanBw
- * @param {number} totalWanBw
- */
-function addBandwidthPoint(totalLanBw, totalWanBw) {
-  const nowLabel = bandwidthLabel(new Date());
-
-  const lanMbps = parseFloat((totalLanBw / 1000).toFixed(2));
-  const wanMbps = parseFloat((totalWanBw / 1000).toFixed(2));
-
-  const nullIdx = state.bandwidthData.lan.indexOf(null);
-  if (nullIdx !== -1) {
-    // Still filling the initial null-padded buffer.
-    state.bandwidthData.labels[nullIdx] = nowLabel;
-    state.bandwidthData.lan[nullIdx] = lanMbps;
-    state.bandwidthData.wan[nullIdx] = wanMbps;
-  } else {
-    // Shift the ring buffer forward.
-    state.bandwidthData.labels.push(nowLabel);
-    state.bandwidthData.labels.shift();
-    state.bandwidthData.lan.push(lanMbps);
-    state.bandwidthData.lan.shift();
-    state.bandwidthData.wan.push(wanMbps);
-    state.bandwidthData.wan.shift();
-  }
-
-  if (state.activeTab === 'overview') {
-    if (!state.bandwidthChartInstance) {
-      initBandwidthChart();
-    } else {
-      state.bandwidthChartInstance.update('none');
-    }
   }
 }
 

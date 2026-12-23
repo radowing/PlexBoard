@@ -53,9 +53,9 @@ test('the user filter is applied by the server', async ({ page, request }) => {
 
   const expected = (await mockHistory(request)).filter((r) => r.accountID === 2).length;
   await expect(rows(page)).toHaveCount(Math.min(expected, PAGE_SIZE));
-  for (const user of await rows(page).locator('.play-user-name').allTextContents()) {
-    expect(user).toBe('alice');
-  }
+  // The rows from before stay until the answer is there: wait for them to go.
+  const names = rows(page).locator('.play-user-name');
+  await expect(names.filter({ hasNotText: /^alice$/ })).toHaveCount(0);
   await expect(page.locator('#historyPaginationLabel')).toHaveText(/^Page 1 of \d+$/);
 });
 

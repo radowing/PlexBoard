@@ -22,6 +22,7 @@ import {
   DEVICES,
   LIBRARIES,
   buildHistory,
+  buildRecentlyAdded,
   buildSessions,
   lookupMetadata,
 } from './data.js';
@@ -127,6 +128,13 @@ export function startMockPlex({ port = 32400, host = '127.0.0.1', slowMs = 0 } =
         offset: start,
         Metadata: page,
       });
+    }
+
+    if (path === '/library/recentlyAdded') {
+      const items = buildRecentlyAdded(Math.floor(Date.now() / 1000));
+      const size = parseInt(url.searchParams.get('X-Plex-Container-Size') || '50', 10);
+      const page = items.slice(0, size);
+      return container({ size: page.length, totalSize: items.length, Metadata: page });
     }
 
     if (path === '/library/sections') {

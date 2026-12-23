@@ -4,6 +4,15 @@ What changed in PlexBoard, newest first. The hosted app at [plexboard-app.vercel
 
 ## Unreleased
 
+- **Overview redesign:** it fills the screen, with nothing shown twice, and phones get every number too.
+  - **Today:** plays, watch time and users since midnight, each compared with yesterday until the same time of day. They replace the library count and the server version, which are in the Libraries card and the top bar.
+  - **Active streams** lists all of them, not just three, with progress, how each is delivered and when it ends. Tap one for its details.
+  - **Bandwidth** stacks LAN and WAN, so the top edge is the total. The current value is large, and hovering shows any moment of the last two minutes. The newest point is always at the right edge.
+  - **Recently added:** posters of the newest movies, shows and albums. Several seasons of a show share one poster.
+  - **Libraries** are one card, in the same colours as Stats: TV, movies and music.
+- Tap or hover the server's name for its full name and version, also on phones.
+- **Fixed:** signing out and in to another server kept the old server's libraries and bandwidth on the Overview.
+- **Fixed:** "Scan All Libraries" says so when Plex refuses the scan.
 - **Sessions say how each stream is delivered:** direct play, direct stream or transcode, and what is converted to what (`4K → 720p`, `HEVC → H264`), compared with the file on the server. Each card also says when the stream will end and whether it is local or remote.
 - Session cards are compact and equally tall on every screen. On phones the user and device have the whole width of the card, so their names fit.
 - **Session details:** tap a card for video, audio, subtitles, who does the converting, the player and the connection. The dialog leads to the user's history.

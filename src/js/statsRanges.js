@@ -52,7 +52,21 @@ export function rangeStartSec(range, now) {
  */
 export function previousPeriod(range, now) {
   const { days } = STATS_RANGES[range];
-  if (days === null) return null;
+  return days === null ? null : daysBefore(days, now);
+}
+
+/**
+ * Today, and yesterday until the same time of day.
+ * @param {Date} now
+ * @returns {{ startSec: number, yesterday: { fromSec: number, toSec: number } }}
+ */
+export const todayAndYesterday = (now) => ({
+  startSec: startOfDay(now).getTime() / 1000,
+  yesterday: daysBefore(1, now),
+});
+
+/** The `days` days before the last `days`, until the same time of day as now. */
+function daysBefore(days, now) {
   const to = new Date(now);
   to.setDate(to.getDate() - days);
   return {
