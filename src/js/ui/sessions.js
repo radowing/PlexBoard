@@ -341,19 +341,20 @@ function sessionCard(stream) {
             <button
               type="button"
               class="session-main-title"
+              title=${title}
               aria-haspopup="dialog"
               @click=${() => openSessionDetails(detailsOf(stream))}
             >
               ${title}
             </button>
-            <div class="session-sub-title">${subtitle}</div>
+            <div class="session-sub-title" title=${subtitle}>${subtitle}</div>
           </div>
 
           <div class="session-delivery">
             <span class="play-method" data-method=${info.method}
               >${METHOD_LABELS[info.method]}</span
             >
-            <span class="session-quality">${info.quality}</span>
+            <span class="session-quality" title=${info.quality}>${info.quality}</span>
           </div>
 
           <div class="session-progress-group">
@@ -380,8 +381,8 @@ function sessionCard(stream) {
           <div class="session-footer">
             <div class="session-user">
               ${userAvatar(username, picturesOf(stream))}
-              <span class="session-username">${username}</span>
-              <span class="session-device">${playerDevice}</span>
+              <span class="session-username" title=${username}>${username}</span>
+              <span class="session-device" title=${playerDevice}>${playerDevice}</span>
             </div>
             <span class="session-bw"
               >${[network, formatBandwidth(info.kbps)].filter(Boolean).join(' · ')}</span
