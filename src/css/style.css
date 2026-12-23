@@ -99,17 +99,17 @@
 
   /* ── What colours stand for: one meaning each, the same in every tab ──
      Gold does the work wherever one colour is enough, such as the bars of a
-     list. The others are quiet, and only where things must be told apart. */
+     list. The others are only where things must be told apart. */
   /* How a stream is delivered */
   --method-play: var(--success-fg);
   --method-stream: var(--text-muted);
   --method-transcode: var(--warning-fg);
   /* Kinds of plays on the Stats tab. Told apart with colour blindness too:
      check any change with a palette validator, in both themes. */
-  --type-episode: #6b84a3;
+  --type-episode: #3b9dd2;
   --type-movie: #c88b0b;
-  --type-track: #d9cdb8;
-  --type-other: #666666;
+  --type-track: #d55181;
+  --type-other: #8a8a8a;
   /* Bandwidth, chosen the same way. Hex only: the chart adds the opacity. */
   --net-lan: #2aa198;
   --net-wan: #c88b0b;
@@ -2859,10 +2859,10 @@ body.light-theme {
   --error-light: rgba(185, 28, 28, 0.08);
 
   /* Chart colours: at least 3:1 against the light surfaces. */
-  --type-episode: #6d86a5;
+  --type-episode: #2b88bf;
   --type-movie: #c28a0a;
-  --type-track: #6e4a3f;
-  --type-other: #8e8e96;
+  --type-track: #c94277;
+  --type-other: #67676f;
   --net-lan: #008c7e;
   --net-wan: #c28a0a;
 
