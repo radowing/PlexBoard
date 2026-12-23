@@ -1500,7 +1500,7 @@ a.btn-secondary {
 
 /* ── Session Card ──────────────────────────────────────────────────────────── */
 .session-card {
-  --poster-width: 84px;
+  --poster-width: 96px;
   --card-gap: 12px;
   background-color: var(--bg-surface);
   border: 1px solid var(--border);
@@ -1565,7 +1565,7 @@ a.btn-secondary {
 
 .session-titles {
   min-width: 0;
-  padding: 11px var(--card-gap) 0 0;
+  padding: 14px var(--card-gap) 0 0;
 }
 
 .session-main-title {
@@ -1626,7 +1626,7 @@ a.btn-secondary {
   align-items: baseline;
   gap: 10px;
   min-width: 0;
-  margin: 7px var(--card-gap) 7px 0;
+  margin: 10px var(--card-gap) 10px 0;
   font-size: var(--font-xs);
 }
 
@@ -1799,8 +1799,8 @@ a.btn-secondary {
   display: flex;
   flex-direction: column;
   align-self: end;
-  gap: 3px;
-  padding: 0 var(--card-gap) 9px 0;
+  gap: 5px;
+  padding: 0 var(--card-gap) 12px 0;
 }
 
 /* Play icon + bar on one line */
@@ -1868,11 +1868,12 @@ a.btn-secondary {
   padding: 5px var(--card-gap) 6px;
 }
 
-/* The device starts right under the title, whatever the name before it: the
-   picture (20px) and its two gaps (6px) are what the name can't have. */
+/* The device starts right under the title, whatever the name before it, with a
+   thin line between the two. The name gets what the picture (20px), the gaps
+   (6px) and the line's side of the device leave. */
 .session-user {
   display: grid;
-  grid-template-columns: 20px calc(var(--poster-width) - 32px) minmax(0, 1fr);
+  grid-template-columns: 20px calc(var(--poster-width) - 38px) minmax(0, 1fr);
   align-items: center;
   column-gap: 6px;
   min-width: 0;
@@ -1896,6 +1897,8 @@ a.btn-secondary {
 
 .session-device {
   min-width: 0;
+  padding-left: 5px;
+  border-left: 1px solid var(--border-hover);
   font-size: var(--font-xs);
   color: var(--text-muted);
   overflow: hidden;

@@ -191,7 +191,12 @@ test('devices start under the title on every card, whatever the name', async ({ 
   const offsets = await cards.evaluateAll((els) =>
     els.map((card) => {
       const leftOf = (part) => card.querySelector(part).getBoundingClientRect().left;
-      return Math.round(leftOf('.session-device') - leftOf('.session-main-title'));
+      const { paddingLeft, borderLeftWidth } = getComputedStyle(
+        card.querySelector('.session-device'),
+      );
+      const text =
+        leftOf('.session-device') + parseFloat(paddingLeft) + parseFloat(borderLeftWidth);
+      return Math.round(text - leftOf('.session-main-title'));
     }),
   );
   expect(offsets).toEqual([0, 0, 0]);
