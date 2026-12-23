@@ -144,7 +144,12 @@ export async function fetchHistory() {
 /** Load the first page in the background, so the tab opens at once. */
 export async function prefetchHistory() {
   if (state.connectionStatus !== 'connected' || state.historyCacheLoaded) return;
-  if (state.activeTab === 'history' || isFiltered(state.historyFilters)) return;
+  if (state.activeTab === 'history') {
+    // Opened before the app was connected: it is still waiting for its plays.
+    if (el('historyList').children.length === 0) fetchHistory();
+    return;
+  }
+  if (isFiltered(state.historyFilters)) return;
 
   const seq = ++loadSeq;
   try {

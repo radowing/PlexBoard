@@ -76,6 +76,17 @@ test('the demo leaves a stored sign-in alone', async ({ page }) => {
   expect(await page.evaluate(() => localStorage.getItem('plexUrl'))).toBe(MOCK_URL);
 });
 
+test('History opened before the app is ready still fills in', async ({ page }) => {
+  await page.route(/\/assets\/demoServer-.*\.js/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await route.continue();
+  });
+  await page.goto('/?demo', { waitUntil: 'commit' });
+  await openTab(page, 'history');
+  await expect(page.locator('#topBarServerName')).not.toHaveText('Demo Server');
+  await expect(page.locator('#historyList .play-row')).toHaveCount(20);
+});
+
 // Small phone, phone, phone held sideways (narrow and wide), tablet, desktop.
 const SCREENS = [
   [320, 568],
