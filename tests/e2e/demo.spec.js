@@ -75,3 +75,27 @@ test('the demo leaves a stored sign-in alone', async ({ page }) => {
   await expect(page.locator('#demoBadge')).toBeHidden();
   expect(await page.evaluate(() => localStorage.getItem('plexUrl'))).toBe(MOCK_URL);
 });
+
+test('on a phone, the end of every tab stays above the bottom nav', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'the bottom nav exists only on narrow screens');
+  await page.goto('/?demo');
+  const nav = page.locator('.sidebar');
+  for (const item of await page.locator('.sidebar-nav-item').all()) {
+    await item.click();
+    await expect
+      .poll(async () => {
+        const navTop = (await nav.boundingBox()).y;
+        return page.evaluate((top) => {
+          const main = document.querySelector('.main-content');
+          main.scrollTop = main.scrollHeight;
+          const view = document.querySelector('.tab-view.active');
+          const last = [...view.children].filter((el) => el.offsetHeight).pop();
+          return last.getBoundingClientRect().bottom <= top;
+        }, navTop);
+      })
+      .toBe(true);
+  }
+  // The app must end where the screen (and so the fixed nav) ends.
+  const box = await page.locator('#app').boundingBox();
+  expect(box.y + box.height).toBe(page.viewportSize().height);
+});
