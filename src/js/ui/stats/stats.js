@@ -136,6 +136,16 @@ function setLoading(loading) {
 }
 
 /**
+ * Load the numbers again for a new play. Also when they were loaded a moment
+ * ago, or are being loaded now: that may have been before Plex wrote the play.
+ */
+export function reloadStats() {
+  currentLoad = null;
+  state.statsLoaded = false;
+  return fetchStatsTab(false);
+}
+
+/**
  * Fetch and aggregate the watch history of the picked range, then populate all
  * KPI indicators and kick off chart rendering.
  *

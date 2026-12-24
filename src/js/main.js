@@ -48,6 +48,7 @@ import {
   fetchStatsTab,
   changeStatsRange,
   initStatsTips,
+  reloadStats,
   renderRankings,
   resetStats,
 } from './ui/stats/stats.js';
@@ -120,7 +121,7 @@ on('playbackStopped', () => {
   // A user's page says when they last watched something: keep it true.
   setTimeout(() => {
     forgetLifetime();
-    if (state.activeTab === 'stats' && state.statsUser) fetchStatsTab(false);
+    if (state.activeTab === 'stats' && state.statsUser) reloadStats();
   }, PLAY_WRITTEN_MS);
 });
 
