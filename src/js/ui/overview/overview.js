@@ -8,6 +8,7 @@ import { emit } from '../../events.js';
 import { state } from '../../state.js';
 import { ensureAccountsMapLoaded, rememberSessionLengths } from '../../plex/api.js';
 import { serverGet, PlexHttpError } from '../../plex/http.js';
+import { checkForNewPlays } from '../../data/plays.js';
 import { METHOD_LABELS, playbackMethod } from '../../plex/sessionInfo.js';
 import { localDateKey } from '../../utils.js';
 import { addBandwidthPoint, resetBandwidth } from './bandwidth.js';
@@ -21,14 +22,17 @@ import { setTip } from '../shared/tooltip.js';
 /** Give up on a /status/sessions request after this long, so polling can't stall. */
 const SESSIONS_TIMEOUT_MS = 10000;
 
-// ── Today and recently added ──────────────────────────────────────────────────
+// ── New plays, today and recently added ───────────────────────────────────────
 // These change slowly. Every poll asks whether they are due, so there is no
 // timer of their own to stop with a hidden page or a sign-out.
 
 const SLOW_REFRESH_MS = 5 * 60_000;
+/** How often to ask for the newest play, whatever else happens. */
+const PLAYS_CHECK_MS = 60_000;
 /** Plex writes a play into its history a moment after the player stops. */
-export const PLAY_WRITTEN_MS = 3000;
+const PLAY_WRITTEN_MS = 3000;
 
+let playsDueAt = 0;
 let todayDueAt = 0;
 let recentlyAddedDueAt = 0;
 let shownDay = '';
@@ -39,7 +43,14 @@ function refreshSlowCards() {
   if (now >= todayDueAt || day !== shownDay) {
     todayDueAt = now + SLOW_REFRESH_MS;
     shownDay = day;
+    // This asks for the newest plays too. A check for a play that has just ended stays.
+    if (now >= playsDueAt) playsDueAt = now + PLAYS_CHECK_MS;
     fetchToday();
+  }
+  if (now >= playsDueAt) {
+    playsDueAt = now + PLAYS_CHECK_MS;
+    // No answer, as on a phone that has just woken up: again soon.
+    checkForNewPlays().then((answered) => answered || expectNewPlay());
   }
   if (now >= recentlyAddedDueAt) {
     recentlyAddedDueAt = now + SLOW_REFRESH_MS;
@@ -47,13 +58,22 @@ function refreshSlowCards() {
   }
 }
 
-/** A play ended: count it in today's numbers soon. */
-export function expectNewPlay() {
-  todayDueAt = Math.min(todayDueAt, Date.now() + PLAY_WRITTEN_MS);
+/**
+ * There may be a new play: look for it with the first poll after `delayMs`.
+ * Without a delay, for a play that has just ended, it waits for Plex to write it.
+ */
+export function expectNewPlay(delayMs = PLAY_WRITTEN_MS) {
+  playsDueAt = Math.min(playsDueAt, Date.now() + delayMs);
+}
+
+/** The history has changed: count today's plays again with the next poll. */
+export function refreshToday() {
+  todayDueAt = 0;
 }
 
 /** Empty the cards: the next sign-in may be to another server. */
 export function resetOverview() {
+  playsDueAt = 0;
   todayDueAt = 0;
   recentlyAddedDueAt = 0;
   forgetPosterQueue();
@@ -113,6 +133,9 @@ export async function fetchLatestStats({ sample = true } = {}) {
   }
 }
 
+/** One title in one player: the next episode in the same player is another play. */
+const playKey = ({ sessionKey, ratingKey }) => `${sessionKey}/${ratingKey}`;
+
 /** The body of fetchLatestStats; split out so the in-flight flag always clears. */
 async function fetchSessions() {
   try {
@@ -155,6 +178,12 @@ async function fetchSessions() {
     if (state.bandwidthSamplePending) {
       state.bandwidthSamplePending = false;
       addBandwidthPoint(totalLanBw, totalWanBw);
+    }
+
+    // Plex says so too, but only while the app is open and its socket is up.
+    const playing = new Set(sessions.map(playKey));
+    if (state.allSessions.some((session) => !playing.has(playKey(session)))) {
+      emit('playbackStopped');
     }
 
     state.allSessions = sessions;

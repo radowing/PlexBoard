@@ -14,6 +14,8 @@
 //   'route'        () - a filter or time range changed: the address must follow
 //   'connected'    () - signed in, or reconnected: open what the address says
 //   'sessions'     () - state.allSessions is new
+//   'playbackStopped' () - a play ended: the history will have a new row soon
+//   'newPlays'     () - the server's history has changed
 //   'showHistory'  (filters) - open the History tab, narrowed down to these
 
 /** @type {Map<string, Set<Function>>} */

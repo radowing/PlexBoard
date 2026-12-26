@@ -110,8 +110,12 @@ async function loadPage(page, filters, isCancelled) {
 const loadNames = () =>
   Promise.all([fetchDevices(), ensureAccountsMapLoaded(), ensureCurrentAccountIdsLoaded()]);
 
-/** Load and show the current page. */
-export async function fetchHistory() {
+/**
+ * Load and show the current page.
+ * @param {{ quiet?: boolean }} [options] - quiet: nobody asked for it, so the
+ *   list on screen stays as it is until the new one is here, or if that fails.
+ */
+export async function fetchHistory({ quiet = false } = {}) {
   if (state.connectionStatus !== 'connected') return;
 
   const filters = { ...state.historyFilters };
@@ -127,7 +131,7 @@ export async function fetchHistory() {
 
   const seq = ++loadSeq;
   const isCancelled = () => seq !== loadSeq;
-  showLoading();
+  if (!quiet) showLoading();
 
   try {
     await loadNames();
@@ -143,6 +147,7 @@ export async function fetchHistory() {
   } catch (err) {
     if (isCancelled()) return;
     console.error('Fetch watch history failed:', err);
+    if (quiet) return;
     state.historyCached = [];
     state.historyCacheLoaded = false;
     renderMessage(html`<p class="text-error">Failed to load watch history. Check connection.</p>`);
@@ -175,9 +180,19 @@ export async function prefetchHistory() {
 }
 
 /** Forget the loaded plays: there is a new one, or another server. */
-export function forgetHistory() {
+function forgetHistory() {
   state.historyCacheLoaded = false;
   state.historyPlays = null;
+}
+
+/** The server's history has changed: show it now, or when the tab opens. */
+export function refreshHistory() {
+  forgetHistory();
+  if (state.activeTab !== 'history') return;
+  const list = el('historyList');
+  // A load the user is waiting for starts again, and still says so.
+  const isWaiting = list.getAttribute('aria-busy') === 'true' || !list.querySelector('.play-row');
+  fetchHistory({ quiet: !isWaiting });
 }
 
 /** Back to the start, for the next sign-in. */

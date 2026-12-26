@@ -12,12 +12,13 @@ import '@fontsource-variable/geist';
 import '../css/style.css';
 import { state, DEFAULT_POLL_MS } from './state.js';
 import { NO_FILTERS } from './data/historyFilters.js';
+import { checkForNewPlays } from './data/plays.js';
 import { on } from './events.js';
 import {
-  PLAY_WRITTEN_MS,
   expectNewPlay,
   fetchLatestStats,
   initOverviewTips,
+  refreshToday,
   resetOverview,
   retryConnection,
 } from './ui/overview/overview.js';
@@ -34,12 +35,11 @@ import {
 } from './plex/connection.js';
 import { initDOMCache, setVisible, toggleTheme, updateThemeToggleIcon } from './ui/shared/core.js';
 import {
-  fetchHistory,
   changeHistoryPage,
   clearHistoryFilters,
   exportHistoryCSV,
-  forgetHistory,
   prefetchHistory,
+  refreshHistory,
   refreshHistoryPictures,
   resetHistory,
   searchHistory,
@@ -70,6 +70,7 @@ on('poll', () => fetchLatestStats());
 on('tab', (tabId) => {
   if (tabId === 'overview' && !state.bandwidthChartInstance) initBandwidthChart();
   else loadTab(tabId);
+  if (tabId === 'history' || tabId === 'stats') checkForNewPlays();
 });
 
 on('route', syncAddress);
@@ -113,17 +114,14 @@ on('sessions', () => {
 // A Plex notification: show the change now. The chart keeps to the poll
 // timer, so this refresh adds no chart point.
 on('refresh', () => fetchLatestStats({ sample: false }));
-on('playbackStopped', () => {
-  // A finished play is a new history row: load it next time those tabs open.
-  forgetHistory();
-  expectNewPlay();
+on('playbackStopped', () => expectNewPlay());
+on('newPlays', () => {
+  refreshHistory();
+  refreshToday();
   state.statsLoaded = false;
-  if (state.activeTab === 'history') fetchHistory();
   // A user's page says when they last watched something: keep it true.
-  setTimeout(() => {
-    forgetLifetime();
-    if (state.activeTab === 'stats' && state.statsUser) reloadStats();
-  }, PLAY_WRITTEN_MS);
+  forgetLifetime();
+  if (state.activeTab === 'stats' && state.statsUser) reloadStats();
 });
 
 /** Refresh now and start the ring's cycle again, so the two stay in step. */
@@ -252,6 +250,7 @@ window.addEventListener('DOMContentLoaded', () => {
       stopLiveUpdates();
     } else {
       startLiveUpdates();
+      expectNewPlay(0); // whatever ended while nobody was looking
       if (state.connectionStatus === 'connected') refreshNow();
     }
   });
