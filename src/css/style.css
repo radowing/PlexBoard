@@ -564,9 +564,12 @@ body {
     transform var(--duration-fast) var(--ease-spring);
 }
 
-.sidebar-nav-item:hover {
-  color: var(--text-primary);
-  background-color: var(--bg-surface-hover);
+/* Only with a mouse: on a touch screen, :hover stays on what was tapped last. */
+@media (hover: hover) {
+  .sidebar-nav-item:hover {
+    color: var(--text-primary);
+    background-color: var(--bg-surface-hover);
+  }
 }
 
 .sidebar-nav-item.active {
@@ -2955,6 +2958,11 @@ body.light-theme .sessions-empty-state {
     display: none;
   }
 
+  .sidebar-nav-item:hover {
+    background-color: transparent;
+  }
+
+  /* After :hover, so that the open tab keeps its gold under the pointer. */
   .sidebar-nav-item.active {
     color: var(--accent-fg);
     background-color: transparent;
@@ -2963,11 +2971,6 @@ body.light-theme .sessions-empty-state {
   .sidebar-nav-item.active svg {
     color: var(--accent-fg);
     opacity: 1;
-  }
-
-  .sidebar-nav-item:hover {
-    background-color: transparent;
-    color: var(--text-primary);
   }
 
   .sidebar-nav-item svg {

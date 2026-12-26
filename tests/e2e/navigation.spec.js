@@ -211,3 +211,13 @@ for (const wait of [0, 2500]) {
     await expect(page.locator('#statsKpiPlays')).toHaveText('2');
   });
 }
+
+test('the open tab has one colour, also under the pointer', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 840 }); // the bottom bar, with a mouse
+  await page.goto('/');
+  const tab = page.locator('.sidebar-nav-item[data-tab="sessions"]');
+  await tab.click();
+  await tab.hover();
+  const gold = await tab.locator('svg').evaluate((el) => getComputedStyle(el).color);
+  await expect(tab.locator('span')).toHaveCSS('color', gold);
+});
