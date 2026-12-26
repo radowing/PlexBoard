@@ -63,10 +63,10 @@ test.describe('light theme', () => {
 test.describe('reduced motion', () => {
   test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
-  test('the circle stands still, whole', async ({ page }) => {
+  test('the logo does not breathe', async ({ page }) => {
     const release = await holdSessions(page);
     await page.goto('/');
-    await expect(page.locator('.splash-ring')).toHaveCSS('animation-name', 'none');
+    await expect(page.locator('.splash-logo')).toHaveCSS('animation-name', 'none');
     release();
     await expect(page.locator('#splash')).toHaveCount(0);
   });
