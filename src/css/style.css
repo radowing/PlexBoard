@@ -2736,51 +2736,21 @@ html.fast-boot .splash {
   display: flex;
 }
 
-.splash-letter {
+/* The logo stands still, and its light breathes. */
+.splash-logo {
   fill: var(--accent);
+  animation: splash-breathe 800ms ease-in-out infinite alternate;
 }
 
-.splash-track,
-.splash-ring {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 2;
-}
-
-.splash-track {
-  opacity: 0.18;
-}
-
-/* The ring is 100 long (pathLength). Whole unless it moves. */
-.splash-ring {
-  stroke-dasharray: 100;
-  animation: splash-fill 3s cubic-bezier(0.2, 0.7, 0.4, 1) both;
-}
-
-/* The answer is here: close the circle from wherever it is, then fade. */
+/* The answer is here: fade into the app. */
 .splash.is-done {
   pointer-events: none;
-  animation: splash-leave 260ms ease-in 200ms both;
+  animation: splash-leave 300ms ease-out both;
 }
 
-.splash.is-done .splash-ring {
-  animation:
-    splash-fill 3s cubic-bezier(0.2, 0.7, 0.4, 1) both,
-    splash-close 200ms ease-out both;
-}
-
-@keyframes splash-fill {
+@keyframes splash-breathe {
   from {
-    stroke-dashoffset: 100;
-  }
-  to {
-    stroke-dashoffset: 12;
-  }
-}
-
-@keyframes splash-close {
-  to {
-    stroke-dashoffset: 0;
+    opacity: 0.44;
   }
 }
 
@@ -2791,8 +2761,7 @@ html.fast-boot .splash {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .splash-ring,
-  .splash.is-done .splash-ring {
+  .splash-logo {
     animation: none;
   }
 }
