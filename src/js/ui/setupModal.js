@@ -8,11 +8,9 @@ import { startLiveUpdates, stopLiveUpdates } from '../plex/liveUpdates.js';
 
 /**
  * Show the setup/auth modal and stop all timers.
- * Also clears the fast-boot and auth-precheck classes so the splash loader
- * is hidden correctly.
+ * Also clears the fast-boot class, and with it the splash.
  */
 export function showSetupModal() {
-  document.documentElement.classList.remove('auth-precheck');
   document.documentElement.classList.remove('fast-boot');
   document.getElementById('setupModal').classList.remove('hidden');
   document.getElementById('app').classList.add('hidden');

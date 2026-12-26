@@ -51,6 +51,7 @@ async function take({ name, address, theme = 'dark', width, height, scale, whole
   await page.clock.install({ time: new Date(`${MOMENT}+02:00`) });
   await page.goto(`http://localhost:4174/?demo${address}`);
   await page.locator(READY[address]).first().waitFor();
+  await page.locator('#splash').waitFor({ state: 'detached' });
   await page.evaluate(() => document.fonts.ready);
   await page.clock.runFor(5000); // two polls, and the end of every animation
   if (whole) {

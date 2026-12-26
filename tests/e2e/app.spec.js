@@ -95,7 +95,8 @@ test('loads Geist from this site and talks only to Plex', async ({ page }) => {
 test('the theme toggle switches theme, remembers it and redraws charts', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#kpiActiveStreams')).toHaveText('3');
-  const isLight = () => page.evaluate(() => document.body.classList.contains('light-theme'));
+  const isLight = () =>
+    page.evaluate(() => document.documentElement.classList.contains('light-theme'));
   const before = await isLight();
 
   await page.locator('#themeToggleBtn').click();

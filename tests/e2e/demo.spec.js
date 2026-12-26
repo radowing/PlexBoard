@@ -79,13 +79,16 @@ test('the demo leaves a stored sign-in alone', async ({ page }) => {
 });
 
 test('History opened before the app is ready still fills in', async ({ page }) => {
+  let release;
+  const held = new Promise((resolve) => (release = resolve));
   await page.route(/\/assets\/demoServer-.*\.js/, async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await held;
     await route.continue();
   });
   await page.goto('/?demo', { waitUntil: 'commit' });
-  await openTab(page, 'history');
+  await openTab(page, 'history'); // once the splash has waited long enough
   await expect(page.locator('#topBarServerName')).not.toHaveText('Demo Server');
+  release();
   await expect(page.locator('#historyList .play-row')).toHaveCount(20);
 });
 

@@ -67,10 +67,10 @@ export function switchTab(tabId) {
 
 export function toggleTheme() {
   if (state.theme === 'dark') {
-    document.body.classList.add('light-theme');
+    document.documentElement.classList.add('light-theme');
     state.theme = 'light';
   } else {
-    document.body.classList.remove('light-theme');
+    document.documentElement.classList.remove('light-theme');
     state.theme = 'dark';
   }
   localStorage.setItem('plexboardTheme', state.theme);

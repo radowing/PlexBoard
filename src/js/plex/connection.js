@@ -285,8 +285,6 @@ export async function autoConnect(url, token, silent = false) {
 
   if (!silent) {
     setFeedbackMessage(feedback, 'Auto-connecting to server...', 'success');
-    const splashSub = document.getElementById('splashSubtitle');
-    if (splashSub) splashSub.textContent = 'Connecting to server...';
   }
 
   try {
@@ -318,8 +316,6 @@ export async function autoConnect(url, token, silent = false) {
 
     if (userToken && serverId) {
       setFeedbackMessage(feedback, 'Reconnecting to Plex Server...', 'success');
-      const splashSub = document.getElementById('splashSubtitle');
-      if (splashSub) splashSub.textContent = 'Reconnecting to Plex Server...';
 
       try {
         const resources = await plexRequest(`${PLEX_TV}${RESOURCES_PATH}`, { token: userToken });

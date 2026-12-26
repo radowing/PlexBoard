@@ -29,7 +29,7 @@ Open `http://localhost:5173/?demo` to run on made-up data, or sign in to your ow
 PlexBoard is a client-only PWA: vanilla JavaScript (ES modules), lit-html for rendering, Chart.js for charts, Vite to build, Workbox (vite-plugin-pwa) for the service worker. There is no backend: the browser talks to plex.tv (sign-in, server discovery) and straight to the Plex server.
 
 - `index.html` - the whole app shell: the sign-in card, the four tabs (Overview, Sessions, History, Stats) and the "new version" bar.
-- `public/` - files served as they are. `boot.js` is the only script that runs before the app (no inline scripts, see the CSP below).
+- `public/` - files served as they are. `boot.js` is the only script that runs before the app: it sets the theme and shows the splash (no inline scripts, see the CSP below).
 - `src/js/` - what holds the app together: `main.js` (bootstrap, and who reacts to which event), `events.js` (a tiny `on`/`emit` bus), `state.js` (the single shared `state` object), `routes.js` and `navigation.js` (the address of each tab, filtered history and user page), `timers.js` (the 2-second poll and the refresh ring), `pwa.js`, `utils.js`.
 - `src/js/plex/` - talking to Plex.
   - `http.js` - every request goes through here: `plexRequest`, `serverGet`, `plexTvRequest`, `imageUrl`, `PlexHttpError`.
@@ -41,7 +41,7 @@ PlexBoard is a client-only PWA: vanilla JavaScript (ES modules), lit-html for re
   - `statsRanges.js`, `statsAggregate.js` (pure), run in a Web Worker by `statsCompute.js` and `stats.worker.js`. `historyFilters.js` - the History filters (pure).
   - `titles.js` - what is remembered of titles that are deleted later, and estimates of their length (pure). `posterStore.js` - copies of their posters.
   - `recentlyAdded.js`, `libraryColors.js` - for the Overview (pure).
-- `src/js/ui/` - what is on the screen: `overview/` and `stats/` (with the user page), `sessions/` (with the details dialog), `history.js`, `setupModal.js`, `updatePrompt.js`. `shared/` has what several of them use: `lit.js`, `core.js`, `tooltip.js`, posters, avatars, icons.
+- `src/js/ui/` - what is on the screen: `overview/` and `stats/` (with the user page), `sessions/` (with the details dialog), `history.js`, `setupModal.js`, `splash.js` (the logo while the app opens), `updatePrompt.js`. `shared/` has what several of them use: `lit.js`, `core.js`, `tooltip.js`, posters, avatars, icons.
 - `src/js/demo/` - the demo (`?demo`): made-up data and a stand-in for Plex that answers in the page.
 - `src/css/style.css` - one stylesheet: design tokens at the top, the light theme, then responsive rules.
 - `tests/` - `unit/` (in the folders of `src/js/`), `e2e/`, and the fake server in `mock-plex/`.
