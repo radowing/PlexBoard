@@ -221,3 +221,21 @@ test('the open tab has one colour, also under the pointer', async ({ page }) => 
   const gold = await tab.locator('svg').evaluate((el) => getComputedStyle(el).color);
   await expect(tab.locator('span')).toHaveCSS('color', gold);
 });
+
+test('the gold line is at the open tab', async ({ page, isMobile }) => {
+  await page.goto('/#history');
+  await expect(page.locator('#splash')).toHaveCount(0);
+  /** How many tabs along the line is, from how far it has moved. */
+  const place = () =>
+    page.locator('.sidebar-nav').evaluate((nav, mobile) => {
+      const { transform } = getComputedStyle(nav, '::before');
+      const { e, f } = new DOMMatrix(transform);
+      const tab = nav.querySelector('.sidebar-nav-item').getBoundingClientRect();
+      return mobile ? e / tab.width : f / tab.height;
+    }, isMobile);
+  await expect.poll(place).toBeCloseTo(2, 1);
+  await openTab(page, 'stats');
+  await expect.poll(place).toBeCloseTo(3, 1);
+  await openTab(page, 'overview');
+  await expect.poll(place).toBeCloseTo(0, 1);
+});

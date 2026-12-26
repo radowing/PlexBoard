@@ -5,6 +5,7 @@ What changed in PlexBoard, newest first. The hosted app at [plexboard-app.vercel
 ## Unreleased
 
 - **The logo greets you** while PlexBoard opens: its circle fills until the server answers, instead of empty cards with dashes. It never adds a wait, and gives way after 3 seconds if the server is slow.
+- **A thin gold line slides to the open tab,** the same on phones and in the sidebar. The tabs have larger names and icons.
 - **Fixed:** in the light theme, the app opened black for a moment.
 - **Fixed:** on phones, the name of the open tab could turn white next to its gold icon.
 - For contributors: the source is sorted into folders (`plex`, `data`, `ui`, `demo`), and `npm run screenshots` takes the README's screenshots.

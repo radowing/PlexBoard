@@ -49,8 +49,9 @@ export function switchTab(tabId) {
   scrollPositions.set(state.activeTab, scroller.scrollTop);
   state.activeTab = tabId;
 
-  document.querySelectorAll('.sidebar-nav-item').forEach((btn) => {
+  document.querySelectorAll('.sidebar-nav-item').forEach((btn, i) => {
     const isActive = btn.dataset.tab === tabId;
+    if (isActive) btn.parentNode.style.setProperty('--tab', i); // the gold line slides there
     btn.classList.toggle('active', isActive);
     if (isActive) btn.setAttribute('aria-current', 'page');
     else btn.removeAttribute('aria-current');

@@ -122,7 +122,7 @@
   --radius-pill: 999px;
 
   /* ── Typography ── */
-  --font-3xs: 9px; /* Smallest label: mobile nav text */
+  --font-3xs: 9px; /* Smallest label */
   --font-2xs: clamp(10px, 0.65rem, 11px);
   --font-xs: clamp(11px, 0.7rem, 12px);
   --font-sm: clamp(12px, 0.8rem, 13px);
@@ -518,79 +518,69 @@ body {
 
 /* Desktop sidebar nav */
 .sidebar-nav {
+  --nav-item-height: 40px;
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 2px;
   margin-top: 16px;
   padding: 0 10px;
   flex: 1;
 }
 
+/* The gold line that slides to the open tab: --tab is its place, from 0
+   (switchTab in core.js). The box is as large as a tab, the line is in it. */
+.sidebar-nav::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 10px;
+  width: 3px;
+  height: var(--nav-item-height);
+  background: linear-gradient(var(--accent), var(--accent)) center / 3px 20px no-repeat;
+  transform: translateY(calc(100% * var(--tab, 0)));
+  transition: transform var(--duration-slow) var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-nav::before {
+    transition: none;
+  }
+}
+
 .sidebar-nav-item {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 9px 12px;
+  gap: 11px;
+  height: var(--nav-item-height);
+  padding: 0 12px;
   background: transparent;
   border: none;
   border-radius: var(--radius-sm);
   color: var(--text-muted);
-  font-size: var(--font-sm);
+  font-size: var(--font-base);
   font-weight: 500;
   font-family: inherit;
   text-align: left;
   cursor: pointer;
   width: 100%;
-  position: relative;
-  transition:
-    color var(--duration-fast) var(--ease-out),
-    background-color var(--duration-fast) var(--ease-out);
-}
-
-/* Left accent indicator bar */
-.sidebar-nav-item::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 25%;
-  height: 50%;
-  width: 3px;
-  background: var(--accent);
-  border-radius: 0 3px 3px 0;
-  opacity: 0;
-  transform: scaleY(0.5);
-  transition:
-    opacity var(--duration-fast) var(--ease-out),
-    transform var(--duration-fast) var(--ease-spring);
+  transition: color var(--duration-base) var(--ease-out);
 }
 
 /* Only with a mouse: on a touch screen, :hover stays on what was tapped last. */
 @media (hover: hover) {
   .sidebar-nav-item:hover {
     color: var(--text-primary);
-    background-color: var(--bg-surface-hover);
   }
 }
 
 .sidebar-nav-item.active {
   color: var(--text-primary);
-  background-color: var(--bg-surface-elevated);
-}
-
-.sidebar-nav-item.active::before {
-  opacity: 1;
-  transform: scaleY(1);
 }
 
 .sidebar-nav-item svg {
   flex-shrink: 0;
-  opacity: 0.7;
-  transition: opacity var(--duration-fast) var(--ease-out);
-}
-
-.sidebar-nav-item:hover svg,
-.sidebar-nav-item.active svg {
-  opacity: 1;
+  width: 17px;
+  height: 17px;
 }
 
 .sidebar-nav-item.active svg {
@@ -2973,57 +2963,46 @@ html.light-theme .sessions-empty-state {
 
   .sidebar-nav {
     flex-direction: row;
-    justify-content: space-around;
     align-items: stretch;
     width: 100%;
     margin-top: 0;
     padding: 0;
-    gap: 0;
+  }
+
+  /* The line lies on the top edge of the bar */
+  .sidebar-nav::before {
+    left: 0;
+    width: 25%; /* four tabs */
+    height: 3px;
+    background-position: center;
+    background-size: 36px 3px;
+    transform: translateX(calc(100% * var(--tab, 0)));
   }
 
   .sidebar-nav-item {
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    font-size: var(--font-2xs);
-    padding: 6px 4px 8px;
-    gap: 4px;
-    border-radius: 0;
     flex: 1;
-    text-align: center;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
     width: auto;
-    color: var(--text-muted);
-    letter-spacing: 0;
-  }
-
-  /* Remove desktop left accent bar on mobile */
-  .sidebar-nav-item::before {
-    display: none;
-  }
-
-  .sidebar-nav-item:hover {
-    background-color: transparent;
+    height: auto;
+    padding: 0;
+    font-size: var(--font-xs);
+    text-align: center;
   }
 
   /* After :hover, so that the open tab keeps its gold under the pointer. */
-  .sidebar-nav-item.active {
-    color: var(--accent-fg);
-    background-color: transparent;
-  }
-
+  .sidebar-nav-item.active,
   .sidebar-nav-item.active svg {
     color: var(--accent-fg);
-    opacity: 1;
   }
 
   .sidebar-nav-item svg {
-    opacity: 1;
+    width: 20px;
+    height: 20px;
   }
 
   .sidebar-nav-item span {
-    display: block;
-    font-size: var(--font-3xs);
-    font-weight: 500;
     line-height: 1;
   }
 
