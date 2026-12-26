@@ -4,6 +4,7 @@ What changed in PlexBoard, newest first. The hosted app at [plexboard-app.vercel
 
 ## Unreleased
 
+- **History keeps itself up to date.** A play that ends shows up a few seconds later, also after the app was in the background or its live connection dropped. The list on screen stays where it is meanwhile. It costs little: PlexBoard asks for the newest play only, and loads the rest when that has changed.
 - **The logo greets you** while PlexBoard opens: its light breathes gently until the server answers, instead of empty cards with dashes. It never adds a wait, and gives way after 3 seconds if the server is slow.
 - **A thin gold line slides to the open tab,** the same on phones and in the sidebar. The tabs have larger names and icons.
 - **Fixed:** in the light theme, the app opened black for a moment.
