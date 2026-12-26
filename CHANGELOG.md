@@ -4,6 +4,10 @@ What changed in PlexBoard, newest first. The hosted app at [plexboard-app.vercel
 
 ## Unreleased
 
+- **The logo greets you** while PlexBoard opens: its circle fills until the server answers, instead of empty cards with dashes. It never adds a wait, and gives way after 3 seconds if the server is slow.
+- **A thin gold line slides to the open tab,** the same on phones and in the sidebar. The tabs have larger names and icons.
+- **Fixed:** in the light theme, the app opened black for a moment.
+- **Fixed:** on phones, the name of the open tab could turn white next to its gold icon.
 - For contributors: the source is sorted into folders (`plex`, `data`, `ui`, `demo`), and `npm run screenshots` takes the README's screenshots.
 - **Every tab has an address:** `/#history`, `/#stats?range=year`, `/#history?user=2&type=movie`. Reloading stays where you were, Back goes back, and a page can be bookmarked with its filters or time range.
 - **A page for each user:** their plays, watch time, share, devices, busiest hours, top titles and recent plays, for any period, and what they are watching now. Open it from a name in Stats, in History or in the details of a session.

@@ -49,8 +49,9 @@ export function switchTab(tabId) {
   scrollPositions.set(state.activeTab, scroller.scrollTop);
   state.activeTab = tabId;
 
-  document.querySelectorAll('.sidebar-nav-item').forEach((btn) => {
+  document.querySelectorAll('.sidebar-nav-item').forEach((btn, i) => {
     const isActive = btn.dataset.tab === tabId;
+    if (isActive) btn.parentNode.style.setProperty('--tab', i); // the gold line slides there
     btn.classList.toggle('active', isActive);
     if (isActive) btn.setAttribute('aria-current', 'page');
     else btn.removeAttribute('aria-current');
@@ -67,10 +68,10 @@ export function switchTab(tabId) {
 
 export function toggleTheme() {
   if (state.theme === 'dark') {
-    document.body.classList.add('light-theme');
+    document.documentElement.classList.add('light-theme');
     state.theme = 'light';
   } else {
-    document.body.classList.remove('light-theme');
+    document.documentElement.classList.remove('light-theme');
     state.theme = 'dark';
   }
   localStorage.setItem('plexboardTheme', state.theme);

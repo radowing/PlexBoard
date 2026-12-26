@@ -1,5 +1,5 @@
 // ── MAIN ENTRY POINT ──────────────────────────────────────────────────────────
-// Application bootstrap: initialises the DOM cache, applies the saved theme,
+// Application bootstrap: initialises the DOM cache,
 // restores a previous session from localStorage, and wires all event listeners.
 //
 // Global `window.*` assignments are intentionally removed.
@@ -25,6 +25,7 @@ import { initBandwidthChart, seedBandwidthHistory } from './ui/overview/bandwidt
 import { fetchLibraries, resetLibraries, scanAllLibraries } from './ui/overview/libraries.js';
 import { loginWithPlex } from './plex/auth.js';
 import { showSetupModal, hideSetupModal } from './ui/setupModal.js';
+import { hideSplash, limitSplash } from './ui/splash.js';
 import {
   autoConnect,
   connectToChosenServer,
@@ -225,6 +226,7 @@ function wireEventListeners() {
 // ── Bootstrap ─────────────────────────────────────────────────────────────────
 
 window.addEventListener('DOMContentLoaded', () => {
+  limitSplash();
   initDOMCache();
   wireEventListeners();
   initTooltip();
@@ -237,13 +239,8 @@ window.addEventListener('DOMContentLoaded', () => {
     el.textContent = window.location.origin;
   });
 
-  // Restore theme from localStorage or honour the OS preference.
-  const savedTheme = localStorage.getItem('plexboardTheme');
-  if (
-    savedTheme === 'light' ||
-    (!savedTheme && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches)
-  ) {
-    document.body.classList.add('light-theme');
+  // boot.js has set the theme already.
+  if (document.documentElement.classList.contains('light-theme')) {
     state.theme = 'light';
     updateThemeToggleIcon();
   }
@@ -302,7 +299,8 @@ function enterApp(url, token, serverName, serverVersion) {
 
   hideSetupModal();
 
-  fetchLatestStats();
+  // The splash leaves with the first answer, or the first error.
+  fetchLatestStats().finally(hideSplash);
   fetchLibraries();
   openAddress();
 

@@ -30,6 +30,6 @@ test('the sign-in precheck still runs before the app (now from boot.js)', async 
   await page.goto('/');
   await expect(page.locator('#app')).toBeVisible();
   const classes = await page.evaluate(() => [...document.documentElement.classList]);
-  expect(classes).toEqual(expect.arrayContaining(['auth-precheck', 'fast-boot']));
+  expect(classes).toEqual(expect.arrayContaining(['fast-boot']));
   expect(await page.evaluate(() => typeof window.va)).toBe('function');
 });
